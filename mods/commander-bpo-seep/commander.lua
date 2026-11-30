@@ -23,8 +23,8 @@ DescActive =
 
 CommanderActivationDuration = 25
 
-GaugeDamageHitpoints = 9500
-GaugeAttackHitpoints = 25000
+GaugeDamageHitpoints = 18000
+GaugeAttackHitpoints = 40000
 
 
 if MarkDevicesOnActive then

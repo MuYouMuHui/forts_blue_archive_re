@@ -25,8 +25,8 @@ DescActive =
 
 CommanderActivationDuration = 30
 
-GaugeDamageHitpoints = 11200
-GaugeAttackHitpoints = 21500
+GaugeDamageHitpoints = 40500
+GaugeAttackHitpoints = 32400
 
 function OnActivation(active)
 	EnableFogOfWarShowArmour(teamId, active)

@@ -17,8 +17,8 @@ DescActive =
 	"StealResources",
 }
 
-GaugeDamageHitpoints = 22500
-GaugeAttackHitpoints = 36000
+GaugeDamageHitpoints = 27900
+GaugeAttackHitpoints = 46800
 CommanderActivationDuration = 24
 
 -- 偷取参数

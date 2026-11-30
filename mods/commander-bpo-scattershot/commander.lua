@@ -18,8 +18,8 @@ DescActive =
 
 CommanderActivationDuration = 22
 
-GaugeDamageHitpoints = 18000
-GaugeAttackHitpoints = 28800
+GaugeDamageHitpoints = 27000
+GaugeAttackHitpoints = 45000
 
 if MarkDevicesOnActive then
 	WeaponsToMark =

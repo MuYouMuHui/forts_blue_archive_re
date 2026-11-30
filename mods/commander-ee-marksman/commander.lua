@@ -21,8 +21,8 @@ DescActive =
 	"MachineGunExtraRounds",
 }
 
-GaugeDamageHitpoints = 16500
-GaugeAttackHitpoints = 27500
+GaugeDamageHitpoints = 25020
+GaugeAttackHitpoints = 44190
 CommanderActivationDuration = 24
 
 WeaponsToMark =

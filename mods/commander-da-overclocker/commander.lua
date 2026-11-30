@@ -4,7 +4,7 @@ dofile("mods/commander-da-overclocker/commander.lua")
 Faction = "Asia"
 StringGroup = "Overclocker"
 
-GaugeDamageHitpoints = 8888
-GaugeAttackHitpoints = 23333
+GaugeDamageHitpoints = 18000
+GaugeAttackHitpoints = 33750
 
 CommanderActivationDuration = 24

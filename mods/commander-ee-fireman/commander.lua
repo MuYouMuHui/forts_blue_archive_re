@@ -23,8 +23,8 @@ DescActive =
 	"WarheadIncendiary",
 }
 
-GaugeDamageHitpoints = 17500
-GaugeAttackHitpoints = 30000
+GaugeDamageHitpoints = 26640
+GaugeAttackHitpoints = 47520
 CommanderActivationDuration = 22
 
 isActive = false

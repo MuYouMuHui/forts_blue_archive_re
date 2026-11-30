@@ -1,5 +1,5 @@
-GaugeDamageHitpoints = 18888
-GaugeAttackHitpoints = 28888
+GaugeDamageHitpoints = 28125
+GaugeAttackHitpoints = 49500
 CommanderActivationDuration = 22
 
 WeaponsToMark =

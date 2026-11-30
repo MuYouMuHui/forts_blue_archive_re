@@ -20,8 +20,8 @@ DescActive =
 
 CommanderActivationDuration = 20
 
-GaugeDamageHitpoints = 22222
-GaugeAttackHitpoints = 33333
+GaugeDamageHitpoints = 31140
+GaugeAttackHitpoints = 50490
 
 isActive = false
 

@@ -16,8 +16,8 @@ DescActive =
 	"FireCost",
 }
 
-GaugeDamageHitpoints = 12345
-GaugeAttackHitpoints = 34567
+GaugeDamageHitpoints = 21110
+GaugeAttackHitpoints = 41110
 
 CommanderActivationDuration = 30
 

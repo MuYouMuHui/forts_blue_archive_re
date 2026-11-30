@@ -23,8 +23,8 @@ DescActive =
 	"SecondChanceShot",
 }
 
-GaugeDamageHitpoints = 20000
-GaugeAttackHitpoints = 32500
+GaugeDamageHitpoints = 29250
+GaugeAttackHitpoints = 48924
 
 CommanderActivationDuration = 25
 

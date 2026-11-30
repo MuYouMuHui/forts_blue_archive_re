@@ -1,3 +1,3 @@
-GaugeDamageHitpoints = 9750
-GaugeAttackHitpoints = 22222
+GaugeDamageHitpoints = 19350
+GaugeAttackHitpoints = 30000
 CommanderActivationDuration = 25
