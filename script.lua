@@ -342,7 +342,7 @@ BA_CHARACTER_CONFIG =
         ["Momoi"] = {
             index = 8,
             image = path .. "/ui/textures/character/Momoi.png",
-            size = Vec3(600, 650, 0),
+            size = Vec3(600, 670, 0),
             offset = {100, 80},
             cn = "桃井"
         },
@@ -374,7 +374,7 @@ BA_CHARACTER_CONFIG =
         ["Alice"] = {
             index = 12,
             image = path .. "/ui/textures/character/Alice.png",
-            size = Vec3(650, 700, 0),
+            size = Vec3(650, 720, 0),
             offset = {150, 80},
             cn = "爱丽丝"
         },
@@ -462,7 +462,7 @@ BA_CHARACTER_CONFIG =
         ["Shiroko"] = {
             index = 23,
             image = path .. "/ui/textures/character/Shiroko.png",
-            size = Vec3(385, 750, 0),
+            size = Vec3(385, 760, 0),
             offset = {200, 75},
             cn = "白子"
         },
@@ -478,7 +478,7 @@ BA_CHARACTER_CONFIG =
         ["Serika"] = {
             index = 25,
             image = path .. "/ui/textures/character/Serika.png",
-            size = Vec3(362, 750, 0),
+            size = Vec3(362, 790, 0),
             offset = {200, 75},
             cn = "芹香"
         },
@@ -494,7 +494,7 @@ BA_CHARACTER_CONFIG =
         ["Miyako"] = {
             index = 27,
             image = path .. "/ui/textures/character/Miyako.png",
-            size = Vec3(300, 792, 0),
+            size = Vec3(300, 830, 0),
             offset = {250, 50},
             cn = "宫子"
         },
@@ -510,7 +510,7 @@ BA_CHARACTER_CONFIG =
         ["Miyu"] = {
             index = 29,
             image = path .. "/ui/textures/character/Miyu.png",
-            size = Vec3(375, 720, 0),
+            size = Vec3(375, 760, 0),
             offset = {300, 50},
             cn = "美游"
         },
