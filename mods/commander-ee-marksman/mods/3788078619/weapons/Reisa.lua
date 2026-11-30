@@ -1,1 +1,0 @@
-HasLaserSight = true

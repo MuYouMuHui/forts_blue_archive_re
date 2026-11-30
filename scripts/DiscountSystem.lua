@@ -165,16 +165,10 @@ local function DiscountSystem_Update(frame) -- 在同步物理帧中处理折扣
             and BA_STRINGS.Language[language or "Chinese"].scripts.BA_MISER_UI_STATIC then
             miserText = BA_STRINGS.Language[language or "Chinese"].scripts.BA_MISER_UI_STATIC
         end
-        if data.__miserUIId then
-            if DynamicUI_Update(data.__miserUIId, miserText) == -1 then
-                data.__miserUIId = DynamicUI_Show("", "MiserDiscountUI", miserText, 999999, Colour(220, 160, 60, 255))
-            end
-        else
-            data.__miserUIId = DynamicUI_Show("", "MiserDiscountUI", miserText, 999999, Colour(220, 160, 60, 255))
-        end
-    elseif data.__miserUIId then
-        DynamicUI_Kill(data.__miserUIId)
-        data.__miserUIId = nil
+        data.__miserUIId = BA_HintSet(data.__miserUIId, "MiserDiscountUI", miserText,
+                                      Colour(220, 160, 60, 255))
+    else
+        data.__miserUIId = BA_HintClear(data.__miserUIId)
     end
     if frame % (BA_UPDATE_RATE or 3) == 0 then DiscountSystem_UpdateUI(frame) end
 end

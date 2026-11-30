@@ -9,36 +9,36 @@ local b = FindMaterial("bracing")
 if b then
 	b.Stiffness = b.Stiffness * 3
 	 b.HitPoints = b.HitPoints * 1.8
-	b.MetalBuildCost = b.MetalBuildCost / 4
-	b.EnergyBuildCost = b.EnergyBuildCost / 4
+	b.MetalBuildCost = b.MetalBuildCost / 3
+	b.EnergyBuildCost = b.EnergyBuildCost / 3
 end
 local bb = FindMaterial("backbracing")
 if bb then
 	bb.Stiffness = bb.Stiffness * 3
 	 bb.HitPoints = bb.HitPoints * 1.8
-	bb.MetalBuildCost = bb.MetalBuildCost / 4
-	bb.EnergyBuildCost = bb.EnergyBuildCost / 4
+	bb.MetalBuildCost = bb.MetalBuildCost / 3
+	bb.EnergyBuildCost = bb.EnergyBuildCost / 3
 end
 local ar = FindMaterial("armour")
 if ar then
 	ar.Stiffness = ar.Stiffness * 3
-	ar.HitPoints = ar.HitPoints * 1.8
-	ar.MetalBuildCost = ar.MetalBuildCost / 4
-	ar.EnergyBuildCost = ar.EnergyBuildCost / 4
-	ar.MetalRepairCost = ar.MetalRepairCost / 4
-	ar.MetalReclaim = ar.MetalReclaim / 4
-	ar.EnergyRepairCost = ar.EnergyRepairCost / 4
+	ar.HitPoints = ar.HitPoints * 2
+	ar.MetalBuildCost = ar.MetalBuildCost / 3
+	ar.EnergyBuildCost = ar.EnergyBuildCost / 3
+	ar.MetalRepairCost = ar.MetalRepairCost / 3
+	ar.MetalReclaim = ar.MetalReclaim / 3
+	ar.EnergyRepairCost = ar.EnergyRepairCost / 3
 	ar.FullExtrusion = true
 end
 local dor = FindMaterial("door")
 if dor then
 	dor.Stiffness = dor.Stiffness * 3
-	dor.HitPoints = dor.HitPoints * 1.8
-	dor.MetalBuildCost = dor.MetalBuildCost / 4
-	dor.EnergyBuildCost = dor.EnergyBuildCost / 4
-    dor.MetalRepairCost = dor.MetalRepairCost / 4
-	dor.MetalReclaim = dor.MetalReclaim / 4
-	dor.EnergyRepairCost = dor.EnergyRepairCost / 4
+	dor.HitPoints = dor.HitPoints * 2
+	dor.MetalBuildCost = dor.MetalBuildCost / 3
+	dor.EnergyBuildCost = dor.EnergyBuildCost / 3
+    dor.MetalRepairCost = dor.MetalRepairCost / 3
+	dor.MetalReclaim = dor.MetalReclaim / 3
+	dor.EnergyRepairCost = dor.EnergyRepairCost / 3
 	dor.FullExtrusion = true
 end
 
@@ -105,18 +105,18 @@ local ArmorTemplate = {
     Mass = 0.5,
     AirDrag = 6.4,
     HitPoints = 1500,
-    AbsorptionMomentumThreshold = 100,
-    ReflectionMomentumThreshold = 3200,
-    PenetrationMomentumThreshold = 8000,
-    BeamPenetrationBlockDist = 180,
+    AbsorptionMomentumThreshold = 120,
+    ReflectionMomentumThreshold = 4000,
+    PenetrationMomentumThreshold = 10000,
+    BeamPenetrationBlockDist = 220,
     RicochetVariationFactor = 0.02,
     SpeedLossFactor = 0.95,
-    MetalBuildCost = 2.8/3.8,
-    MetalRepairCost = 0.1,
-    MetalReclaim = 0,
-    EnergyBuildCost = 2.0/3.8,
+    MetalBuildCost = 1,
+    MetalRepairCost = 0.25,
+    MetalReclaim = 0.5,
+    EnergyBuildCost = 0.9,
     EnergyRepairCost = 0.2,
-    EnergyReclaim = 0.0,
+    EnergyReclaim = 0,
     EnergyRunCost = 0.0,
     BuildTime = 8,
     ScrapTime = 4,
@@ -146,16 +146,16 @@ local DoorTemplate = {
     Mass = 0.5,
     AirDrag = 6.4,
     HitPoints = 1500,
-    AbsorptionMomentumThreshold = 100,
-    ReflectionMomentumThreshold = 3200,
-    PenetrationMomentumThreshold = 8000,
-    BeamPenetrationBlockDist = 180,
+    AbsorptionMomentumThreshold = 120,
+    ReflectionMomentumThreshold = 4000,
+    PenetrationMomentumThreshold = 10000,
+    BeamPenetrationBlockDist = 220,
     RicochetVariationFactor = 0.02,
     SpeedLossFactor = 0.95,
-    MetalBuildCost = 2.9/3.7,
-    MetalRepairCost = 0.1,
-    MetalReclaim = 0.0,
-    EnergyBuildCost = 2.2/3.7,
+    MetalBuildCost = 1.1,
+    MetalRepairCost = 0.3,
+    MetalReclaim = 0.55,
+    EnergyBuildCost = 1,
     EnergyRepairCost = 0.2,
     EnergyReclaim = 0.0,
     EnergyRunCost = 0.0,
@@ -176,22 +176,18 @@ local DoorTemplate = {
         ["default"] = "effects/bounce_metal.lua"
     }
 }
-buildSprites("BA_armor")
-buildSprites("BA_armor1")
-buildSprites("BA_armor2")
-buildSprites("BA_armor3")
-buildSprites("BA_armor4")
-
-ButtonSpriteMaterials("BA_armor")
-ButtonSpriteMaterials("BA_armor1")
-ButtonSpriteMaterials("BA_armor2")
-ButtonSpriteMaterials("BA_armor3")
-ButtonSpriteMaterials("BA_armor4")
-ButtonSpriteMaterials("BA_door")
-ButtonSpriteMaterials("BA_door1")
-ButtonSpriteMaterials("BA_door2")
-ButtonSpriteMaterials("BA_door3")
-ButtonSpriteMaterials("BA_door4")
+-- 4 级钢板/门共 10 个图标名（B9）；BA_armor_b 单独处理
+local BA_ARMOR_NAMES = {"BA_armor", "BA_armor1", "BA_armor2", "BA_armor3", "BA_armor4"}
+local BA_DOOR_NAMES = {"BA_door", "BA_door1", "BA_door2", "BA_door3", "BA_door4"}
+for index = 1, #BA_ARMOR_NAMES do
+    buildSprites(BA_ARMOR_NAMES[index])
+end
+for index = 1, #BA_ARMOR_NAMES do
+    ButtonSpriteMaterials(BA_ARMOR_NAMES[index])
+end
+for index = 1, #BA_DOOR_NAMES do
+    ButtonSpriteMaterials(BA_DOOR_NAMES[index])
+end
 
 
 --背景
@@ -207,6 +203,9 @@ table.insert(Materials, IndexOfMaterial("shield"),
     Detail = "hud-detail-armor",
     HitPoints = 1500 / 1.2,
     RenderOrder = 5,
+    MetalBuildCost = 0.8,
+    EnergyBuildCost = 0.6,
+    RepairRateMultiplier = 2,
     DoorTargetSaveName = "bracing",
     ForegroundTargetSaveName = "bracing",
     FogOfWarTargetSaveName = "bracing",
@@ -228,10 +227,11 @@ table.insert(Materials, IndexOfMaterial("shield"),
     DoorTargetSaveName = "BA_door",
     ForegroundTargetSaveName = "BA_armor",
     FogOfWarTargetSaveName = "BA_armor",
-    HitPoints = 500,
+    HitPoints = 750,
     Mass = 0.3,
-    MetalBuildCost = 2.8/4,
-    EnergyBuildCost = 2.2/4,
+    MetalBuildCost = 0.4,
+    EnergyBuildCost = 0.3,
+    RepairRateMultiplier = 2,
     WeaponRecession = true,
     DoorOnClearanceOverlap = true,
     SupportsDevices = false,
@@ -263,7 +263,9 @@ table.insert(Materials, IndexOfMaterial("shield"),
     MinLength = 49,
     BackgroundCladding = true,
     IsBehindDevices = false,
-    RepairRateMultiplier = 1.5, 
+    MetalBuildCost = 0.9,
+    EnergyBuildCost = 0.7,
+    RepairRateMultiplier = 2,
     PostCreateMaterialAlways = true, 
     PostCreateTargetSaveName = "bracing",
     RecessionTargetSaveName = "backbracing",
@@ -276,13 +278,16 @@ table.insert(Materials, IndexOfMaterial("shield"),
     CloseEffect = "effects/operate_door.lua",
     SelectEffect = "ui/hud/materials/ui_materials"
 }))
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(ArmorTemplate, {
-    SaveName = "BA_armor1",
-    Icon = "hud-BA_armor1-icon",
-    Sprite = "BA_armor1",
+-- ============================================================================
+-- 4 级 BA 钢板 / 门（B9）：公共字段抽模板，等级只差名字
+-- 注意：SaveName / Sprite / Icon / SpriteDoor 与旧定义完全一致，外部按名字引用
+-- ============================================================================
+local BA_ARMOR_TIER_COMMON = {
     Detail = "hud-detail-armor",
     RenderOrder = 5,
+    MetalBuildCost = 1,
+    EnergyBuildCost = 0.9,
+    RepairRateMultiplier = 2,
     DoorTargetSaveName = "bracing",
     ForegroundTargetSaveName = "bracing",
     FogOfWarTargetSaveName = "bracing",
@@ -291,14 +296,10 @@ table.insert(Materials, IndexOfMaterial("shield"),
     WeaponRecession = true, -- only recess the armor into a door when in the way of a weapon
     DoorOnClearanceOverlap = true,
     SelectEffect = "ui/hud/materials/ui_materials"
-}))
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(DoorTemplate, {
-    SaveName = "BA_door1",
-    Icon = "hud-BA_door1-icon",
+}
+local BA_DOOR_TIER_COMMON = {
     Detail = "hud-detail-door",
     Sprite = "door-rail",
-    SpriteDoor = "BA_armor1",
     RenderOrder = 6,
     IsDoor = true,
     DoorSpeed = 50,
@@ -306,8 +307,10 @@ table.insert(Materials, IndexOfMaterial("shield"),
     MinLength = 49,
     BackgroundCladding = true,
     IsBehindDevices = false,
-    RepairRateMultiplier = 1.5, 
-    PostCreateMaterialAlways = true, 
+    MetalBuildCost = 1.1,
+    EnergyBuildCost = 1,
+    RepairRateMultiplier = 2.5,
+    PostCreateMaterialAlways = true,
     PostCreateTargetSaveName = "bracing",
     RecessionTargetSaveName = "backbracing",
     DoorTargetSaveName = "door",
@@ -318,145 +321,36 @@ table.insert(Materials, IndexOfMaterial("shield"),
     OpenEffect = "effects/operate_door.lua",
     CloseEffect = "effects/operate_door.lua",
     SelectEffect = "ui/hud/materials/ui_materials"
-}))
+}
+local BA_MATERIAL_TIERS = {"1", "2", "3", "4"}
+for index = 1, #BA_MATERIAL_TIERS do
+    local suffix = BA_MATERIAL_TIERS[index] -- 当前等级后缀（1/2/3/4）
+    local armorOverride = {
+        SaveName = "BA_armor" .. suffix,
+        Icon = "hud-BA_armor" .. suffix .. "-icon",
+        Sprite = "BA_armor" .. suffix
+    }
+    for key, value in pairs(BA_ARMOR_TIER_COMMON) do armorOverride[key] = value end
+    table.insert(Materials, IndexOfMaterial("shield"),
+                 InheritMaterial(ArmorTemplate, armorOverride))
 
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(ArmorTemplate, {
-    SaveName = "BA_armor2",
-    Icon = "hud-BA_armor2-icon",
-    Sprite = "BA_armor2",
-    Detail = "hud-detail-armor",
-    RenderOrder = 5,
-    DoorTargetSaveName = "bracing",
-    ForegroundTargetSaveName = "bracing",
-    FogOfWarTargetSaveName = "bracing",
-    PostCreateTargetSaveName = "bracing",
-    RecessionTargetSaveName = "backbracing",
-    WeaponRecession = true, -- only recess the armor into a door when in the way of a weapon
-    DoorOnClearanceOverlap = true,
-    SelectEffect = "ui/hud/materials/ui_materials"
-}))
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(DoorTemplate, {
-    SaveName = "BA_door2",
-    Icon = "hud-BA_door2-icon",
-    Detail = "hud-detail-door",
-    Sprite = "door-rail",
-    SpriteDoor = "BA_armor2",
-    RenderOrder = 6,
-    IsDoor = true,
-    DoorSpeed = 50,
-    DoorCap = "materials/door_cap.dds",
-    MinLength = 49,
-    BackgroundCladding = true,
-    IsBehindDevices = false,
-    RepairRateMultiplier = 1.5, 
-    PostCreateMaterialAlways = true, 
-    PostCreateTargetSaveName = "bracing",
-    RecessionTargetSaveName = "backbracing",
-    DoorTargetSaveName = "door",
-    WeaponRecession = true,
-    ArmorRemovalTargetSaveName = "bracing",
-    FogOfWarTargetSaveName = "bracing",
-    BuildEffect = "effects/build_door.lua",
-    OpenEffect = "effects/operate_door.lua",
-    CloseEffect = "effects/operate_door.lua",
-    SelectEffect = "ui/hud/materials/ui_materials"
-}))
+    local doorOverride = {
+        SaveName = "BA_door" .. suffix,
+        Icon = "hud-BA_door" .. suffix .. "-icon",
+        SpriteDoor = "BA_armor" .. suffix
+    }
+    for key, value in pairs(BA_DOOR_TIER_COMMON) do doorOverride[key] = value end
+    table.insert(Materials, IndexOfMaterial("shield"),
+                 InheritMaterial(DoorTemplate, doorOverride))
+end
+
+-- （BA_armor2 / BA_door2 由上面的等级循环生成）
 
 
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(ArmorTemplate, {
-    SaveName = "BA_armor3",
-    Icon = "hud-BA_armor3-icon",
-    Sprite = "BA_armor3",
-    Detail = "hud-detail-armor",
-    RenderOrder = 5,
-    MetalBuildCost = 2.8/4,
-    EnergyBuildCost = 2.0/4,
-    DoorTargetSaveName = "bracing",
-    ForegroundTargetSaveName = "bracing",
-    FogOfWarTargetSaveName = "bracing",
-    PostCreateTargetSaveName = "bracing",
-    RecessionTargetSaveName = "backbracing",
-    WeaponRecession = true, -- only recess the armor into a door when in the way of a weapon
-    DoorOnClearanceOverlap = true,
-    SelectEffect = "ui/hud/materials/ui_materials"
-}))
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(DoorTemplate, {
-    SaveName = "BA_door3",
-    Icon = "hud-BA_door3-icon",
-    Detail = "hud-detail-door",
-    Sprite = "door-rail",
-    SpriteDoor = "BA_armor3",
-    RenderOrder = 6,
-    IsDoor = true,
-    DoorSpeed = 50,
-    DoorCap = "materials/door_cap.dds",
-    MinLength = 49,
-    MetalBuildCost = 2.9/4,
-    EnergyBuildCost = 2.2/4,
-    BackgroundCladding = true,
-    IsBehindDevices = false,
-    RepairRateMultiplier = 1.5, 
-    PostCreateMaterialAlways = true, 
-    PostCreateTargetSaveName = "bracing",
-    RecessionTargetSaveName = "backbracing",
-    DoorTargetSaveName = "door",
-    WeaponRecession = true,
-    ArmorRemovalTargetSaveName = "bracing",
-    FogOfWarTargetSaveName = "bracing",
-    BuildEffect = "effects/build_door.lua",
-    OpenEffect = "effects/operate_door.lua",
-    CloseEffect = "effects/operate_door.lua",
-    SelectEffect = "ui/hud/materials/ui_materials"
-}))
+-- （BA_armor3 / BA_door3 由上面的等级循环生成）
 
 
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(ArmorTemplate, {
-    SaveName = "BA_armor4",
-    Icon = "hud-BA_armor4-icon",
-    Sprite = "BA_armor4",
-    Detail = "hud-detail-armor",
-    RenderOrder = 5,
-    DoorTargetSaveName = "bracing",
-    ForegroundTargetSaveName = "bracing",
-    FogOfWarTargetSaveName = "bracing",
-    PostCreateTargetSaveName = "bracing",
-    RecessionTargetSaveName = "backbracing",
-    WeaponRecession = true, -- only recess the armor into a door when in the way of a weapon
-    DoorOnClearanceOverlap = true,
-    SelectEffect = "ui/hud/materials/ui_materials"
-}))
-table.insert(Materials, IndexOfMaterial("shield"),
-             InheritMaterial(DoorTemplate, {
-    SaveName = "BA_door4",
-    Icon = "hud-BA_door4-icon",
-    Detail = "hud-detail-door",
-    Sprite = "door-rail",
-    SpriteDoor = "BA_armor4",
-    RenderOrder = 6,
-    IsDoor = true,
-    DoorSpeed = 50,
-    DoorCap = "materials/door_cap.dds",
-    MinLength = 49,
-    BackgroundCladding = true,
-    IsBehindDevices = false,
-    RepairRateMultiplier = 1.5, 
-    PostCreateMaterialAlways = true, 
-    PostCreateTargetSaveName = "bracing",
-    RecessionTargetSaveName = "backbracing",
-    DoorTargetSaveName = "door",
-    WeaponRecession = true,
-    ArmorRemovalTargetSaveName = "bracing",
-    FogOfWarTargetSaveName = "bracing",
-    BuildEffect = "effects/build_door.lua",
-    OpenEffect = "effects/operate_door.lua",
-    CloseEffect = "effects/operate_door.lua",
-    SelectEffect = "ui/hud/materials/ui_materials"
-}))
+-- （BA_armor4 / BA_door4 由上面的等级循环生成）
 
 
 
@@ -694,7 +588,7 @@ local shielddoor =
 	SpeedLossFactor             = 0.85,
 	RicochetVariationFactor     = 0.01,
 	ReflectionMomentumThreshold = 400,         -- 盾=400，门=1600，按「防御取盾」
-	EnergyRunCost               = 0.4,         -- 你指定（原版盾 0.2）
+	EnergyRunCost               = 0.3,         -- 你指定（原版盾 0.2）
 
 	-- ---- 充能时间 ----
 	-- WarmUpTime        : 预热时间

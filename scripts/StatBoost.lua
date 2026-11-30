@@ -118,8 +118,8 @@ STATBOOST_LIMIT_CONFIG = {
         child_per_stack = 0, -- 每层强化额外增加的子射弹数量
         max_child_per_trigger = 20, -- 单次触发子射弹数量上限
         reset_on_activate = false, -- 再次成功开火激活时是否重置层数与触发次数
-        stop_on_max_stacks = true, -- 达到最大层数后是否停止触发
-        stop_on_max_triggers = true, -- 达到最大触发次数后是否停止触发
+        stop_on_max_stacks = false, -- 达到最大层数后是否停止触发（false = 不限次数）
+        stop_on_max_triggers = false, -- 达到最大触发次数后是否停止触发（false = 不限次数）
         remove_on_max_triggers = false -- 达到最大触发次数后是否直接停用强化
     },
     ["Hikari"] = {
@@ -131,8 +131,8 @@ STATBOOST_LIMIT_CONFIG = {
         child_per_stack = 0, -- 每层强化额外增加的子射弹数量
         max_child_per_trigger = 20, -- 单次触发子射弹数量上限
         reset_on_activate = false, -- 再次成功开火激活时是否重置层数与触发次数
-        stop_on_max_stacks = true, -- 达到最大层数后是否停止触发
-        stop_on_max_triggers = true, -- 达到最大触发次数后是否停止触发
+        stop_on_max_stacks = false, -- 达到最大层数后是否停止触发（false = 不限次数）
+        stop_on_max_triggers = false, -- 达到最大触发次数后是否停止触发（false = 不限次数）
         remove_on_max_triggers = false -- 达到最大触发次数后是否直接停用强化
     },
     ["AzusaS"] = {
@@ -144,8 +144,8 @@ STATBOOST_LIMIT_CONFIG = {
         child_per_stack = 0, -- 每层强化额外增加的子射弹数量
         max_child_per_trigger = 20, -- 单次触发子射弹数量上限
         reset_on_activate = false, -- 再次成功开火激活时是否重置层数与触发次数
-        stop_on_max_stacks = true, -- 达到最大层数后是否停止触发
-        stop_on_max_triggers = true, -- 达到最大触发次数后是否停止触发
+        stop_on_max_stacks = false, -- 达到最大层数后是否停止触发（false = 不限次数）
+        stop_on_max_triggers = false, -- 达到最大触发次数后是否停止触发（false = 不限次数）
         remove_on_max_triggers = false -- 达到最大触发次数后是否直接停用强化
     }
 }
@@ -201,6 +201,10 @@ function MarkProjectile(projId, ownerDeviceId, teamId)
     if projSave and STATBOOST_BLOCKED_PROJECTILES[projSave] then return end
     if not data.statBoostMarkedMap[projId] then
         data.statBoostMarkedMap[projId] = {}
+    end
+    local marks = data.statBoostMarkedMap[projId] -- 当前射弹已有的强化标记
+    for _, info in ipairs(marks) do -- 同一强化源只标记一次，否则额度消耗与子射弹数量都会翻倍
+        if info.weaponId == ownerDeviceId then return end
     end
     table.insert(data.statBoostMarkedMap[projId],
                  {weaponId = ownerDeviceId, teamId = teamId})
@@ -376,6 +380,7 @@ function DeactivateStatBoost(weaponId)
     end
     data.statBoostTrackers[weaponId] = nil
     data.statBoostActiveProjectiles[weaponId] = nil
+    data.statBoostRuntime[weaponId] = nil -- 每次激活一份预算：停用时清零层数/触发次数，否则累计到 15 层后永久失效
     BALog("StatBoost deactivated for weapon " .. weaponId)
 end
 
@@ -462,6 +467,10 @@ end)
 RegisterEventHandler("Update", function(frame)
     data.lastPhysicsFrame = frame
 
+    -- 装弹加速：每帧每个队伍只聚合+应用一次（旧写法放在 tracker 循环里，
+    -- 同队有多个「晴」时会把同一份 boost 叠加多次）
+    local reloadBoostApplied = {}
+
     -- 遍历所有追踪器，处理超时、特效、装弹加速
     for weaponId, tracker in pairs(data.statBoostTrackers) do
         if tracker.active then
@@ -494,25 +503,28 @@ RegisterEventHandler("Update", function(frame)
                 end
                 if config.reload_boost then
                     local teamId = tracker.teamId
-                    local maxBoost = 0
-                    for _, t in pairs(data.statBoostTrackers) do
-                        if t.active and t.config.reload_boost and t.teamId == teamId then
-                            maxBoost = math.max(maxBoost, t.config.boost_amount or 0)
+                    if not reloadBoostApplied[teamId] then
+                        reloadBoostApplied[teamId] = true
+                        local maxBoost = 0
+                        for _, t in pairs(data.statBoostTrackers) do
+                            if t.active and t.config.reload_boost and t.teamId == teamId then
+                                maxBoost = math.max(maxBoost, t.config.boost_amount or 0)
+                            end
                         end
-                    end
-                    if maxBoost > 0 then
-                        local weaponCount = GetWeaponCount(teamId)
-                        for i = 0, weaponCount - 1 do
-                            local wid = GetWeaponId(teamId, i)
-                            if wid and DeviceExists(wid) and IsWeapon(wid) then
-                                local curReload = GetWeaponReloadTime(wid)
-                                local period = GetWeaponReloadPeriodById(wid)
-                                if curReload < period then
-                                    local newTime = curReload + maxBoost
-                                    if newTime > period then
-                                        newTime = period
+                        if maxBoost > 0 then
+                            local weaponCount = GetWeaponCount(teamId)
+                            for i = 0, weaponCount - 1 do
+                                local wid = GetWeaponId(teamId, i)
+                                if wid and DeviceExists(wid) and IsWeapon(wid) then
+                                    local curReload = GetWeaponReloadTime(wid)
+                                    local period = GetWeaponReloadPeriodById(wid)
+                                    if curReload < period then
+                                        local newTime = curReload + maxBoost
+                                        if newTime > period then
+                                            newTime = period
+                                        end
+                                        SetWeaponReloadTime(wid, newTime)
                                     end
-                                    SetWeaponReloadTime(wid, newTime)
                                 end
                             end
                         end

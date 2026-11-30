@@ -183,9 +183,9 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“难得有这次机会呢~”",
                     "“好，那就动真格了。”", "“没用没用～”"
                 }, {
-                    "“接下来是大叔我的回合了哦~”",
-                    "“就这？大叔我有点失望呢~”",
-                    "“是在叫我吗？”"
+                    "“敌人的位置确定。炮弹发射准备完毕。”",
+                    "“力量充沛。走吧。”",
+                    "“现在的装填的是…愤怒。”"
                 }, {
                     "“压制开始，上吧！”",
                     "“护盾展开，可别掉以轻心哦~”",
@@ -198,6 +198,10 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“王女，于此苏醒。”",
                     "“AL-1S……系统解放。”",
                     "“请一并，归于寂静吧。”"
+                }, {
+                    "“集中精神，能行！呜哇！”",
+                    "“放马过来！呜哇！”",
+                    "“就是这里！为什么！”"
                 }
             },
             scripts = {
@@ -427,9 +431,9 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“Alright, then I'll get serious.”",
                     "“No use, no use~”"
                 }, {
-                    "“Now it's my turn~”",
-                    "“Is that all? I'm a bit disappointed~”",
-                    "“Are you calling me?”"
+                    "“Enemy position confirmed. Shell ready to fire.”",
+                    "“Full of power. Let's go.”",
+                    "“What's loaded right now is… anger.”"
                 }, {
                     "“Suppression start, here we go!”",
                     "“Shields up, don't let your guard down~”",
@@ -442,6 +446,10 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“The Princess awakens here.”",
                     "“AL-1S... systems released.”",
                     "“Please, rest in silence.”"
+                }, {
+                    "“Focus... I can do this! Waah!”",
+                    "“Bring it on! Waah!”",
+                    "“Right here! Why?!”"
                 }
             },
             scripts = {

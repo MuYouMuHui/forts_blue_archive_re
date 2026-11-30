@@ -148,6 +148,23 @@ CommanderApplyModBase = function()
 			omg.AlwaysIncendiary = true
 		end
 	end
+	-- 响：燃烧半径 300（其余字段同 noactive 的处理）
+	local hibikiShell = FindProjectile("BA_Hibiki_Shell")
+	if hibikiShell then
+		hibikiShell.IncendiaryRadius = 300
+		hibikiShell.IncendiaryRadiusHeated = 300
+		hibikiShell.IncendiaryOffset = 75
+		hibikiShell.AlwaysIncendiary = true
+	end
+	-- 莱依：燃烧半径 200
+	local reiShell = FindProjectile("BA_Rei")
+	if reiShell then
+		reiShell.IncendiaryRadius = 200
+		reiShell.IncendiaryRadiusHeated = 200
+		reiShell.IncendiaryOffset = 75
+		reiShell.AlwaysIncendiary = true
+	end
+
 	if active then
 		local sniper = FindProjectile("sniper")
 		local sniper2 = FindProjectile("sniper2")

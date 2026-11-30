@@ -100,9 +100,6 @@ LaserScale = 1.2
 LaserSightSolid = "laser_sight"
 LaserSightDashed = "laser_sight_dashed"
 
-dofile("effects/device_smoke.lua")
-SmokeEmitter = StandardDeviceSmokeEmitte
-
 
 Sprites =
 {

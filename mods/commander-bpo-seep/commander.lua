@@ -30,6 +30,8 @@ GaugeAttackHitpoints = 25000
 if MarkDevicesOnActive then
 	WeaponsToMark =
 	{
+	"Hibiki",
+	"Rei",
 	"missile",
 	"missileinv",
 	"missile2",

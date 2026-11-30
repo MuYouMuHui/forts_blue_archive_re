@@ -1,211 +1,63 @@
-table.insert(Sprites,
-             ButtonSprite("hud-Mika-icon", "HUD/HUD-Mika", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Azusa-icon", "HUD/HUD-Azusa", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Suzumi-icon", "HUD/HUD-Suzumi", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Hanako-icon", "HUD/HUD-Hanako", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Nagisa-icon", "HUD/HUD-Nagisa", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Yuuka-icon", "HUD/HUD-Yuuka", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Hare-icon", "HUD/HUD-Hare", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Momoi-icon", "HUD/HUD-Momoi", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Midori-icon", "HUD/HUD-Midori", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Hinata-icon", "HUD/HUD-Hinata", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Karin-icon", "HUD/HUD-Karin", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Alice-icon", "HUD/HUD-Alice", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Kei-icon", "HUD/HUD-Kei", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Seia-icon", "HUD/HUD-Seia", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Kayoko-icon", "HUD/HUD-Kayoko", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Junko-icon", "HUD/HUD-Junko", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Iori-icon", "HUD/HUD-Iori", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Mutsuki-icon", "HUD/HUD-Mutsuki", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Hina-icon", "HUD/HUD-Hina", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Sena-icon", "HUD/HUD-Sena", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Iroha-icon", "HUD/HUD-Iroha", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Ibuki-icon", "HUD/HUD-Ibuki", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Shiroko-icon", "HUD/HUD-Shiroko", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Hoshino-icon", "HUD/HUD-Hoshino", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Serika-icon", "HUD/HUD-Serika", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Ayane-icon", "HUD/HUD-Ayane", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Miyako-icon", "HUD/HUD-Miyako", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Saki-icon", "HUD/HUD-Saki", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Miyu-icon", "HUD/HUD-Miyu", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Niko-icon", "HUD/HUD-Niko", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Kurumi-icon", "HUD/HUD-Kurumi", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Otogi-icon", "HUD/HUD-Otogi", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Hikari-icon", "HUD/HUD-Hikari", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Nozomi-icon", "HUD/HUD-Nozomi", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Maki-icon", "HUD/HUD-Maki", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Koharu-icon", "HUD/HUD-Koharu", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-AzusaS-icon", "HUD/HUD-AzusaS", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Mari-icon", "HUD/HUD-Mari", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-BA_Ui-icon", "HUD/HUD-BA_Ui", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Reisa-icon", "HUD/HUD-Reisa", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-Atsuko-icon", "HUD/HUD-Atsuko", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-
-
-table.insert(Sprites,
-             ButtonSprite("hud-MomoiM-icon", "HUD/HUD-MomoiM", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-MidoriM-icon", "HUD/HUD-MidoriM", nil,
-                          ButtonSpriteBottom, nil, nil, path))                        
-table.insert(Sprites,
-             ButtonSprite("hud-AliceM-icon", "HUD/HUD-AliceM", nil,
-                          ButtonSpriteBottom, nil, nil, path))       
-table.insert(Sprites,
-             ButtonSprite("hud-AliceA-icon", "HUD/HUD-AliceA", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-AliceU-icon", "HUD/HUD-AliceU", nil,
-                          ButtonSpriteBottom, nil, nil, path))   
-table.insert(Sprites,
-             ButtonSprite("hud-Yuzu-icon", "HUD/HUD-Yuzu", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-YuzuM-icon", "HUD/HUD-YuzuM", nil,
-                          ButtonSpriteBottom, nil, nil, path))                        
-table.insert(Sprites,
-             ButtonSprite("hud-SerikaS-icon", "HUD/HUD-SerikaS", nil,
-                          ButtonSpriteBottom, nil, nil, path))          
-table.insert(Sprites,
-             ButtonSprite("hud-HoshinoS-icon", "HUD/HUD-HoshinoS", nil,
-                          ButtonSpriteBottom, nil, nil, path))
-table.insert(Sprites,
-             ButtonSprite("hud-HoshinoA-icon", "HUD/HUD-HoshinoA", nil,
-                          ButtonSpriteBottom, nil, nil, path))
+-- ============================================================================
+-- 武器图标批量注册（B10）：约定 sprite 名 "hud-<SaveName>-icon"、贴图 "HUD/HUD-<SaveName>"
+-- 新增武器只需把 SaveName 加进下面列表，不用再抄 3 行 ButtonSprite
+-- ============================================================================
+local BA_WEAPON_ICON_NAMES = {
+    "Mika", "Azusa", "Suzumi", "Hanako", "Nagisa", "Yuuka", "Hare", "Momoi",
+    "Midori", "Hinata", "Karin", "Alice", "Kei", "Seia", "Kayoko", "Junko",
+    "Iori", "Mutsuki", "Hina", "Sena", "Iroha", "Ibuki", "Shiroko", "Hoshino",
+    "Serika", "Ayane", "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi",
+    "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
+    "Atsuko", "MomoiM", "MidoriM", "AliceM", "AliceA", "AliceU", "Yuzu",
+    "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "Hibiki", "Rei"
+}
+for index = 1, #BA_WEAPON_ICON_NAMES do
+    local name = BA_WEAPON_ICON_NAMES[index]
+    table.insert(Sprites,
+                 ButtonSprite("hud-" .. name .. "-icon", "HUD/HUD-" .. name, nil,
+                              ButtonSpriteBottom, nil, nil, path))
+end
 
                           
---[[
-    插入新武器
-    saveName 保存名称
-    fileName 文件名称 从weapons文件夹开始索引
-    prerequisite 所需科技
-    icon icon图标
-    gb 按钮图标
-    btc 构建时间
-    sp 回收时间
-    mc 所需金属
-    ec 所需电力
-    mrc 维修所需金属
-    erc 维修所需电力
-    mrm 回收最小金属
-    mra 回收最大金属
-    erm 回收最小电力
-    era 回收最大电力
-    dbp DrawBlurredProjectile
-    mwgs 最大编组数量
-    pc 最大建造数量
-]]
--- 维修/回收统一规则：维修 = 建造造价/8，回收 = 建造造价/2
--- （mrc/erc/mrm/mra/erm/era 形参保留以兼容旧调用，但不再使用）
-function insertWeapons(enabled, saveName, fileName, prerequisite, icon, gb, btc,
-                       sp, mc, ec, mrc, erc, mrm, mra, erm, era, dbp, mwgs, pc,
-                       canMove)
+-- ============================================================================
+-- 注册一把武器（B10 表参数版，2026-11-30）
+-- 必填：saveName
+-- 可选：enabled（默认 true）/ fileName（默认 saveName..".lua"）/ prereq
+--       icon（默认 "hud-"..SaveName.."-icon"）/ group（默认 "hud-group-minigun"）
+--       buildTime / scrap（默认 10）/ metal / energy
+--       drawBlurred（默认 true）/ maxGroup（默认 2）/ popCap（默认 1）/ canMove（默认 false）
+-- 维修/回收统一规则：维修 = 造价/8，回收 = 0.5
+-- （旧位置参数里的 mrc/erc/mrm/mra/erm/era 六个死参数已废弃，不再出现在调用里）
+-- ============================================================================
+local BA_WEAPON_REPAIR_DIVISOR = 8
+local BA_WEAPON_RECLAIM_VALUE = 0.5
+function insertWeapons(cfg)
+    local saveName = cfg.saveName
     table.insert(Weapons, IndexOfWeapon("20mmcannon") + 1, {
-        Enabled = enabled,
+        Enabled = (cfg.enabled ~= false),
         SaveName = saveName,
-        FileName = path .. "/weapons/" .. fileName,
-        Prerequisite = prerequisite,
-        Icon = icon,
-        GroupButton = gb,
-        BuildTimeComplete = btc,
-        ScrapPeriod = sp,
-        MetalCost = mc,
-        EnergyCost = ec,
-        MetalRepairCost = mc/8,
-        EnergyRepairCost = ec/8,
-        MetalReclaimMin = mc/2,
-        MetalReclaimMax = mc/2,
-        EnergyReclaimMin = ec/2,
-        EnergyReclaimMax = ec/2,
+        FileName = path .. "/weapons/" .. (cfg.fileName or (saveName .. ".lua")),
+        Prerequisite = cfg.prereq,
+        Icon = cfg.icon or ("hud-" .. saveName .. "-icon"),
+        GroupButton = cfg.group or "hud-group-minigun",
+        BuildTimeComplete = cfg.buildTime,
+        ScrapPeriod = cfg.scrap or 10,
+        MetalCost = cfg.metal,
+        EnergyCost = cfg.energy,
+        MetalRepairCost = (cfg.metal or 0) / BA_WEAPON_REPAIR_DIVISOR,
+        EnergyRepairCost = (cfg.energy or 0) / BA_WEAPON_REPAIR_DIVISOR,
+        MetalReclaimMin = BA_WEAPON_RECLAIM_VALUE,
+        MetalReclaimMax = BA_WEAPON_RECLAIM_VALUE,
+        EnergyReclaimMin = BA_WEAPON_RECLAIM_VALUE,
+        EnergyReclaimMax = BA_WEAPON_RECLAIM_VALUE,
         SpotterFactor = 0,
         MaxSpotterAssistance = 0.2,
         MaxUpAngle = StandardMaxUpAngle,
         BuildOnGroundOnly = false,
-        DrawBlurredProjectile = dbp,
-        MaxWeaponGroupSize = mwgs,
-        PopulationCap = pc,
-        CanMove = canMove,
+        DrawBlurredProjectile = (cfg.drawBlurred ~= false),
+        MaxWeaponGroupSize = cfg.maxGroup or 2,
+        PopulationCap = cfg.popCap or 1,
+        CanMove = cfg.canMove or false,
         SelectEffect = "ui/hud/weapons/ui_weapons",
         Upgrades = {}
     })
@@ -235,208 +87,174 @@ end)
 
 
 -- 守月 铃美
-insertWeapons(true, "Suzumi", "Suzumi.lua", "BA_Threeinone", "hud-Suzumi-icon",
-              "hud-group-minigun", 30, 10, 900, 8000, 500, 5000, 0.5, 0.5, 0.5,
-              0.5, true, 2, 1, false)
+insertWeapons{saveName = "Suzumi", prereq = "BA_Threeinone",
+              buildTime = 30, metal = 900, energy = 8000}
 -- 下江 小春
-insertWeapons(true, "Koharu", "Koharu.lua", "BA_Threeinone", "hud-Koharu-icon",
-              "hud-group-minigun", 35, 10, 1500, 14000, 500, 5000, 0.5, 0.5, 0.5,
-              0.5, true, 2, 1, false)
+insertWeapons{saveName = "Koharu", prereq = "BA_Threeinone",
+              buildTime = 35, metal = 1500, energy = 14000}
 -- 伊落 玛丽
-insertWeapons(true, "Mari", "Mari.lua", "BA_Threeinone", "hud-Mari-icon",
-              "hud-group-minigun", 40, 10, 1300, 12000, 500, 5000, 0.5, 0.5, 0.5,
-              0.5, true, 2, 1, false)
+insertWeapons{saveName = "Mari", prereq = "BA_Threeinone",
+              buildTime = 40, metal = 1300, energy = 12000}
 -- 若叶 日向
-insertWeapons(true, "Hinata", "Hinata.lua", "BA_Threeinone", "hud-Hinata-icon",
-              "hud-group-minigun", 35, 10, 1750, 27000, 670, 7000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Hinata", prereq = "BA_Threeinone",
+              buildTime = 35, metal = 1750, energy = 27000}
 -- 白洲 梓
-insertWeapons(true, "Azusa", "Azusa.lua", "BA_Threeinone", "hud-Azusa-icon",
-              "hud-group-minigun", 65, 10, 2500, 25000, 900, 10000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Azusa", prereq = "BA_Threeinone",
+              buildTime = 65, metal = 2500, energy = 25000}
 -- 白洲 梓（泳装）
-insertWeapons(false, "AzusaS", "AzusaS.lua", "BA_Threeinone", "hud-AzusaS-icon",
-              "hud-group-minigun", 75, 10, 3500, 40000, 900, 10000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "AzusaS", prereq = "BA_Threeinone",
+              buildTime = 75, metal = 3500, energy = 40000}
 
 -- 浦和 花子（泳装）
-insertWeapons(true, "Hanako", "Hanako.lua", "BA_Threeinone", "hud-Hanako-icon",
-              "hud-group-minigun", 45, 10, 2250, 20000, 1000, 12000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Hanako", prereq = "BA_Threeinone",
+              buildTime = 45, metal = 2250, energy = 20000}
 -- 古关 忧
-insertWeapons(true, "BA_Ui", "Ui.lua", "BA_Threeinone", "hud-BA_Ui-icon",
-              "hud-group-minigun", 40, 10, 900, 10000, 1200, 12000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "BA_Ui", fileName = "Ui.lua", prereq = "BA_Threeinone",
+              buildTime = 40, metal = 900, energy = 10000}
 -- 宇泽 玲纱
-insertWeapons(true, "Reisa", "Reisa.lua", "BA_Threeinone", "hud-Reisa-icon",
-              "hud-group-minigun", 45, 10, 2200, 25000, 1200, 12000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Reisa", prereq = "BA_Threeinone",
+              buildTime = 45, metal = 2200, energy = 25000}
 -- 圣娅
-insertWeapons(true, "Seia", "Seia.lua", "BA_Threeinone", "hud-Seia-icon",
-              "hud-group-minigun", 40, 10, 750, 7500, 1200, 12000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Seia", prereq = "BA_Threeinone",
+              buildTime = 40, metal = 750, energy = 7500}
 -- 桐藤 渚
-insertWeapons(true, "Nagisa", "Nagisa.lua", "BA_Threeinone", "hud-Nagisa-icon",
-              "hud-group-minigun", 40, 10, 2500, 27500, 1500, 15000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Nagisa", prereq = "BA_Threeinone",
+              buildTime = 40, metal = 2500, energy = 27500}
 -- 圣园 未花
-insertWeapons(false, "Mika", "Mika.lua", "BA_Threeinone", "hud-Mika-icon",
-              "hud-group-minigun", 215, 10, 6900, 69000, 2000, 20000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Mika", prereq = "BA_Threeinone",
+              buildTime = 215, metal = 6900, energy = 69000}
 
 
 
 
 
 -- 小涂 真纪
-insertWeapons(true, "Maki", "Maki.lua", "BA_Millennium", "hud-Maki-icon",
-              "hud-group-minigun", 68, 10, 2300, 27500, 100, 1000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, true)
+insertWeapons{saveName = "Maki", prereq = "BA_Millennium", canMove = true,
+              buildTime = 68, metal = 2300, energy = 27500}
 -- 早濑 优香
-insertWeapons(true, "Yuuka", "Yuuka.lua", "BA_Millennium", "hud-Yuuka-icon",
-              "hud-group-minigun", 20, 10, 1000, 12500, 1000, 12500, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, true)
+insertWeapons{saveName = "Yuuka", prereq = "BA_Millennium", canMove = true,
+              buildTime = 20, metal = 1000, energy = 12500}
 -- 小钩 晴 
-insertWeapons(true, "Hare", "Hare.lua", "BA_Millennium", "hud-Hare-icon",
-              "hud-group-minigun", 70, 10, 2000, 25000, 760, 7700, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Hare", prereq = "BA_Millennium",
+              buildTime = 70, metal = 2000, energy = 25000}
 -- 才羽 桃井
-insertWeapons(true, "Momoi", "Momoi.lua", "BA_Millennium", "hud-Momoi-icon",
-              "hud-group-minigun", 70, 10, 2100, 27000, 800, 9000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Momoi", prereq = "BA_Millennium",
+              buildTime = 70, metal = 2100, energy = 27000}
 -- 才羽 绿
-insertWeapons(true, "Midori", "Midori.lua", "BA_Millennium", "hud-Midori-icon",
-              "hud-group-minigun", 70, 10, 2100, 27000, 800, 9000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Midori", prereq = "BA_Millennium",
+              buildTime = 70, metal = 2100, energy = 27000}
 
 -- 桃井（女仆）
-insertWeapons(false, "MomoiM", "MomoiM.lua", "BA_Millennium",
-              "hud-MomoiM-icon", "hud-group-minigun", 100, 10, 3500, 40000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "MomoiM", prereq = "BA_Millennium",
+              buildTime = 100, metal = 3500, energy = 40000}
 -- 绿（女仆）
-insertWeapons(false, "MidoriM", "MidoriM.lua", "BA_Millennium",
-              "hud-MidoriM-icon", "hud-group-minigun", 150, 10, 4750, 40000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "MidoriM", prereq = "BA_Millennium",
+              buildTime = 150, metal = 4750, energy = 40000}
 
 
 
 -- 柚子
-insertWeapons(false, "Yuzu", "Yuzu.lua", "BA_Millennium",
-              "hud-Yuzu-icon", "hud-group-minigun", 100, 10, 3500, 40000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Yuzu", prereq = "BA_Millennium",
+              buildTime = 100, metal = 3500, energy = 40000}
               
 -- 柚子（女仆）
-insertWeapons(false, "YuzuM", "YuzuM.lua", "BA_Millennium",
-              "hud-YuzuM-icon", "hud-group-minigun", 200, 10, 6500, 60000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "YuzuM", prereq = "BA_Millennium",
+              buildTime = 200, metal = 6500, energy = 60000}
               
 
 
 -- 天童 爱丽丝
-insertWeapons(true, "Alice", "Alice.lua", "BA_Millennium", "hud-Alice-icon",
-              "hud-group-minigun", 65, 10, 2500, 20000, 900, 10000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Alice", prereq = "BA_Millennium",
+              buildTime = 65, metal = 2500, energy = 20000}
 -- 天童 爱丽丝（女仆）
-insertWeapons(false, "AliceM", "AliceM.lua", "BA_Millennium", "hud-AliceM-icon",
-              "hud-group-minigun", 145, 10, 5000, 45000, 1500, 20000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "AliceM", prereq = "BA_Millennium",
+              buildTime = 145, metal = 5000, energy = 45000}
 -- 天童 爱丽丝（临战）
-insertWeapons(false, "AliceA", "AliceA.lua", "BA_Millennium", "hud-AliceA-icon",
-              "hud-group-minigun", 240, 10, 10000, 90000, 4500, 40000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "AliceA", prereq = "BA_Millennium",
+              buildTime = 240, metal = 10000, energy = 90000}
 
 -- 天童 爱丽丝（王女）
-insertWeapons(false, "AliceU", "AliceU.lua", "BA_Millennium", "hud-AliceU-icon",
-              "hud-group-minigun", 300, 1, 1000, 9000, 500, 4500, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "AliceU", prereq = "BA_Millennium",
+              scrap = 1, buildTime = 300, metal = 1000, energy = 9000}
 
 -- 天童 柯伊
-insertWeapons(false, "Kei", "Kei.lua", "BA_Millennium", "hud-Kei-icon",
-              "hud-group-minigun", 60, 10, 3500, 40000, 1500, 15000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1)
+insertWeapons{enabled = false, saveName = "Kei", prereq = "BA_Millennium",
+              buildTime = 60, metal = 3500, energy = 40000}
+
+-- 猫冢 响
+insertWeapons{saveName = "Hibiki", prereq = "BA_Millennium",
+              buildTime = 75, metal = 3000, energy = 30000}
+
+-- 野正 莱依
+insertWeapons{enabled = false, saveName = "Rei", prereq = "BA_Millennium",
+              buildTime = 110, metal = 5400, energy = 55000}
 
 -- 花凛
-insertWeapons(false, "Karin", "Karin.lua", "BA_Millennium", "hud-Karin-icon",
-              "hud-group-minigun", 230, 10, 7000, 65000, 2700, 20000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Karin", prereq = "BA_Millennium",
+              buildTime = 230, metal = 7000, energy = 65000}
 
 -- 淳子
-insertWeapons(true, "Junko", "Junko.lua", "BA_Gehenna", "hud-Junko-icon",
-              "hud-group-minigun", 40, 10, 1350, 12000, 560, 5000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Junko", prereq = "BA_Gehenna",
+              buildTime = 40, metal = 1350, energy = 12000}
 -- 伊织
-insertWeapons(true, "Iori", "Iori.lua", "BA_Gehenna", "hud-Iori-icon",
-              "hud-group-minigun", 50, 10, 2200, 18500, 700, 8000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Iori", prereq = "BA_Gehenna",
+              buildTime = 50, metal = 2200, energy = 18500}
 -- 濑名
-insertWeapons(true, "Sena", "Sena.lua", "BA_Gehenna", "hud-Sena-icon",
-              "hud-group-minigun", 25, 10, 2400, 24000, 2700, 20000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Sena", prereq = "BA_Gehenna",
+              buildTime = 25, metal = 2400, energy = 24000}
 -- 佳代子
-insertWeapons(true, "Kayoko", "Kayoko.lua", "BA_Gehenna", "hud-Kayoko-icon",
-              "hud-group-minigun", 60, 10, 3500, 32000, 1700, 16000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Kayoko", prereq = "BA_Gehenna",
+              buildTime = 60, metal = 3500, energy = 32000}
 -- 伊吹
-insertWeapons(true, "Ibuki", "Ibuki.lua", "BA_Gehenna", "hud-Ibuki-icon",
-              "hud-group-minigun", 55, 10, 2500, 25000, 2700, 20000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Ibuki", prereq = "BA_Gehenna",
+              buildTime = 55, metal = 2500, energy = 25000}
 -- 伊吕波
-insertWeapons(false, "Iroha", "Iroha.lua", "BA_Gehenna", "hud-Iroha-icon",
-              "hud-group-minigun", 60, 10, 3800, 38000, 2700, 20000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
-insertWeapons(false, "Iroha2", "Iroha2.lua", "", "hud-Iroha-icon",
-              "hud-group-minigun", 0, 0, 0, 0, 3800, 38000, 0.5, 0.5, 0.5, 0.5,
-              true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Iroha", prereq = "BA_Gehenna",
+              buildTime = 60, metal = 3800, energy = 38000}
+insertWeapons{enabled = false, saveName = "Iroha2", fileName = "Iroha2.lua",
+              prereq = "", icon = "hud-Iroha-icon", scrap = 0,
+              buildTime = 0, metal = 0, energy = 0}
 -- 睦月
-insertWeapons(true, "Mutsuki", "Mutsuki.lua", "BA_Gehenna", "hud-Mutsuki-icon",
-              "hud-group-minigun", 65, 10, 2500, 25000, 2000, 19000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Mutsuki", prereq = "BA_Gehenna",
+              buildTime = 65, metal = 2500, energy = 25000}
 -- 日奈
-insertWeapons(false, "Hina", "Hina.lua", "BA_Gehenna", "hud-Hina-icon",
-              "hud-group-minigun", 230, 10, 5500, 50000, 2700, 20000, 0.5, 0.5,
-              0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Hina", prereq = "BA_Gehenna",
+              buildTime = 230, metal = 5500, energy = 50000}
 -- 日奈 演出
-insertWeapons(false, "Hina2", "Hina2.lua", "", "hud-Hina-icon",
-              "hud-group-minigun", 0, 0, 0, 0, 2700, 20000, 0.5, 0.5, 0.5, 0.5,
-              true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Hina2", fileName = "Hina2.lua",
+              prereq = "", icon = "hud-Hina-icon", scrap = 0,
+              buildTime = 0, metal = 0, energy = 0}
 
 
 
 
 -- 芹香
-insertWeapons(true, "Serika", "Serika.lua", "BA_AbydosHighSchool",
-              "hud-Serika-icon", "hud-group-minigun", 30, 10, 800, 6000, 300,
-              3000, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
-insertWeapons(false, "Serika2", "Serika2.lua", "", "hud-Serika-icon",
-              "hud-group-minigun", 0, 0, 0, 0, 2700, 20000, 0.5, 0.5, 0.5, 0.5,
-              true, 2, 1, false)
+insertWeapons{saveName = "Serika", prereq = "BA_AbydosHighSchool",
+              buildTime = 30, metal = 800, energy = 6000}
+insertWeapons{enabled = false, saveName = "Serika2", fileName = "Serika2.lua",
+              prereq = "", icon = "hud-Serika-icon", scrap = 0,
+              buildTime = 0, metal = 0, energy = 0}
 -- 绫音
-insertWeapons(true, "Ayane", "Ayane.lua", "BA_AbydosHighSchool",
-              "hud-Ayane-icon", "hud-group-minigun", 22, 10, 1000, 9000, 300,
-              2500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Ayane", prereq = "BA_AbydosHighSchool",
+              buildTime = 22, metal = 1000, energy = 9000}
 -- 白子
-insertWeapons(true, "Shiroko", "Shiroko.lua", "BA_AbydosHighSchool",
-              "hud-Shiroko-icon", "hud-group-minigun", 50, 10, 1760, 22000, 500,
-              10000, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Shiroko", prereq = "BA_AbydosHighSchool",
+              buildTime = 50, metal = 1760, energy = 22000}
 -- 星野
-insertWeapons(true, "Hoshino", "Hoshino.lua", "BA_AbydosHighSchool",
-              "hud-Hoshino-icon", "hud-group-minigun", 60, 10, 2000, 22000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Hoshino", prereq = "BA_AbydosHighSchool",
+              buildTime = 60, metal = 2000, energy = 22000}
 
 -- 芹香（泳装）
-insertWeapons(true, "SerikaS", "SerikaS.lua", "BA_AbydosHighSchool",
-              "hud-SerikaS-icon", "hud-group-minigun", 45, 10, 2500, 20000,
-              500, 5000, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "SerikaS", prereq = "BA_AbydosHighSchool",
+              buildTime = 45, metal = 2500, energy = 20000}
 
 -- 星野（泳装）
-insertWeapons(false, "HoshinoS", "HoshinoS.lua", "BA_AbydosHighSchool",
-              "hud-HoshinoS-icon", "hud-group-minigun", 135, 10, 4000, 44000,
-              100, 1000, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "HoshinoS", prereq = "BA_AbydosHighSchool",
+              buildTime = 135, metal = 4000, energy = 44000}
 
 -- 星野（临战）
-insertWeapons(false, "HoshinoA", "HoshinoA.lua", "BA_AbydosHighSchool",
-              "hud-HoshinoA-icon", "hud-group-minigun", 220, 12, 8000, 88000,
-              200, 2000, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "HoshinoA", prereq = "BA_AbydosHighSchool",
+              scrap = 12, buildTime = 220, metal = 8000, energy = 88000}
 
 
 
@@ -444,49 +262,40 @@ insertWeapons(false, "HoshinoA", "HoshinoA.lua", "BA_AbydosHighSchool",
 
 
 -- 宫子
-insertWeapons(true, "Miyako", "Miyako.lua", "BA_SRTSchool",
-              "hud-Miyako-icon", "hud-group-minigun", 40, 10, 1500, 15000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Miyako", prereq = "BA_SRTSchool",
+              buildTime = 40, metal = 1500, energy = 15000}
 -- 咲
-insertWeapons(true, "Saki", "Saki.lua", "BA_SRTSchool",
-              "hud-Saki-icon", "hud-group-minigun", 70, 10, 3200, 35000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Saki", prereq = "BA_SRTSchool",
+              buildTime = 70, metal = 3200, energy = 35000}
 -- 美游
-insertWeapons(true, "Miyu", "Miyu.lua", "BA_SRTSchool",
-              "hud-Miyu-icon", "hud-group-minigun", 50, 10, 2500, 25000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Miyu", prereq = "BA_SRTSchool",
+              buildTime = 50, metal = 2500, energy = 25000}
 
 -- 妮可
-insertWeapons(true, "Niko", "Niko.lua", "BA_SRTSchool",
-              "hud-Niko-icon", "hud-group-minigun", 50, 10, 2100, 25000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Niko", prereq = "BA_SRTSchool",
+              buildTime = 50, metal = 2100, energy = 25000}
 -- 胡桃
-insertWeapons(true, "Kurumi", "Kurumi.lua", "BA_SRTSchool",
-              "hud-Kurumi-icon", "hud-group-minigun", 40, 10, 2000, 25000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Kurumi", prereq = "BA_SRTSchool",
+              buildTime = 40, metal = 2000, energy = 25000}
 -- 音葵
-insertWeapons(false, "Otogi", "Otogi.lua", "BA_SRTSchool",
-              "hud-Otogi-icon", "hud-group-minigun", 220, 10, 7000, 60000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Otogi", prereq = "BA_SRTSchool",
+              buildTime = 220, metal = 7000, energy = 60000}
 
 
 
 
 
 -- 光
-insertWeapons(true, "Hikari", "Hikari.lua", "BA_HighlanderSchool",
-              "hud-Hikari-icon", "hud-group-minigun", 60, 10, 3200, 40000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Hikari", prereq = "BA_HighlanderSchool",
+              buildTime = 60, metal = 3200, energy = 40000}
 -- 望
-insertWeapons(false, "Nozomi", "Nozomi.lua", "BA_HighlanderSchool",
-              "hud-Nozomi-icon", "hud-group-minigun", 220, 10, 5500, 55000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{enabled = false, saveName = "Nozomi", prereq = "BA_HighlanderSchool",
+              buildTime = 220, metal = 5500, energy = 55000}
               
               
 -- 亚津子
-insertWeapons(true, "Atsuko", "Atsuko.lua", "BA_AriusSatelliteSchool",
-              "hud-Atsuko-icon", "hud-group-minigun", 30, 10, 1250, 20000,
-              1000, 12500, 0.5, 0.5, 0.5, 0.5, true, 2, 1, false)
+insertWeapons{saveName = "Atsuko", prereq = "BA_AriusSatelliteSchool",
+              buildTime = 30, metal = 1250, energy = 20000}
               
 
 
@@ -503,9 +312,8 @@ wUpgrade(false, "Serika", "Serika2", 0, 0)
 wUpgrade(false, "Serika2", "Serika", 0, 0)
 
 -- 防御激光
-insertWeapons(true, "DFL", "DFL.lua", nil, "hud-beamlaser-icon",
-              "hud-group-minigun", 25, 3, 300, 3000, 100, 1000, 0.5, 0.5, 0.5,
-              0.5, true, 2, 2, false)
+insertWeapons{saveName = "DFL", fileName = "DFL.lua", icon = "hud-beamlaser-icon",
+              scrap = 3, buildTime = 25, metal = 300, energy = 3000, popCap = 2}
 
 RegisterApplyMod(function()
     local w = FindWeapon("missile")

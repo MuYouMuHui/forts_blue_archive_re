@@ -266,10 +266,15 @@ SpyPreviewChains =
 	Maki    = { ammo = "BA_Maki3R",   speed = 6000 },
 	Hare    = { ammo = "BA_HareA",   speed = 8000 },
 	Reisa   = { ammo = "BA_Reisa2",  speed = 8000 },-- 追踪导弹,直线近似
+	Momoi   = { ammo = "BA_Momoi_s", speed = 8000 },
 	MomoiM  = { ammo = "BA_Momoi1M_s", speed = 8000 },
 	MidoriM  = { ammo = "BA_MidoriM_s", speed = 8000 },
 	Miyako  = { ammo = "BA_Miyako2", speed = 8000 },
 	Miyu  = { ammo = "BA_Miyu2", speed = 8000 },
+	HoshinoA = { ammo = "BA_HoshinoA_Shell", speed = 10000},
+	AliceA = { ammo = "BA_AliceA_Laser", speed = 10000},
+	-- 响（Hibiki）是直接发射的抛物线弹（力度 1000~5400 可调），
+	-- 弹道本来就正确，不要写进本链：链会把初速改写成固定值，预览反而画错。
 }
 
 --------------------------------------------------------------------

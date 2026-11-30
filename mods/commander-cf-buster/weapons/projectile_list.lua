@@ -1,8 +1,3 @@
--- ============================================================
--- BA 伤害弹贫铀补丁 · 最终定稿
--- 分类表 + 档位参数 + 挂载逻辑，三合一
--- 追加在 BA projectile_list.lua 末尾（DFL 之后）
--- ============================================================
 
 -- ============================================================
 -- 第一部分：伤害弹分类表
@@ -11,15 +6,15 @@
 -- ============================================================
 
 local BA_DAMAGE_CLASSES = {
-    -- 档1：微伤弹（总伤害 3~50）
-    TINY = {
+    -- 档1：小型（总伤害 3~50）
+    SMALL = {
         "BA_Ibuki2",
         "BA_Mutsuki3",
         "BA_Mutsuki3R", "BA_Mutsuki3Y", "BA_Mutsuki3B", "BA_Mutsuki3G",
     },
 
-    -- 档2：标准伤害弹（总伤害 100~400）
-    STANDARD = {
+    -- 档2：中型（总伤害 100~400）
+    MEDIUM = {
         "BA_Hanako_1",
         "BA_Maki3", "BA_Maki3R", "BA_Maki3Y", "BA_Maki3B", "BA_Maki3G", "BA_Maki3P",
         "BA_Serika2",
@@ -34,8 +29,8 @@ local BA_DAMAGE_CLASSES = {
         "BA_AliceA_LaserImpact", "BA_AliceA_LaserExp", "BA_AliceA_LaserExp2",
     },
 
-    -- 档3：重伤害弹（总伤害 400~1500）
-    HEAVY = {
+    -- 档3：大型（总伤害 400~1500）
+    LARGE = {
         "BA_Suzumi",
         "BA_Koharu",
         "BA_Hinata2", "BA_Hinata2a",
@@ -50,10 +45,12 @@ local BA_DAMAGE_CLASSES = {
         "BA_Mika_s", "BA_Mika_l2","BA_HoshinoA_Shell","BA_HoshinoA_BuckShot",
         -- 新增
         "BA_AliceA_Shot",
+        "BA_Hibiki_Shell",
+        "BA_Rei",
     },
 
-    -- 档4：超重伤害弹（总伤害 ≥ 2000）
-    SUPER_HEAVY = {
+    -- 档4：重型（总伤害 ≥ 2000）
+    HEAVY = {
         "BA_Karin2", "BA_Karin3",
         "BA_Kayoko2",
         "BA_Hina2",
@@ -93,18 +90,9 @@ local BA_DAMAGE_CLASSES = {
     },
 }
 
--- ============================================================
 -- 第二部分：档位参数表
--- 规则：
---   伤害/范围类：每升一档 ×2
---   冲击力：     每升一档 ×3
---   穿透体时间： 每升一档 +0.12s，再全局 +0.3s
---   释放速度：   每升一档 +1250
---   穿甲值：     每升一档 ×2，再全局 ×0.6
---   IncendiaryRadius：       档1=1，档2 起 50，每升一档 +25
---   IncendiaryRadiusHeated： 每升一档 ×2
--- 全局修正：伤害 ×1.25，MaxAge +0.3s，穿甲 ×0.6
--- ============================================================
+-- 顺序：直伤 溅射 溅射范围 溅射力 存活时间 穿透速度 穿透伤 燃烧半径 燃烧烈度
+
 
 local DU_TIERS = {
     [1] = {
@@ -173,10 +161,10 @@ local DU_COMMON = {
 -- ============================================================
 
 local DU_TIER_LISTS = {
-    [1] = BA_DAMAGE_CLASSES.TINY,
-    [2] = BA_DAMAGE_CLASSES.STANDARD,
-    [3] = BA_DAMAGE_CLASSES.HEAVY,
-    [4] = BA_DAMAGE_CLASSES.SUPER_HEAVY,
+    [1] = BA_DAMAGE_CLASSES.SMALL,
+    [2] = BA_DAMAGE_CLASSES.MEDIUM,
+    [3] = BA_DAMAGE_CLASSES.LARGE,
+    [4] = BA_DAMAGE_CLASSES.HEAVY,
 }
 
 -- ============================================================
@@ -238,6 +226,27 @@ local function HasRealDamage(proj)
     return (d + sd) >= DU_COMMON.MinDamageToApply
 end
 
+-- 打地形不生成穿透弹：
+-- 很多 BA 伤害弹的 Impact 表只写了 ["default"]（没有地形键），引擎打地形时会回落到
+-- default，于是命中地形也会在撞击点（Offset=5，已在山体内部）生成贫铀穿透弹；生成点
+-- 在山体里所以检测不到地形表面碰撞，穿透弹会直接穿过山体打到山后的要塞。
+-- 地形相关 Impact 键共三个：foundations / rocks01（地形块）+ ground（地形表面）。
+-- 这里给地形键显式补一个「纯特效」（不带 Projectile），让打地形走普通爆炸、不生成
+-- 穿透弹；打结构/材料仍然走 default 正常生成。
+local function DisablePenetratorOnTerrain(proj, groundEffect)
+    if type(proj.Effects) ~= "table" or type(proj.Effects.Impact) ~= "table" then
+        return
+    end
+    local impact = proj.Effects.Impact
+    local terrainKeys = { "foundations", "rocks01", "ground" }
+    for i = 1, #terrainKeys do
+        local key = terrainKeys[i]
+        if impact[key] == nil then
+            impact[key] = groundEffect or DU_COMMON.ImpactDefault
+        end
+    end
+end
+
 local function BuildPenetrator(tier)
     local t = DU_TIERS[tier]
     return {
@@ -272,7 +281,6 @@ local function BuildPenetrator(tier)
         IncendiaryRadiusHeated = t.IncendiaryRadiusHeated,
         MaxAge = t.PenetratorMaxAge,
         Gravity = 0,
-
         TrailEffect = DU_COMMON.PenetratorTrail,
 
         Effects = {
@@ -350,6 +358,8 @@ RegisterApplyMod(function()
                         Offset = DU_COMMON.Offset,
                         Terminate = true
                     }
+                    -- 打地形（山体/地面）时走普通爆炸，不在山体内部生成穿透弹
+                    DisablePenetratorOnTerrain(proj, oldDefault)
                     proj._DU_Applied = true
                     appliedByTier[tier] = appliedByTier[tier] + 1
 
@@ -364,6 +374,12 @@ RegisterApplyMod(function()
                         }
                         oldDefault.Offset = oldDefault.Offset or DU_COMMON.Offset
                         oldDefault.Terminate = true
+                        -- 打地形（山体/地面）时走普通爆炸，不在山体内部生成穿透弹
+                        local groundEffect = DU_COMMON.ImpactDefault
+                        if type(oldDefault.Effect) == "string" then
+                            groundEffect = oldDefault.Effect
+                        end
+                        DisablePenetratorOnTerrain(proj, groundEffect)
                         proj._DU_Applied = true
                         appliedByTier[tier] = appliedByTier[tier] + 1
 
@@ -379,12 +395,4 @@ RegisterApplyMod(function()
             end
         end
     end
-
---    Log(string.format(
---        "[BA-DU] Applied -> T1:%d  T2:%d  T3:%d  T4:%d",
---        appliedByTier[1], appliedByTier[2], appliedByTier[3], appliedByTier[4]
---    ))
---    if #skipped > 0 then
---        Log("[BA-DU] Skipped (already has Projectile): " .. table.concat(skipped, ", "))
---    end
 end)

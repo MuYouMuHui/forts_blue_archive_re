@@ -6,12 +6,13 @@ dofile(path .. "/scripts/EventHandler.lua")
 dofile(path .. "/scripts/DynamicUI.lua")
 dofile(path .. "/scripts/MSFClient.lua")
 local FORCE_OBSERVER_MODE = false -- 调试时强制使用观察者COST界面的开关
-local DEBUG_COST = true -- 调试时额外增加COST恢复和上限的开关
+local DEBUG_COST = false -- 调试时额外增加COST恢复和上限的开关
 local MAX_COST_BARS = 10 -- 本地COST充能条最大显示数量
 local BAR_WIDTH = 35 -- 单个COST充能条宽度
 local BAR_HEIGHT = 18 -- 单个COST充能条高度
 local BAR_GAP = 4 -- 相邻COST充能条间距
 local RELOAD_PENALTY_SECONDS = 1 -- COST不足或眩晕后的装填惩罚延迟秒数
+local BURST_FIRE_GAP_FRAMES = 50 -- 连发武器（RoundsEachBurst>1）：同一次开火后续发数在此帧窗口内视为同一发
 local FireAnimationState = {} -- 本地角色立绘动画状态表
 local CostBarBgNames = {} -- 本地COST背景条控件名称表
 local CostBarFgNames = {} -- 本地COST前景条控件名称表
@@ -43,7 +44,7 @@ STUData = {
     "Serika", "Ayane", "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi",
     "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
     "Atsuko", "Yuzu", "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "AliceA",
-    "AliceU"
+    "AliceU","Hibiki","Rei"
 } -- 全部角色武器SaveName列表
 costgeneratedevices = {
     BA_Z = 0.10,
@@ -111,6 +112,8 @@ costweapons = {
     HoshinoA = 7,
     AliceA = 8,
     AliceU = 10,
+    Hibiki = 4,
+    Rei = 4,
 
 } -- 各角色武器一次主开火需要消耗的COST
 local OrbitalProjectileSaveNames = {
@@ -124,6 +127,9 @@ local OrbitalProjectileSaveNames = {
     BA_Mutsuki = true,
     BA_Yuuka2 = true
 } -- 需要记录完整队伍归属的轨道或命中特殊射弹集合
+
+-- 对外 API（勿删）：局内被外部脚本/扩展调用，用于动态增删 COST 恢复/上限装置配置，
+-- 解决「局内删掉 COST 装置后出现状态残留」的问题。本模组内可能 0 引用，不能当死代码清理。
 function addCGD(saveName, value) -- 动态加入或覆盖一个COST恢复装置配置
     costgeneratedevices[saveName] = value
 end
@@ -660,6 +666,22 @@ BA_CHARACTER_CONFIG =
             offset = {200, 100},
             cn = "星野（泳装）"
         },
+        -- 猫冢 响 Hibiki
+        ["Hibiki"] = {
+            index = 49,
+            image = path .. "/ui/textures/character/Hibiki.png",
+            size = Vec3(467, 740, 0),
+            offset = {200, 100},
+            cn = "响"
+        },
+        -- 野正 莱依 Rei
+        ["Rei"] = {
+            index = 53,
+            image = path .. "/ui/textures/character/Rei.png",
+            size = Vec3(317, 740, 0),
+            offset = {200, 100},
+            cn = "野正 莱依"
+        },
         -- 星野（临战） HoshinoA
         ["HoshinoA"] = {
             index = 50,
@@ -828,7 +850,7 @@ function RemovePopup() -- 隐藏模组启动提示文本
     PopupHidden = true
 end
 -- 定时解锁武器分组（开局 Enabled=false 隐藏，到点由 EnableWeapon 放出）
-BA_LARGE_WEAPONS = {"Iroha", "HoshinoS", "Yuzu", "MomoiM", "Nozomi", "MidoriM", "AliceM"} -- 大型武器（12 分钟）
+BA_LARGE_WEAPONS = {"Iroha", "HoshinoS", "Yuzu", "MomoiM", "Nozomi", "MidoriM", "AliceM", "Rei"} -- 大型武器（12 分钟）
 BA_HEAVY_WEAPONS = {"Otogi", "YuzuM", "Mika", "AliceA", "Hina", "Karin", "HoshinoA"} -- 重型武器（18 分钟，王女单独 40 分钟）
 function BA_EnableWeaponGroup(saveNames) -- 把一组武器对两个阵营同时放出
     for index = 1, #saveNames do
@@ -857,6 +879,7 @@ local BA_UNLOCK_HINT_HOLD = 10 -- 解锁信息停留秒数
 local BA_UNLOCK_HINT_IDS = {} -- key -> DynamicUI 返回的 id
 local BA_UNLOCK_HINT_LAST = {} -- key -> 上一次已发送的文本
 local BA_UNLOCK_HINT_DONE = {} -- key -> 是否已切换到解锁信息
+local BA_UNLOCK_HINT_SEC = {} -- key -> 上一次已渲染的剩余秒数（用于跳过每帧重复格式化）
 function BA_ResetUnlockHints() -- 重开战斗时清理提示状态
     for key, id in pairs(BA_UNLOCK_HINT_IDS) do
         DynamicUI_Kill(id)
@@ -864,6 +887,7 @@ function BA_ResetUnlockHints() -- 重开战斗时清理提示状态
     end
     BA_UNLOCK_HINT_LAST = {}
     BA_UNLOCK_HINT_DONE = {}
+    BA_UNLOCK_HINT_SEC = {}
 end
 function BA_UpdateUnlockHints() -- 刷新右上角 3 行提示：倒计时 → 解锁信息 → 到期自动消失
     local frames = data.GameTimeFrames or 0
@@ -873,18 +897,23 @@ function BA_UpdateUnlockHints() -- 刷新右上角 3 行提示：倒计时 → �
         local unlockFrames = BA_UnlockSeconds(hint.key, hint.seconds) * FrameRate
         if frames < unlockFrames then
             local remainSeconds = math.ceil((unlockFrames - frames) / FrameRate)
-            local text = string.format(scripts[hint.hintKey],
-                                       string.format("%d:%02d", math.floor(remainSeconds / 60),
-                                                     remainSeconds % 60))
-            if BA_UNLOCK_HINT_LAST[hint.key] ~= text then
-                BA_UNLOCK_HINT_LAST[hint.key] = text
-                local id = BA_UNLOCK_HINT_IDS[hint.key]
-                if id then
-                    DynamicUI_Update(id, text)
-                else
-                    BA_UNLOCK_HINT_IDS[hint.key] = DynamicUI_Show("HUD",
-                                                                 "unlock_hint_" .. hint.key, text,
-                                                                 remainSeconds, hint.colour)
+            -- 剩余秒数没变就不重新拼字符串：倒计时每秒才变一次，不必每帧格式化
+            if BA_UNLOCK_HINT_SEC[hint.key] ~= remainSeconds or
+                not BA_UNLOCK_HINT_IDS[hint.key] then
+                BA_UNLOCK_HINT_SEC[hint.key] = remainSeconds
+                local text = string.format(scripts[hint.hintKey],
+                                           string.format("%d:%02d", math.floor(remainSeconds / 60),
+                                                         remainSeconds % 60))
+                if BA_UNLOCK_HINT_LAST[hint.key] ~= text then
+                    BA_UNLOCK_HINT_LAST[hint.key] = text
+                    local id = BA_UNLOCK_HINT_IDS[hint.key]
+                    if id then
+                        DynamicUI_Update(id, text)
+                    else
+                        BA_UNLOCK_HINT_IDS[hint.key] = DynamicUI_Show("HUD",
+                                                                     "unlock_hint_" .. hint.key, text,
+                                                                     remainSeconds, hint.colour)
+                    end
                 end
             end
         elseif not BA_UNLOCK_HINT_DONE[hint.key] then
@@ -893,41 +922,39 @@ function BA_UpdateUnlockHints() -- 刷新右上角 3 行提示：倒计时 → �
             if id then DynamicUI_Kill(id) end
             BA_UNLOCK_HINT_IDS[hint.key] = nil
             BA_UNLOCK_HINT_LAST[hint.key] = nil
+            BA_UNLOCK_HINT_SEC[hint.key] = nil
             DynamicUI_Show("HUD", "unlock_hint_" .. hint.key, scripts[hint.unlockKey],
                            BA_UNLOCK_HINT_HOLD, hint.colour)
         end
     end
 end
+-- 解锁时间表（B12）：key 用于存档与测试开关；names 对两个阵营同时放出；popup 为可选弹窗
+local BA_UNLOCK_SCHEDULE = {
+    {key = "AzusaS", seconds = 600, names = {"AzusaS"},
+     popup = {id = "AZUSA_UNLOCK", textKey = "BA_UNLOCK_AZUSA", seconds = 8,
+              colour = Colour(230, 230, 230, 255)}},
+    {key = "LARGE", seconds = 720, names = BA_LARGE_WEAPONS},
+    {key = "HEAVY", seconds = 1080, names = BA_HEAVY_WEAPONS},
+    {key = "Kei", seconds = 1200, names = {"Kei"},
+     popup = {id = "KEI_UNLOCK", textKey = "BA_UNLOCK_KEI", seconds = 8,
+              colour = Colour(230, 51, 230, 255)}},
+    {key = "AliceU", seconds = 2400, names = {"AliceU"}}
+}
+
 function Cost_UpdateUnlocks() -- 在物理帧中按帧计数推进共享解锁状态
     local frames = data.GameTimeFrames or 0
-    if frames >= BA_UnlockSeconds("AzusaS", 600) * FrameRate and not data.costUnlocks.AzusaS then
-        data.costUnlocks.AzusaS = true
-        EnableWeapon("AzusaS", true, 1)
-        EnableWeapon("AzusaS", true, 2)
-        DynamicUI_Show("HUD", "AZUSA_UNLOCK",
-                       BA_STRINGS.Language[language].scripts.BA_UNLOCK_AZUSA, 8,
-                       Colour(230, 230, 230, 255))
-    end
-    if frames >= BA_UnlockSeconds("LARGE", 720) * FrameRate and not data.costUnlocks.LARGE then
-        data.costUnlocks.LARGE = true
-        BA_EnableWeaponGroup(BA_LARGE_WEAPONS)
-    end
-    if frames >= BA_UnlockSeconds("HEAVY", 1080) * FrameRate and not data.costUnlocks.HEAVY then
-        data.costUnlocks.HEAVY = true
-        BA_EnableWeaponGroup(BA_HEAVY_WEAPONS)
-    end
-    if frames >= BA_UnlockSeconds("Kei", 1200) * FrameRate and not data.costUnlocks.Kei then
-        data.costUnlocks.Kei = true
-        EnableWeapon("Kei", true, 1)
-        EnableWeapon("Kei", true, 2)
-        DynamicUI_Show("HUD", "KEI_UNLOCK",
-                       BA_STRINGS.Language[language].scripts.BA_UNLOCK_KEI, 8,
-                       Colour(230, 51, 230, 255))
-    end
-    if frames >= BA_UnlockSeconds("AliceU", 2400) * FrameRate and not data.costUnlocks.AliceU then
-        data.costUnlocks.AliceU = true
-        EnableWeapon("AliceU", true, 1)
-        EnableWeapon("AliceU", true, 2)
+    for index = 1, #BA_UNLOCK_SCHEDULE do
+        local entry = BA_UNLOCK_SCHEDULE[index] -- 当前解锁条目
+        if not data.costUnlocks[entry.key] and
+            frames >= BA_UnlockSeconds(entry.key, entry.seconds) * FrameRate then
+            data.costUnlocks[entry.key] = true
+            BA_EnableWeaponGroup(entry.names)
+            if entry.popup then
+                DynamicUI_Show("HUD", entry.popup.id,
+                               BA_STRINGS.Language[language].scripts[entry.popup.textKey],
+                               entry.popup.seconds, entry.popup.colour)
+            end
+        end
     end
 end
 function Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame) -- 把失败开火的装填惩罚登记为同步物理帧延迟任务
@@ -939,6 +966,9 @@ function Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame) -- 把失败
     }
 end
 function Cost_ProcessReloadPenalty(frame) -- 按设备ID稳定顺序执行已经到期的装填惩罚
+    if not data.costReloadPenalty or next(data.costReloadPenalty) == nil then
+        return -- 没有待处理惩罚时直接返回，避免每帧新建排序表
+    end
     local ids = BA_SortedNumericKeys(data.costReloadPenalty) -- 按设备ID排序的装填惩罚列表
     for index = 1, #ids do -- 循环变量用于按确定范围遍历当前数据
         local weaponId = ids[index] -- 当前待处理武器ID
@@ -1022,6 +1052,14 @@ function Cost_HandlePrimaryWeaponFired(teamId, saveName, weaponId,
     local frame = data.lastPhysicsFrame or 0 -- 当前同步物理帧
     local weaponPos = DeviceExists(weaponId) and GetDevicePosition(weaponId) or
                           Vec3(0, 0, 0) -- 当前武器同步位置
+    -- 连发武器每一发都会触发本函数：同一次开火的后续发数直接返回，
+    -- 避免重复扣 COST、重复播语音/文本/立绘（响 5 连发就是这个坑）
+    local burstKey = weaponId or 0 -- 当前武器ID（作为连发去重键）
+    data.burstFireFrame = data.burstFireFrame or {}
+    if frame - (data.burstFireFrame[burstKey] or -100000) < BURST_FIRE_GAP_FRAMES then
+        return
+    end
+    data.burstFireFrame[burstKey] = frame
     if BA_IsWeaponStunned and BA_IsWeaponStunned(weaponId) then
         warning("STUNNED", teamId, weaponPos)
         if DeviceExists(weaponId) then
@@ -1282,6 +1320,7 @@ function Cost_UpdateSelectedWeaponText(deviceId) -- 根据本地选中角色武�
         if ControlExists("HUD", "cost_weapons") then
             DeleteControl("HUD", "cost_weapons")
         end
+        data.costSelectedWeaponText = nil -- 清掉文本缓存，换选其他武器时重新计算
         return
     end
     local teamId = GetDeviceTeamIdActual(deviceId) -- 当前选中武器完整队伍ID
@@ -1307,15 +1346,18 @@ function Cost_UpdateSelectedWeaponText(deviceId) -- 根据本地选中角色武�
             extraText = extraText .. " (Miser EX)"
         end
     end
+    local text = BA_STRINGS.Language[language].scripts.BA_COST_FIRE_WEAPONS_TIP ..
+                     string.format("%.1f", displayCost or 0) .. extraText -- 本次要显示的文本
+    if data.costSelectedWeaponText == text and ControlExists("HUD", "cost_weapons") then
+        return -- 文本没变就不重设控件，省掉每帧的 SetControlText
+    end
+    data.costSelectedWeaponText = text
     if not ControlExists("HUD", "cost_weapons") then
         AddTextControl("HUD", "cost_weapons", "", ANCHOR_TOP_LEFT,
                        Vec3(BA_COST_POSITION.x, BA_COST_POSITION.y - 40, 0),
                        false, "Normal")
     end
-    SetControlText("HUD", "cost_weapons",
-                   BA_STRINGS.Language[language].scripts
-                       .BA_COST_FIRE_WEAPONS_TIP ..
-                       string.format("%.1f", displayCost or 0) .. extraText)
+    SetControlText("HUD", "cost_weapons", text)
 end
 function initialization() -- 兼容旧接口并初始化当前实例COST界面状态而不清空已恢复的共享data
     LocalTeamIdBA = GetLocalTeamId()
@@ -1897,6 +1939,7 @@ function BA_T()
 end
 function BA_MainRestart() -- 战斗真正重开时重置主COST共享状态并重建本地界面
     CharacterDeathShown = {}
+    data.burstFireFrame = {}
     BA_ResetUnlockHints()
     Cost_InitializeShared(true)
     initialization()
@@ -1910,8 +1953,9 @@ function BA_MainUpdate(frame) -- 在同步物理帧推进主COST恢复 装填惩
     Cost_AccumulateOneSecond(frame)
     Cost_ProcessReloadPenalty(frame)
     Cost_UpdateLocalUI(frame)
-    -- 选中角色武器时每帧刷新实际 COST（折扣/Seia/守财奴变化能实时反映）
-    if data.costSelectedWeaponId and DeviceExists(data.costSelectedWeaponId) then
+    -- 选中角色武器时刷新实际 COST（折扣/Seia/守财奴变化在 5 帧内反映即可，不必每帧重算）
+    if data.costSelectedWeaponId and DeviceExists(data.costSelectedWeaponId) and
+        frame % (BA_UPDATE_RATE or 5) == 0 then
         Cost_UpdateSelectedWeaponText(data.costSelectedWeaponId)
     end
 end
@@ -1993,6 +2037,7 @@ function BA_MainOnGroupSelected(deviceId) -- 本地选中武器时显示实际CO
 end
 function BA_MainOnGroupDeselected(deviceId) -- 本地取消选中武器时清理COST消耗提示
     data.costSelectedWeaponId = nil
+    data.costSelectedWeaponText = nil -- 清掉文本缓存
     if ControlExists("HUD", "cost_weapons") then
         DeleteControl("HUD", "cost_weapons")
     end
@@ -2060,5 +2105,4 @@ dofile(path .. "/scripts/Weak.lua")
 dofile(path .. "/scripts/DamageReduction.lua")
 dofile(path .. "/scripts/ProjectileStructureDamageMultiplier.lua")
 dofile(path .. "/scripts/Debug.lua")
--- 设置界面已交由 _MSF 框架，移除 SettingsUI.lua 与 TipButton.lua
--- dofile(path .. "/scripts/TipButton.lua")
+-- 设置界面已交由 _MSF 框架，原 SettingsUI.lua 与 TipButton.lua 已移除

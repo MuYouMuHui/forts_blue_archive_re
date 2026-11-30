@@ -31,6 +31,8 @@ isActive = false
 
 WeaponsToMark =
 {
+	"Hibiki",
+	"Rei",
 	"machinegun",
 	"minigun",
 	"sniper",

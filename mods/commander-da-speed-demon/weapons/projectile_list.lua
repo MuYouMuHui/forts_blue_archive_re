@@ -68,10 +68,7 @@ end
 -- yuuka
 local yuuka = FindProjectile("BA_Yuuka")
 if yuuka then
-    yuuka.Effects.age = 
-    {
-        Age = {t1 = YuukaDetonation}
-    }
+    yuuka.Effects.Age = {t1 = YuukaDetonation}
 else
     Log("error NULL BA_Yuuka")
 end
@@ -98,7 +95,7 @@ if momoi then
             t4425 = Momoi1,
             t4500 = Momoi1,
             t4550 = Momoi1,
-            t4501 = {Terminate = true}
+            t4551 = {Terminate = true}
     }
 end
 
@@ -299,7 +296,7 @@ end
 --BA_midori
 local midorim = FindProjectile("BA_MidoriM")
 if midorim then
-    momoim.Effects.Age = {
+    midorim.Effects.Age = {
             t3300 = Midori1M,
             t3450 = Midori1M,
             t3600 = Midori1M,

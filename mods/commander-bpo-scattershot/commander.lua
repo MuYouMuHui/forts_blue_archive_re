@@ -24,6 +24,8 @@ GaugeAttackHitpoints = 28800
 if MarkDevicesOnActive then
 	WeaponsToMark =
 	{
+	"Hibiki",
+	"Rei",
 	"machinegun",
 	"minigun",
 	"sniper",
@@ -85,6 +87,10 @@ TrajectoryPreviewExclude = {}
 -- 链数据取自 BA mod 的 projectile_list.lua 各载体触发器(Type/Speed
 -- 已逐一核对)。天降系(渚/日向/咲/望/花凛)预览到标记弹落点,
 -- 天降垂直段不画,属信息取舍。
+-- 本链只为两类武器而写:①载体武器(预览伤害弹而非载体);②需要强制
+-- 直线预览的弹体(导弹类 g 置 0)。**直接发射的抛物线武器不要写进来**
+-- (如响 Hibiki,力度 1000~5400 可调),链会把初速改写成固定链速,
+-- 预览反而偏离真实弹道。
 --------------------------------------------------------------------
 ScattershotPreviewChains =
 {

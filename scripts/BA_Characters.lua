@@ -95,6 +95,25 @@ local KarinLocalTrackers = {} -- Karin狙击弹对应的本地UI与线条记录
 local function Character_ClearDynamicUI(uiId) -- 清理一个有效的动态UI编号
     if uiId then DynamicUI_Kill(uiId) end
 end
+
+-- ==================== 通用 DynamicUI 提示（B13 抽取） ====================
+-- 用法：调用处把 id 传进来、把返回值存回原变量即可（模块局部变量与 data.xxx 都适用）。
+function BA_HintUpdate(uiId, text) -- 更新已存在的提示；失效时返回 nil
+    if not uiId then return nil end
+    if DynamicUI_Update(uiId, text) == -1 then return nil end
+    return uiId
+end
+function BA_HintSet(uiId, name, text, colour) -- 更新或创建提示，返回当前 id
+    uiId = BA_HintUpdate(uiId, text)
+    if not uiId then
+        uiId = DynamicUI_Show("", name, text, 999999, colour)
+    end
+    return uiId
+end
+function BA_HintClear(uiId) -- 清除提示并返回 nil（方便 uiId = BA_HintClear(uiId)）
+    Character_ClearDynamicUI(uiId)
+    return nil
+end
 function ShouldMarkProjectile_Iroha(projectileSaveName) -- 判断射弹是否属于Iroha联动标记类型
     return IROHA_CONFIG.mark_projectiles[projectileSaveName] == true
 end
@@ -518,18 +537,10 @@ local function Character_UpdateHints(frame) -- 根据本地选择与共享技能
                           HasDeviceInTeam(selectedTeam, IROHA_CONFIG.ibuki_save) -- 是否显示Iroha联动提示
     if showIroha then
         local textValue = BA_STRINGS.Language[language].scripts.BA_IROHA_EX -- Iroha联动提示文本
-        if IrohaHintUIId then
-            if DynamicUI_Update(IrohaHintUIId, textValue) == -1 then
-                IrohaHintUIId = nil
-            end
-        end
-        if not IrohaHintUIId then
-            IrohaHintUIId = DynamicUI_Show("", "Iroha_Hint", textValue, 999999,
-                                           IROHA_CONFIG.text_color)
-        end
-    elseif IrohaHintUIId then
-        Character_ClearDynamicUI(IrohaHintUIId)
-        IrohaHintUIId = nil
+        IrohaHintUIId = BA_HintSet(IrohaHintUIId, "Iroha_Hint", textValue,
+                                   IROHA_CONFIG.text_color)
+    else
+        IrohaHintUIId = BA_HintClear(IrohaHintUIId)
     end
     local showIbuki = selectedTeam == localTeam and selectedSave ==
                           IBUKI_CONFIG.trigger_save and
@@ -538,36 +549,20 @@ local function Character_UpdateHints(frame) -- 根据本地选择与共享技能
                                               IBUKI_CONFIG.iroha_upgrade_save)) -- 是否显示Ibuki联动提示
     if showIbuki then
         local textValue = BA_STRINGS.Language[language].scripts.BA_IBUKI_EX -- Ibuki联动提示文本
-        if IbukiHintUIId then
-            if DynamicUI_Update(IbukiHintUIId, textValue) == -1 then
-                IbukiHintUIId = nil
-            end
-        end
-        if not IbukiHintUIId then
-            IbukiHintUIId = DynamicUI_Show("", "Ibuki_Hint", textValue, 999999,
-                                           IBUKI_CONFIG.text_color)
-        end
-    elseif IbukiHintUIId then
-        Character_ClearDynamicUI(IbukiHintUIId)
-        IbukiHintUIId = nil
+        IbukiHintUIId = BA_HintSet(IbukiHintUIId, "Ibuki_Hint", textValue,
+                                   IBUKI_CONFIG.text_color)
+    else
+        IbukiHintUIId = BA_HintClear(IbukiHintUIId)
     end
     local freezeExpire = data.costFreeze[localTeam] -- 本地队伍Kayoko冻结结束帧
     if localTeam > 0 and freezeExpire and freezeExpire > frame then
         local remainSec = math.max(0, (freezeExpire - frame) / FrameRate) -- Kayoko冻结剩余秒数
         local textValue = string.format(BA_STRINGS.Language[language].scripts
                                             .BA_KAYOKO_HIT_EX, remainSec) -- Kayoko冻结提示文本
-        if KayokoHintUIId then
-            if DynamicUI_Update(KayokoHintUIId, textValue) == -1 then
-                KayokoHintUIId = nil
-            end
-        end
-        if not KayokoHintUIId then
-            KayokoHintUIId = DynamicUI_Show("", "Kayoko_Hint", textValue,
-                                            999999, KAYOKO_CONFIG.text_color)
-        end
-    elseif KayokoHintUIId then
-        Character_ClearDynamicUI(KayokoHintUIId)
-        KayokoHintUIId = nil
+        KayokoHintUIId = BA_HintSet(KayokoHintUIId, "Kayoko_Hint", textValue,
+                                    KAYOKO_CONFIG.text_color)
+    else
+        KayokoHintUIId = BA_HintClear(KayokoHintUIId)
     end
     local seiaText = nil -- 当前Seia本地提示文本
     if selectedTeam == localTeam and selectedSave and costweapons[selectedSave] and
@@ -584,18 +579,10 @@ local function Character_UpdateHints(frame) -- 根据本地选择与共享技能
         end
     end
     if seiaText then
-        if SeiaHintUIId then
-            if DynamicUI_Update(SeiaHintUIId, seiaText) == -1 then
-                SeiaHintUIId = nil
-            end
-        end
-        if not SeiaHintUIId then
-            SeiaHintUIId = DynamicUI_Show("", "Seia_Hint", seiaText, 999999,
-                                          SEIA_CONFIG.text_color)
-        end
-    elseif SeiaHintUIId then
-        Character_ClearDynamicUI(SeiaHintUIId)
-        SeiaHintUIId = nil
+        SeiaHintUIId = BA_HintSet(SeiaHintUIId, "Seia_Hint", seiaText,
+                                  SEIA_CONFIG.text_color)
+    else
+        SeiaHintUIId = BA_HintClear(SeiaHintUIId)
     end
     local selectedText = nil -- Alice或Sena当前选中提示文本
     local selectedColour = Colour(255, 255, 255, 255) -- Alice或Sena当前选中提示颜色
@@ -615,19 +602,10 @@ local function Character_UpdateHints(frame) -- 根据本地选择与共享技能
         selectedColour = SENA_CONFIG.text_color
     end
     if selectedText then
-        if SelectedWeaponUIId then
-            if DynamicUI_Update(SelectedWeaponUIId, selectedText) == -1 then
-                SelectedWeaponUIId = nil
-            end
-        end
-        if not SelectedWeaponUIId then
-            SelectedWeaponUIId = DynamicUI_Show("", "SelectedWeaponUI",
-                                                selectedText, 999999,
-                                                selectedColour)
-        end
-    elseif SelectedWeaponUIId then
-        Character_ClearDynamicUI(SelectedWeaponUIId)
-        SelectedWeaponUIId = nil
+        SelectedWeaponUIId = BA_HintSet(SelectedWeaponUIId, "SelectedWeaponUI",
+                                        selectedText, selectedColour)
+    else
+        SelectedWeaponUIId = BA_HintClear(SelectedWeaponUIId)
     end
 end
 local function Character_UpdateShared(frame) -- 在同步物理帧中维护角色持续技能与射弹状态

@@ -16,6 +16,7 @@ DescPassive =
 
 DescActive =
 {
+	-- 2026-11-30：旧「爆弹」效果换成 BA 武器溅射强化（+20% 伤害 / +15% 范围）
 	"ExplosiveRounds",
 	"MachineGunExtraRounds",
 }
@@ -29,6 +30,8 @@ WeaponsToMark =
 	"minigun",
 	"sniper",
 	"sniper2",
+	"Hibiki",
+	"Rei",
 	-- 以下武器的射弹在 projectile_list.lua 中附加了爆炸弹药
 	"Alice",
 	"Azusa",
@@ -127,6 +130,8 @@ WeaponsWithSights =
 	"Yuzu",
 	"YuzuM",
 	"AliceA",
+	"Hibiki",
+	"Rei",
 }
 
 isActive = false

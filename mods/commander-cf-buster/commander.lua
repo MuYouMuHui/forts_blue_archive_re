@@ -4,6 +4,8 @@ CommanderActivationDuration = 22
 
 WeaponsToMark =
 {
+	"Hibiki",
+	"Rei",
 	"Alice",
 	"Ayane",
 	"Azusa",

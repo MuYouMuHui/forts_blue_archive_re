@@ -17,7 +17,6 @@ EagleEye.Passive =
 }
 EagleEye.Active =
 {
-	ExplosiveRounds = L"All BA students have better splash projectiles.",
-	MachineGunExtraRounds = L"Machine Guns have 2 additional rounds per burst.",
-
+	ExplosiveRounds = L"All BA weapons' splash damage +20%.",
+	MachineGunExtraRounds = L"All BA weapons' splash radius +15%.",
 }

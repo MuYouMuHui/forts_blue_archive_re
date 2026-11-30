@@ -8395,6 +8395,59 @@ table.insert(Projectiles, {
 
 })
 
+
+-- 猫冢 响：5 发迫击炮弹（B 方案：武器直接发射，RoundsEachBurst=5 / RoundPeriod=0.4）
+table.insert(Projectiles, {
+    SaveName = "BA_Hibiki_Shell",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/Hibiki_shell.png",
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 10.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 200000,
+    ProjectileDamage = 300,
+    PenetrationDamage = 0,
+    ProjectileSplashDamage = 200,
+    ProjectileSplashDamageMaxRadius = 225,
+    ProjectileSplashMaxForce = 60000,
+    SpeedIndicatorFactor = 0.05,
+    TrailEffect = path .. "/effects/Hibiki_trail.lua",
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Hibiki_hit.lua"},
+        Deflect = {}
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Rei",
+    ProjectileType = "mortar",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 35,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 10.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 40000,
+    ProjectileDamage = 4000,
+    PenetrationDamage = 0,
+    ProjectileSplashDamage = 180,
+    ProjectileSplashDamageMaxRadius = 240,
+    ProjectileSplashMaxForce = 80000,
+    SpeedIndicatorFactor = 0.05,
+    TrailEffect = path .. "/effects/Rei_trail.lua",
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Rei_hit.lua"},
+        Deflect = {}
+    }
+})
 -- mode 
 --[[
 mode
@@ -8558,6 +8611,29 @@ Mat_type("BA_Koharu", 2)
 Mat_type("BA_Reisa", 3)
 Mat_type("BA_Reisa2", 3)
 
+-- 补漏（2026-11-30）：以下实伤弹原先漏挂 Mat_type，对 BA 钢板/门倍率会回落到默认 1.0
+-- 按各自角色的属性补齐：音葵/睦月=爆炸(2)、伊织/桃井/绿=贯穿(3)、日向/爱丽丝系=神秘(4)
+Mat_type("BA_Otogi3", 2)
+Mat_type("BA_Iori3", 3)
+Mat_type("BA_Hinata2a", 4)
+Mat_type("BA_AliceM", 4)
+Mat_type("BA_Momoi1M_s", 3)
+Mat_type("BA_MidoriM_s", 3)
+-- 爱丽丝（临战） 神秘属性：主炮与整条激光链
+Mat_type("BA_AliceA_Shot", 4)
+Mat_type("BA_AliceA_Laser", 4)
+Mat_type("BA_AliceA_LaserImpact", 4)
+Mat_type("BA_AliceA_LaserExp", 4)
+Mat_type("BA_AliceA_LaserExp2", 4)
+-- 睦月（礼服）四色变体（SaveName 是运行时拼出来的）
+Mat_type("BA_Mutsuki3R", 4)
+Mat_type("BA_Mutsuki3Y", 4)
+Mat_type("BA_Mutsuki3B", 4)
+Mat_type("BA_Mutsuki3G", 4)
+-- 猫冢 响：爆炸属性(2)
+Mat_type("BA_Hibiki_Shell", 2)
+Mat_type("BA_Rei", 5)
+
 BA_Shield("BA_Yuuka")
 BA_Shield("BA_Yuuka2")
 BA_Shield("BA_Mari")
@@ -8586,7 +8662,6 @@ table.insert(Projectiles, -- 必要的，照抄就行
     ProjectileShootDownRadius = 16, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
     -- Impact = 100000,
     BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
     ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
     PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
