@@ -86,9 +86,14 @@ table.insert(Sprites,
 -- 可选：enabled（默认 true）/ fileName（默认 saveName..".lua"）/ prereq
 --       icon（默认 "hud-"..saveName.."-icon"）
 --       buildTime / scrap（默认 10）/ metal / energy
---       metalRepair / energyRepair（默认 造价/8，与武器同规则）
---       reclaim（回收比例，默认 0.5，四个值统一）
---       metalReclaimMin/Max、energyReclaimMin/Max（回收上下限不对称时单独写）
+--
+--       ★ 维修 = **具体数值**（metalRepair / energyRepair，默认 造价/8，与武器同规则）
+--       ★ 回收 = **造价的比例，0~1 之间**（1 = 100% 造价）
+--           reclaim            四个回收值统一（默认 0.5 = 50%）
+--           metalReclaimMin/Max、energyReclaimMin/Max   上下限不对称时单独写（例：0.25 / 0.5）
+--         注意：这里**不能写绝对资源量**！写 100 会被当成 10000% 回收，
+--               写 1500（电）会被当成 150000%。要"回收 100 矿"就写 100/造价的 比例。
+--
 --       popCap（默认 1）/ buildOnGround（默认 false）/ igniteOnDestruct（默认 false）
 --       selectEffect（默认 "ui/hud/devices/ui_devices"）/ tech（默认 false，归到科技栏）
 -- ============================================================================
@@ -97,6 +102,21 @@ function insertDevices(cfg)
     local metal = cfg.metal or 0
     local energy = cfg.energy or 0
     local reclaim = cfg.reclaim or 0.5
+
+    -- 回收比例必须是 0~1；写成绝对值（100、1500 这种）会被引擎放大 100 倍，这里兜底夹紧并报警
+    local mrMin = cfg.metalReclaimMin or reclaim
+    local mrMax = cfg.metalReclaimMax or reclaim
+    local erMin = cfg.energyReclaimMin or reclaim
+    local erMax = cfg.energyReclaimMax or reclaim
+    if mrMin > 1 or mrMax > 1 or erMin > 1 or erMax > 1 then
+        Log("[insertDevices] " .. tostring(saveName) ..
+            " reclaim must be a 0..1 fraction of build cost (got " ..
+            tostring(mrMin) .. "/" .. tostring(mrMax) .. " metal, " ..
+            tostring(erMin) .. "/" .. tostring(erMax) .. " energy) -> clamped to 1")
+        mrMin, mrMax = math.min(mrMin, 1), math.min(mrMax, 1)
+        erMin, erMax = math.min(erMin, 1), math.min(erMax, 1)
+    end
+
     table.insert(Devices, IndexOfDevice("mine"), {
         Enabled = (cfg.enabled ~= false),
         SaveName = saveName,
@@ -109,10 +129,10 @@ function insertDevices(cfg)
         EnergyCost = energy, -- 建造所需电
         MetalRepairCost = cfg.metalRepair or metal / 8,
         EnergyRepairCost = cfg.energyRepair or energy / 8,
-        MetalReclaimMin = cfg.metalReclaimMin or reclaim,
-        MetalReclaimMax = cfg.metalReclaimMax or reclaim,
-        EnergyReclaimMin = cfg.energyReclaimMin or reclaim,
-        EnergyReclaimMax = cfg.energyReclaimMax or reclaim,
+        MetalReclaimMin = mrMin,
+        MetalReclaimMax = mrMax,
+        EnergyReclaimMin = erMin,
+        EnergyReclaimMax = erMax,
         PopulationCap = cfg.popCap or 1, -- 建造上限
         MaxUpAngle = StandardMaxUpAngle,
         BuildOnGroundOnly = cfg.buildOnGround or false,
@@ -199,30 +219,22 @@ insertDevices{saveName = "BA_AriusSatelliteSchool", fileName = "AriusSatelliteSc
 
 insertDevices{saveName = "BA_APbattery", fileName = "APbattery.lua", prereq = "BA_Z",
               buildTime = 20, scrap = 5, metal = 200, energy = 3000,
-              metalRepair = 40, energyRepair = 600,
-              metalReclaimMin = 100, metalReclaimMax = 100,
-              energyReclaimMin = 1500, energyReclaimMax = 1500, popCap = 10,
+              metalRepair = 40, energyRepair = 600, popCap = 10,
               igniteOnDestruct = true}
 -- AP 电池 EX：AP 电池的升级版（Enabled=false 只通过升级获得；Prerequisite="upgrade" 需要升级中心科技）
 insertDevices{enabled = false, saveName = "BA_APbatteryEX", fileName = "APbatteryEX.lua", prereq = "upgrade",
               buildTime = 35, scrap = 5, metal = 375, energy = 5000,
-              metalRepair = 75, energyRepair = 1000,
-              metalReclaimMin = 187.5, metalReclaimMax = 187.5,
-              energyReclaimMin = 2500, energyReclaimMax = 2500, popCap = 10,
+              metalRepair = 75, energyRepair = 1000, popCap = 10,
               igniteOnDestruct = true}
 insertDeviceUpgrade("BA_APbattery", "BA_APbatteryEX", 375, 5000) -- AP 电池 → AP 电池 EX：升级花费 375 矿 / 5000 电，升级时长 35 秒
 insertDevices{saveName = "BA_PXR", fileName = "PXR.lua", prereq = "BA_Z",
               buildTime = 20, scrap = 5, metal = 300, energy = 2000,
-              metalRepair = 50, energyRepair = 333.33,
-              metalReclaimMin = 150, metalReclaimMax = 150,
-              energyReclaimMin = 1000, energyReclaimMax = 1000, popCap = 8,
+              metalRepair = 50, energyRepair = 333.33, popCap = 8,
               igniteOnDestruct = true}
 -- 神名文字矿仓：青辉石矿仓的升级版（Enabled=false 只通过升级获得；Prerequisite="upgrade" 需要升级中心科技）
 insertDevices{enabled = false, saveName = "BA_PXR2", fileName = "PXR2.lua", prereq = "upgrade",
               buildTime = 40, scrap = 5, metal = 400, energy = 3500,
-              metalRepair = 66.67, energyRepair = 583.33,
-              metalReclaimMin = 200, metalReclaimMax = 200,
-              energyReclaimMin = 1750, energyReclaimMax = 1750, popCap = 8,
+              metalRepair = 66.67, energyRepair = 583.33, popCap = 8,
               igniteOnDestruct = true}
 insertDeviceUpgrade("BA_PXR", "BA_PXR2", 400, 3500) -- 青辉石矿仓 → 神名文字矿仓：升级花费 400 矿 / 3500 电，升级时长 40 秒
 insertDevices{saveName = "UltimateSkillBook", fileName = "UltimateSkillBook.lua", prereq = "BA_Z",
@@ -236,11 +248,14 @@ insertDevices{saveName = "MaterialBook", fileName = "MaterialBook.lua", prereq =
               energyReclaimMin = 0.25, energyReclaimMax = 0.5, popCap = 5,
               igniteOnDestruct = true}
 
+-- 拱心石（2026-12-03 回归：15s 建造，30 分钟定时解锁，牺牲资源换 COST）
+insertDevices{enabled = false, saveName = "KeyStone", fileName = "KeyStone.lua", prereq = "BA_Z",
+              buildTime = 15, scrap = 5, metal = 1000, energy = 9000,
+              metalRepair = 1000, energyRepair = 9000,
+              reclaim = 0, igniteOnDestruct = true}
+-- KeyStone_false：无 Sprites 的隐形占位版本（贴图不显示），暂不注册
 -- insertDevices{saveName = "KeyStone_false", fileName = "KeyStone_false.lua", prereq = "BA_Z",
 --               buildTime = 0.1, scrap = 1, metal = 99999, energy = 99999,
---               metalRepair = 200, energyRepair = 1000, igniteOnDestruct = true}
--- insertDevices{enabled = false, saveName = "KeyStone", fileName = "KeyStone.lua", prereq = "BA_Z",
---               buildTime = 0.1, scrap = 1, metal = 100, energy = 1000,
 --               metalRepair = 200, energyRepair = 1000, igniteOnDestruct = true}
 
 

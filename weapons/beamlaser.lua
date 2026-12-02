@@ -17,3 +17,9 @@ if type(BeamTable) == "table" and not BeamTable.BA_DamageTripled then
         end
     end
 end
+
+-- ----------------------------------------------------------------------------
+-- DLC2「轨道激光」是另一套全局光束表（SweepBeamTable / FocusBeamTable），
+-- 定义在 mods/dlc2/weapons/projectile_list.lua 里，比本文件晚加载，
+-- 所以它的倍率补丁放在同路径：mods/dlc2/weapons/projectile_list.lua（伤害 ×2）。
+-- ----------------------------------------------------------------------------

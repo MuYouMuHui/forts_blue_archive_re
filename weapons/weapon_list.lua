@@ -103,7 +103,7 @@ insertWeapons{saveName = "Azusa", prereq = "BA_Threeinone",
               buildTime = 65, metal = 2500, energy = 25000}
 -- 白洲 梓（泳装）
 insertWeapons{enabled = false, saveName = "AzusaS", prereq = "BA_Threeinone",
-              buildTime = 75, metal = 3500, energy = 40000}
+              buildTime = 90, metal = 4000, energy = 36000}
 
 -- 浦和 花子（泳装）
 insertWeapons{saveName = "Hanako", prereq = "BA_Threeinone",
@@ -179,7 +179,7 @@ insertWeapons{enabled = false, saveName = "AliceU", prereq = "BA_Millennium",
 
 -- 天童 柯伊
 insertWeapons{enabled = false, saveName = "Kei", prereq = "BA_Millennium",
-              buildTime = 60, metal = 3500, energy = 40000}
+              buildTime = 120, metal = 5000, energy = 45000}
 
 -- 猫冢 响
 insertWeapons{saveName = "Hibiki", prereq = "BA_Millennium",
@@ -287,7 +287,7 @@ insertWeapons{enabled = false, saveName = "Otogi", prereq = "BA_SRTSchool",
 
 -- 光
 insertWeapons{saveName = "Hikari", prereq = "BA_HighlanderSchool",
-              buildTime = 60, metal = 3200, energy = 40000}
+              buildTime = 75, metal = 3000, energy = 27000}
 -- 望
 insertWeapons{enabled = false, saveName = "Nozomi", prereq = "BA_HighlanderSchool",
               buildTime = 220, metal = 5500, energy = 55000}

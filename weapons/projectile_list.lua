@@ -5,8 +5,8 @@ function KeiVersion(object)
     local projectile = object
     local b = DeepCopy(projectile)
     b.SaveName = "BA_KEI_" .. projectile.SaveName
-    b.ProjectileDamage = (b.ProjectileDamage or 1) * 1.2
-    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 1.4
+    b.ProjectileDamage = (b.ProjectileDamage or 1) * 1.25
+    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 1.5
     b.ProjectileSplashDamageMaxRadius =
         (b.ProjectileSplashDamageMaxRadius or 1) * 1.2
     if object.SaveName == "uraniumProjectile_BA" then
@@ -39,10 +39,10 @@ function HikariVersion(object)
     local projectile = object
     local b = DeepCopy(projectile)
     b.SaveName = "BA_HIKARI_" .. projectile.SaveName
-    b.ProjectileDamage = (b.ProjectileDamage or 1) * 0.50
-    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 0.50
+    b.ProjectileDamage = (b.ProjectileDamage or 1) * 0.6
+    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 0.6
     b.ProjectileSplashDamageMaxRadius =
-        (b.ProjectileSplashDamageMaxRadius or 1) * 0.50
+        (b.ProjectileSplashDamageMaxRadius or 1) * 0.6
     b.EMPRadius = clamp(0, 300, (b.ProjectileSplashDamageMaxRadius or 1) * 0.30)
     b.EMPOffset = 50
     b.EMPDuration = clamp(0, 3, (b.ProjectileSplashDamage or 1) * 0.1)
@@ -63,16 +63,16 @@ function AzusaSVersion(object)
     local projectile = object
     local b = DeepCopy(projectile)
     b.SaveName = "BA_AzusaS_" .. projectile.SaveName
-    b.ProjectileDamage = (b.ProjectileDamage or 1) * 1.2
-    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 1.2
+    b.ProjectileDamage = (b.ProjectileDamage or 1) * 1.25
+    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 1.25
     b.ProjectileSplashDamageMaxRadius =
-        (b.ProjectileSplashDamageMaxRadius or 1) * 1.2
+        (b.ProjectileSplashDamageMaxRadius or 1) * 1.25
     if object.SaveName == "uraniumProjectile_BA" then
         b.Effects.Impact["default"] = path .. "/effects/impact_uranium.lua"
     end
     b.Chaos = {
-        ChaosDuration = 10, -- 混乱状态持续时间（秒）
-        ChaosRadius = 800, -- 混乱波及半径
+        ChaosDuration = 7.5, -- 混乱状态持续时间（秒）
+        ChaosRadius = 600, -- 混乱波及半径
         ChaosStackable = false -- 是否可叠加
     }
 

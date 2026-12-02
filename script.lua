@@ -48,18 +48,24 @@ STUData = {
 } -- 全部角色武器SaveName列表
 costgeneratedevices = {
     BA_Z = 0.10,
-    BA_Threeinone = 0.01,
-    BA_Millennium = 0.01,
-    BA_Gehenna = 0.01,
-    BA_AbydosHighSchool = 0.01,
-    BA_SRTSchool = 0.01,
-    BA_HighlanderSchool = 0.01,
-    BA_AriusSatelliteSchool = 0.02,
+    BA_Threeinone = 0.03,
+    BA_Millennium = 0.03,
+    BA_Gehenna = 0.02,
+    BA_AbydosHighSchool = 0.03,
+    BA_SRTSchool = 0.02,
+    BA_HighlanderSchool = 0.02,
+    BA_AriusSatelliteSchool = 0.01,
     UltimateSkillBook = 0.05,
-    MaterialBook = -0.1,
+    MaterialBook = -0.12,
     AliceU = -0.25,
+    KeyStone = 0.3,
 } -- 各装置提供的COST每秒恢复量
-coststoredevices = {BA_Z = 10,MaterialBook = -1 } -- 各装置提供的COST上限
+coststoredevices = {
+    BA_Z = 10,
+    MaterialBook = -1.2,
+    UltimateSkillBook = 0.2,
+    KeyStone = 10,
+ } -- 各装置提供的COST上限
 costweapons = {
     Mika = 7,
     Azusa = 5,
@@ -73,7 +79,7 @@ costweapons = {
     Hinata = 3,
     Karin = 7,
     Alice = 2,
-    Kei = 3,
+    Kei = 5,
     Seia = 2,
     Kayoko = 6,
     Junko = 5,
@@ -93,7 +99,7 @@ costweapons = {
     Niko = 3,
     Kurumi = 2,
     Otogi = 4,
-    Hikari = 4,
+    Hikari = 3,
     Nozomi = 4,
     Maki = 3,
     Koharu = 3,
@@ -852,15 +858,27 @@ end
 -- 定时解锁武器分组（开局 Enabled=false 隐藏，到点由 EnableWeapon 放出）
 BA_LARGE_WEAPONS = {"Iroha", "HoshinoS", "Yuzu", "MomoiM", "Nozomi", "MidoriM", "AliceM", "Rei"} -- 大型武器（12 分钟）
 BA_HEAVY_WEAPONS = {"Otogi", "YuzuM", "Mika", "AliceA", "Hina", "Karin", "HoshinoA"} -- 重型武器（18 分钟，王女单独 40 分钟）
-function BA_EnableWeaponGroup(saveNames) -- 把一组武器对两个阵营同时放出
+-- 定时解锁表里若出现装置，必须走 EnableDevice；这里显式登记，避免在 script 环境调用 FindWeapon/FindDevice
+local BA_UNLOCK_DEVICE_NAMES = {
+    KeyStone = true
+}
+function BA_EnableWeaponGroup(saveNames) -- 把一组武器/装置对两个阵营同时放出
     for index = 1, #saveNames do
-        EnableWeapon(saveNames[index], true, 1)
-        EnableWeapon(saveNames[index], true, 2)
+        local name = saveNames[index] -- 当前要解锁的条目名
+        if BA_UNLOCK_DEVICE_NAMES[name] then
+            if type(EnableDevice) == "function" then
+                EnableDevice(name, true, 1)
+                EnableDevice(name, true, 2)
+            end
+        else
+            EnableWeapon(name, true, 1)
+            EnableWeapon(name, true, 2)
+        end
     end
 end
 -- ==================== [测试开关] 快速测试时间轴：默认关闭用正式时间；调试时可临时打开 ====================
-local BA_TEST_UNLOCK = false -- true = 用下面的测试秒数；false = 正式时间（600/720/1080/1200/2400）
-local BA_TEST_SECONDS = {AzusaS = 15, LARGE = 30, HEAVY = 45, Kei = 60, AliceU = 75}
+local BA_TEST_UNLOCK = false -- true = 用下面的测试秒数；false = 正式时间（600/720/1080/1200/1800/2400）
+local BA_TEST_SECONDS = {AzusaS = 15, LARGE = 30, HEAVY = 45, Kei = 60, AliceU = 75, KeyStone = 90}
 local function BA_UnlockSeconds(key, normalSeconds) -- 取解锁秒数（测试期用测试值）
     if BA_TEST_UNLOCK and BA_TEST_SECONDS[key] then return BA_TEST_SECONDS[key] end
     return normalSeconds
@@ -938,6 +956,9 @@ local BA_UNLOCK_SCHEDULE = {
     {key = "Kei", seconds = 1200, names = {"Kei"},
      popup = {id = "KEI_UNLOCK", textKey = "BA_UNLOCK_KEI", seconds = 8,
               colour = Colour(230, 51, 230, 255)}},
+    {key = "KeyStone", seconds = 1800, names = {"KeyStone"},
+     popup = {id = "KEYSTONE_UNLOCK", textKey = "BA_UNLOCK_KEYSTONE", seconds = 8,
+              colour = Colour(255, 190, 90, 255)}},
     {key = "AliceU", seconds = 2400, names = {"AliceU"}}
 }
 
