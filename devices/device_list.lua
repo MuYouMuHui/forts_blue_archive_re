@@ -81,7 +81,7 @@ table.insert(Sprites,
                           ButtonSpriteBottom, nil, nil, path))
 
 -- ============================================================================
--- 注册一个装置（表参数版，2026-12-01，格式与 insertWeapons 对齐）
+-- 注册一个装置（表参数版，格式与 insertWeapons 对齐）
 -- 必填：saveName
 -- 可选：enabled（默认 true）/ fileName（默认 saveName..".lua"）/ prereq
 --       icon（默认 "hud-"..saveName.."-icon"）
@@ -248,15 +248,8 @@ insertDevices{saveName = "MaterialBook", fileName = "MaterialBook.lua", prereq =
               energyReclaimMin = 0.25, energyReclaimMax = 0.5, popCap = 5,
               igniteOnDestruct = true}
 
--- 拱心石（2026-12-03 回归：15s 建造，30 分钟定时解锁，牺牲资源换 COST）
+-- 拱心石：30 分钟定时解锁，牺牲资源换 COST
 insertDevices{enabled = false, saveName = "KeyStone", fileName = "KeyStone.lua", prereq = "BA_Z",
-              buildTime = 15, scrap = 5, metal = 1000, energy = 9000,
+              buildTime = 20, scrap = 20, metal = 1000, energy = 9000,
               metalRepair = 1000, energyRepair = 9000,
               reclaim = 0, igniteOnDestruct = true}
--- KeyStone_false：无 Sprites 的隐形占位版本（贴图不显示），暂不注册
--- insertDevices{saveName = "KeyStone_false", fileName = "KeyStone_false.lua", prereq = "BA_Z",
---               buildTime = 0.1, scrap = 1, metal = 99999, energy = 99999,
---               metalRepair = 200, energyRepair = 1000, igniteOnDestruct = true}
-
-
-

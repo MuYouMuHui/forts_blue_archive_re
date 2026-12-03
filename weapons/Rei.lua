@@ -1,14 +1,9 @@
 -- ============================================================================
 -- 野正 莱依 (Rei)  |  千年科学学园 · 振动属性 · STRIKER
--- 已定（2026-11-30）：大型武器 | 建造 110s / 5400 金属 / 55000 能源 | 开火 COST 4 | 装填 28s
+-- 大型武器：建造 110s / 5400 金属 / 55000 能源，开火 COST 4，装填 28s
 -- 设计原型：原版加农炮（高直伤 + 中等溅射）
 -- EX「千年的第四棒!」：对圆形范围内的敌方造成攻击力 401% 的伤害
 -- 台词：EX1 集中精神，能行！呜哇！ / EX2 放马过来！呜哇！ / EX3 就是这里！为什么！
--- 待定：
---   1) 射界 / 力度 / 伤害数值（直伤、溅射、半径）
---   2) 射弹 BA_Rei 还没写进 weapons/projectile_list.lua（含 Mat_type(...,5) 振动）
---   3) 光环贴图 weapons/Halo/Rei.dds、HUD 四态未做（立绘 ui/textures/character/Rei.png 已就位）
---   4) 特效 effects/Rei_fire|hit|trail 未建；FireEffect 暂为 nil（RoundsEachBurst 必须保持 1）
 -- ============================================================================
 
 Scale = 1.2
@@ -44,16 +39,16 @@ BarrelLength = 100.0
 MinFireClearance = 500
 FireClearanceOffsetInner = 20
 FireClearanceOffsetOuter = 40
-ReloadTime = 28 --发射cd
+ReloadTime = 26 --发射cd
 ReloadTimeIncludesBurst = false
-MinFireSpeed = 7000.0
-MaxFireSpeed = 7001.0
-MinFireRadius = 250.0
-MaxFireRadius = 1000.0
+MinFireSpeed = 8000.0
+MaxFireSpeed = 8001.0
+MinFireRadius = 200.0
+MaxFireRadius = 1200.0
 MinVisibility = 0.3
 MaxVisibilityHeight = 1000
-MinFireAngle = -20
-MaxFireAngle = 40
+MinFireAngle = -22
+MaxFireAngle = 44
 MouseSensitivityFactor = 0.6
 KickbackMean = 50
 KickbackStdDev = 7
@@ -79,7 +74,7 @@ ProjectilesEachRound = 1--每一次发射几发子弹
 LaserScale = 1.2
 LaserSightSolid = "laser_sight"
 LaserSightDashed = "laser_sight_dashed"
-DoorCloseDelay = 6
+DoorCloseDelay = 3
 FireDelay = 0
 dofile("effects/device_smoke.lua")
 SmokeEmitter =

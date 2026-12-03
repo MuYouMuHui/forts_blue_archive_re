@@ -16,7 +16,7 @@ DescPassive =
 
 DescActive =
 {
-	-- 2026-11-30：旧「爆弹」效果换成 BA 武器溅射强化（+20% 伤害 / +15% 范围）
+	-- 主动技能：所有 BA 武器溅射伤害 +20%、溅射范围 +15%
 	"ExplosiveRounds",
 	"MachineGunExtraRounds",
 }

@@ -64,7 +64,7 @@ ProjectilesEachRound = 1--每一次发射几发子弹
 LaserScale = 1.2
 LaserSightSolid = "laser_sight"
 LaserSightDashed = "laser_sight_dashed"
-DoorCloseDelay = 6
+DoorCloseDelay = 20
 FireDelay = 0
 dofile("effects/device_smoke.lua")
 SmokeEmitter = 

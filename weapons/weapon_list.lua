@@ -20,14 +20,13 @@ end
 
                           
 -- ============================================================================
--- 注册一把武器（B10 表参数版，2026-11-30）
+-- 注册一把武器（表参数版）
 -- 必填：saveName
 -- 可选：enabled（默认 true）/ fileName（默认 saveName..".lua"）/ prereq
 --       icon（默认 "hud-"..SaveName.."-icon"）/ group（默认 "hud-group-minigun"）
 --       buildTime / scrap（默认 10）/ metal / energy
 --       drawBlurred（默认 true）/ maxGroup（默认 2）/ popCap（默认 1）/ canMove（默认 false）
 -- 维修/回收统一规则：维修 = 造价/8，回收 = 0.5
--- （旧位置参数里的 mrc/erc/mrm/mra/erm/era 六个死参数已废弃，不再出现在调用里）
 -- ============================================================================
 local BA_WEAPON_REPAIR_DIVISOR = 8
 local BA_WEAPON_RECLAIM_VALUE = 0.5

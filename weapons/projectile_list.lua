@@ -6921,7 +6921,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 2000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
     PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     ProjectileSplashDamage = 1000000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 180, -- 子弹溅射范围
+    ProjectileSplashDamageMaxRadius = 150, -- 子弹溅射范围
     ProjectileSplashMaxForce = 10000000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     AntiAirHitpoints = 1000000000,
@@ -8088,6 +8088,7 @@ table.insert(Projectiles, {
     ProjectileSplashDamage = 100,
     ProjectileSplashDamageMaxRadius = 400,
     ProjectileSplashMaxForce = 250000,
+    CollidesWithBeams = false,
     Gravity = 0,
     TrailEffect = path .. "/effects/AliceA_shot_trail.lua",
     Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
@@ -8316,7 +8317,7 @@ table.insert(Projectiles, {
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
     ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    ProjectileDrag = -10, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 4.0, -- 不清楚
@@ -8324,10 +8325,10 @@ table.insert(Projectiles, {
     Impact = 0,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    ProjectileDamage = 100000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
     PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
+    ProjectileSplashDamage = 100, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 10000, -- 子弹溅射范围
     ProjectileSplashMaxForce = 1, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     AntiAirHitpoints = 1,
@@ -8430,17 +8431,17 @@ table.insert(Projectiles, {
     ProjectileSpriteMipMap = false,
     DrawBlurredProjectile = true,
     ProjectileMass = 35,
-    ProjectileDrag = 0,
+    ProjectileDrag = -0.01,
     DeflectedByShields = false,
     ExplodeOnTouch = false,
     ProjectileThickness = 10.0,
     ProjectileShootDownRadius = 10.0,
-    Impact = 40000,
-    ProjectileDamage = 4000,
+    Impact = 80000,
+    ProjectileDamage = 5000,
     PenetrationDamage = 0,
-    ProjectileSplashDamage = 180,
-    ProjectileSplashDamageMaxRadius = 240,
-    ProjectileSplashMaxForce = 80000,
+    ProjectileSplashDamage = 150,
+    ProjectileSplashDamageMaxRadius = 300,
+    ProjectileSplashMaxForce = 160000,
     SpeedIndicatorFactor = 0.05,
     TrailEffect = path .. "/effects/Rei_trail.lua",
     Effects = {
@@ -8611,7 +8612,7 @@ Mat_type("BA_Koharu", 2)
 Mat_type("BA_Reisa", 3)
 Mat_type("BA_Reisa2", 3)
 
--- 补漏（2026-11-30）：以下实伤弹原先漏挂 Mat_type，对 BA 钢板/门倍率会回落到默认 1.0
+-- 以下实伤弹补挂 Mat_type：漏挂时对 BA 钢板/门的伤害倍率会回落到默认 1.0
 -- 按各自角色的属性补齐：音葵/睦月=爆炸(2)、伊织/桃井/绿=贯穿(3)、日向/爱丽丝系=神秘(4)
 Mat_type("BA_Otogi3", 2)
 Mat_type("BA_Iori3", 3)
