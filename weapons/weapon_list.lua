@@ -28,6 +28,7 @@ end
 --       buildTime / scrap（默认 10）/ metal / energy
 --       drawBlurred（默认 true）/ maxGroup（默认 2）/ popCap（默认 1）/ canMove（默认 false）
 --       before（默认 nil；写武器 SaveName 则插到该武器之前，不写则插在 20mmcannon 之后）
+--       detail（默认 true = 注册 hud-detail-<SaveName>，贴图放 ui/textures/HUD/detail/HUD-Details-<SaveName>.png；写 false 可关）
 -- 维修/回收统一规则：维修 = 造价/8，回收 = 0.5
 -- ============================================================================
 local BA_WEAPON_REPAIR_DIVISOR = 8
@@ -62,6 +63,18 @@ function insertWeapons(cfg)
         SelectEffect = "ui/hud/weapons/ui_weapons",
         Upgrades = {}
     }
+    if cfg.detail ~= false then
+        local detailName = "hud-detail-" .. saveName
+        table.insert(Sprites,
+        {
+            Name = detailName,
+            States =
+            {
+                Normal = { Frames = {{ texture = path .. "/ui/textures/HUD/detail/HUD-Details-" .. saveName .. ".png", bottom = 0.9218, right = 0.748 },},},
+            },
+        })
+        weapon.Detail = detailName
+    end
     if cfg.before then
         InsertWeaponBefore(cfg.before, weapon)
     else

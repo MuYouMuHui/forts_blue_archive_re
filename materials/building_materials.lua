@@ -195,12 +195,27 @@ buildSprites("BA_armor_b")
 ButtonSpriteMaterials("BA_armor_b")
 
 
+-- 材质详情卡：注册 hud-detail-<SaveName> 并返回该 sprite 名（贴图 ui/textures/HUD/detail/HUD-Details-<SaveName>.png）
+function BA_MaterialDetail(saveName)
+    local detailName = "hud-detail-" .. saveName
+    table.insert(Sprites,
+    {
+        Name = detailName,
+        States =
+        {
+            Normal = { Frames = {{ texture = path .. "/ui/textures/HUD/detail/HUD-Details-" .. saveName .. ".png", bottom = 0.9218, right = 0.748 },},},
+        },
+    })
+    return detailName
+end
+
+
 table.insert(Materials, IndexOfMaterial("shield"),
              InheritMaterial(ArmorTemplate, {
     SaveName = "BA_armor",
     Icon = "hud-BA_armor-icon",
     Sprite = "BA_armor",
-    Detail = "hud-detail-armor",
+    Detail = BA_MaterialDetail("BA_armor"),
     HitPoints = 1500 / 1.2,
     RenderOrder = 5,
     MetalBuildCost = 0.8,
@@ -221,7 +236,7 @@ table.insert(Materials, IndexOfMaterial("shield"),
 
     SaveName = "BA_armor_b",
     Icon = "hud-BA_armor_b-icon",
-    Detail = "hud-detail-armor",
+    Detail = BA_MaterialDetail("BA_armor_b"),
     Sprite = "BA_armor_b",
     RenderOrder = 5,
     DoorTargetSaveName = "BA_door",
@@ -252,7 +267,7 @@ table.insert(Materials, IndexOfMaterial("shield"),
              InheritMaterial(DoorTemplate, {
     SaveName = "BA_door",
     Icon = "hud-BA_door-icon",
-    Detail = "hud-detail-door",
+    Detail = BA_MaterialDetail("BA_door"),
     Sprite = "door-rail",
     SpriteDoor = "BA_armor",
     RenderOrder = 6,
@@ -283,7 +298,6 @@ table.insert(Materials, IndexOfMaterial("shield"),
 -- 注意：SaveName / Sprite / Icon / SpriteDoor 与旧定义完全一致，外部按名字引用
 -- ============================================================================
 local BA_ARMOR_TIER_COMMON = {
-    Detail = "hud-detail-armor",
     RenderOrder = 5,
     MetalBuildCost = 1,
     EnergyBuildCost = 0.9,
@@ -298,7 +312,6 @@ local BA_ARMOR_TIER_COMMON = {
     SelectEffect = "ui/hud/materials/ui_materials"
 }
 local BA_DOOR_TIER_COMMON = {
-    Detail = "hud-detail-door",
     Sprite = "door-rail",
     RenderOrder = 6,
     IsDoor = true,
@@ -328,7 +341,8 @@ for index = 1, #BA_MATERIAL_TIERS do
     local armorOverride = {
         SaveName = "BA_armor" .. suffix,
         Icon = "hud-BA_armor" .. suffix .. "-icon",
-        Sprite = "BA_armor" .. suffix
+        Sprite = "BA_armor" .. suffix,
+        Detail = BA_MaterialDetail("BA_armor" .. suffix)
     }
     for key, value in pairs(BA_ARMOR_TIER_COMMON) do armorOverride[key] = value end
     table.insert(Materials, IndexOfMaterial("shield"),
@@ -337,7 +351,8 @@ for index = 1, #BA_MATERIAL_TIERS do
     local doorOverride = {
         SaveName = "BA_door" .. suffix,
         Icon = "hud-BA_door" .. suffix .. "-icon",
-        SpriteDoor = "BA_armor" .. suffix
+        SpriteDoor = "BA_armor" .. suffix,
+        Detail = BA_MaterialDetail("BA_door" .. suffix)
     }
     for key, value in pairs(BA_DOOR_TIER_COMMON) do doorOverride[key] = value end
     table.insert(Materials, IndexOfMaterial("shield"),

@@ -117,7 +117,7 @@ function insertDevices(cfg)
         erMin, erMax = math.min(erMin, 1), math.min(erMax, 1)
     end
 
-    table.insert(Devices, IndexOfDevice("mine"), {
+    local device = {
         Enabled = (cfg.enabled ~= false),
         SaveName = saveName,
         FileName = path .. "/devices/" .. (cfg.fileName or (saveName .. ".lua")),
@@ -139,7 +139,20 @@ function insertDevices(cfg)
         IgnitePlatformOnDestruct = cfg.igniteOnDestruct or false,
         SelectEffect = cfg.selectEffect or "ui/hud/devices/ui_devices",
         Tech = cfg.tech or false
-    })
+    }
+    if cfg.detail ~= false then
+        local detailName = "hud-detail-" .. saveName
+        table.insert(Sprites,
+        {
+            Name = detailName,
+            States =
+            {
+                Normal = { Frames = {{ texture = path .. "/ui/textures/HUD/detail/HUD-Details-" .. saveName .. ".png", bottom = 0.9218, right = 0.748 },},},
+            },
+        })
+        device.Detail = detailName
+    end
+    table.insert(Devices, IndexOfDevice("mine"), device)
 end
 
 -- 给源装置追加一条"原版式升级"入口：
