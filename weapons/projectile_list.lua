@@ -8698,13 +8698,13 @@ Mat_type("BA_Reisa", 3)
 Mat_type("BA_Reisa2", 3)
 
 -- 以下实伤弹补挂 Mat_type：漏挂时对 BA 钢板/门的伤害倍率会回落到默认 1.0
--- 按各自角色的属性补齐：音葵/睦月=爆炸(2)、伊织/桃井/绿=贯穿(3)、日向/爱丽丝系=神秘(4)
+-- 按各自角色的属性补齐：音葵/睦月=爆炸(2)、伊织/桃井/绿=贯穿(3)、日向/爱丽丝系=神秘(4)、女仆桃井/女仆绿=振动(5)
 Mat_type("BA_Otogi3", 2)
 Mat_type("BA_Iori3", 3)
 Mat_type("BA_Hinata2a", 4)
 Mat_type("BA_AliceM", 4)
-Mat_type("BA_Momoi1M_s", 3)
-Mat_type("BA_MidoriM_s", 3)
+Mat_type("BA_Momoi1M_s", 5)
+Mat_type("BA_MidoriM_s", 5)
 -- 爱丽丝（临战） 神秘属性：主炮与整条激光链
 Mat_type("BA_AliceA_Shot", 4)
 Mat_type("BA_AliceA_Laser", 4)
