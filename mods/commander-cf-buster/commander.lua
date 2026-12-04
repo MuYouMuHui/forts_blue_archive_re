@@ -48,6 +48,8 @@ WeaponsToMark =
 	"Yuzu",
 	"YuzuM",
 	"AliceA",
+	"Hiyori",
+	"HiyoriS",
 }
 
 CommanderApplyModBase = function()

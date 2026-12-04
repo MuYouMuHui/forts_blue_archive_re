@@ -202,6 +202,10 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“集中精神，能行！呜哇！”",
                     "“放马过来！呜哇！”",
                     "“就是这里！为什么！”"
+                }, {
+                    "“不要！”",
+                    "“啊！”",
+                    "“哈！”"
                 }
             },
             scripts = {
@@ -451,6 +455,10 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“Focus... I can do this! Waah!”",
                     "“Bring it on! Waah!”",
                     "“Right here! Why?!”"
+                }, {
+                    "“No!”",
+                    "“Ah!”",
+                    "“Ha!”"
                 }
             },
             scripts = {

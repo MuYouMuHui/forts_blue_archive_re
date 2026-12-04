@@ -80,6 +80,8 @@ WeaponsToMark =
 	"MidoriM",
 	"AliceM",
 	"AliceA",
+	"Hiyori",
+	"HiyoriS",
 }
 
 WeaponsWithSecondChance =
@@ -127,6 +129,8 @@ WeaponsWithSecondChance =
 	"MomoiM",
 	"MidoriM",
 	"AliceM",
+	"Hibiki",
+	"Rei",
 }
 
 data.isActive = false

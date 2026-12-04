@@ -82,6 +82,7 @@ local SCSHOT_DOUBLE_ROOTS = {
 local SCSHOT_DOUBLE_WEAPONS = {
 	"Suzumi", "Koharu", "Junko", "Kayoko", "Otogi", "Alice", "Nozomi",
 	"Karin", "Mutsuki", "Miyako", "Hare", "Nagisa", "Hinata", "Saki",
+	"Hiyori", "HiyoriS",
 }
 
 local function scshotContainsAny(saveName, roots)

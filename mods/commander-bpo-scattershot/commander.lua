@@ -72,6 +72,8 @@ if MarkDevicesOnActive then
 	"Yuzu",
 	"YuzuM",
 	"AliceA",
+	"Hiyori",
+	"HiyoriS",
 	}
 
 	MarkDevicesOnActive(WeaponsToMark, path .. "/effects/focus_icon.lua")

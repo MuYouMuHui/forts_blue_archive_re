@@ -90,6 +90,8 @@ ProjectilesToAffect =
     "BA_AliceA_LaserExp2",
     "BA_Hibiki_Shell",
 	"BA_Rei",
+	"BA_Hiyori",
+	"BA_HiyoriS",
 }
 
 CommanderApplyModBase = function()

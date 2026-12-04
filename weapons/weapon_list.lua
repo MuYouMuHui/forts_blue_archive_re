@@ -9,7 +9,8 @@ local BA_WEAPON_ICON_NAMES = {
     "Serika", "Ayane", "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi",
     "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
     "Atsuko", "MomoiM", "MidoriM", "AliceM", "AliceA", "AliceU", "Yuzu",
-    "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "Hibiki", "Rei"
+    "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "Hibiki", "Rei",
+    "Hiyori", "HiyoriS"
 }
 for index = 1, #BA_WEAPON_ICON_NAMES do
     local name = BA_WEAPON_ICON_NAMES[index]
@@ -26,13 +27,14 @@ end
 --       icon（默认 "hud-"..SaveName.."-icon"）/ group（默认 "hud-group-minigun"）
 --       buildTime / scrap（默认 10）/ metal / energy
 --       drawBlurred（默认 true）/ maxGroup（默认 2）/ popCap（默认 1）/ canMove（默认 false）
+--       before（默认 nil；写武器 SaveName 则插到该武器之前，不写则插在 20mmcannon 之后）
 -- 维修/回收统一规则：维修 = 造价/8，回收 = 0.5
 -- ============================================================================
 local BA_WEAPON_REPAIR_DIVISOR = 8
 local BA_WEAPON_RECLAIM_VALUE = 0.5
 function insertWeapons(cfg)
     local saveName = cfg.saveName
-    table.insert(Weapons, IndexOfWeapon("20mmcannon") + 1, {
+    local weapon = {
         Enabled = (cfg.enabled ~= false),
         SaveName = saveName,
         FileName = path .. "/weapons/" .. (cfg.fileName or (saveName .. ".lua")),
@@ -59,17 +61,22 @@ function insertWeapons(cfg)
         CanMove = cfg.canMove or false,
         SelectEffect = "ui/hud/weapons/ui_weapons",
         Upgrades = {}
-    })
+    }
+    if cfg.before then
+        InsertWeaponBefore(cfg.before, weapon)
+    else
+        InsertWeaponBehind("20mmcannon", weapon)
+    end
 end
 
-function wUpgrade(eb, fw, uw, m, e)
+function wUpgrade(eb, fw, uw, m, e, duration)
     local f = FindWeapon(fw)
     table.insert(f.Upgrades, {
         Enabled = eb,
         SaveName = uw,
         MetalCost = m,
         EnergyCost = e,
-        BuildDuration = 0
+        BuildDuration = duration or 0
     })
 end
 
@@ -295,6 +302,13 @@ insertWeapons{enabled = false, saveName = "Nozomi", prereq = "BA_HighlanderSchoo
 -- 亚津子
 insertWeapons{saveName = "Atsuko", prereq = "BA_AriusSatelliteSchool",
               buildTime = 30, metal = 1250, energy = 20000}
+
+-- 樋永 日和（插在亚津子前面）
+insertWeapons{saveName = "Hiyori", prereq = "BA_AriusSatelliteSchool", before = "Atsuko",
+              buildTime = 30, metal = 1000, energy = 12000, scrap = 5}
+-- 樋永 日和（泳装）：由常服升级而来，不可直接建造
+insertWeapons{enabled = false, saveName = "HiyoriS", prereq = "upgrade", before = "Atsuko",
+              buildTime = 25, metal = 1200, energy = 15000, scrap = 6}
               
 
 
@@ -309,6 +323,8 @@ wUpgrade(false, "Iroha2", "Iroha", 0, 0)
 
 wUpgrade(false, "Serika", "Serika2", 0, 0)
 wUpgrade(false, "Serika2", "Serika", 0, 0)
+
+wUpgrade(true, "Hiyori", "HiyoriS", 1200, 15000, 25)
 
 -- 防御激光
 insertWeapons{saveName = "DFL", fileName = "DFL.lua", icon = "hud-beamlaser-icon",

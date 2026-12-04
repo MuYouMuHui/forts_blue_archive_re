@@ -120,6 +120,8 @@ costweapons = {
     AliceU = 10,
     Hibiki = 4,
     Rei = 4,
+    Hiyori = 0.5,
+    HiyoriS = 1,
 
 } -- 各角色武器一次主开火需要消耗的COST
 local OrbitalProjectileSaveNames = {
@@ -712,15 +714,30 @@ BA_CHARACTER_CONFIG =
             offset = {200, 100},
             cn = "爱丽丝（王女）"
         },
+        -- 樋永 日和 Hiyori（狙击定位，不做开火立绘，只出文本与语音）
+        ["Hiyori"] = {
+            index = 54,
+            cn = "日和"
+        },
+        -- 樋永 日和（泳装） HiyoriS（与常服共用同一套台词编号与语音）
+        ["HiyoriS"] = {
+            index = 54,
+            voice = "Hiyori",
+            cn = "日和（泳装）"
+        },
     }
 function getIndex(name) -- 根据角色SaveName获取角色文本索引
     local config = BA_CHARACTER_CONFIG[name] -- 当前角色动画配置
     return config and config.index or 0
 end
+function BA_VoiceName(name) -- 实际播放语音的角色名，未配 voice 时等于武器 SaveName
+    local config = BA_CHARACTER_CONFIG[name] -- 当前角色语音配置
+    return config and config.voice or name
+end
 function BAFireEffect(name, teamId, pos, suffix, offsetOverride) -- 为本地所属队伍创建一个非共享角色立绘动画
     if Disable_ANIMATION or GetLocalTeamId() ~= teamId then return end
     local config = BA_CHARACTER_CONFIG[name] -- 当前角色立绘配置
-    if not config then return end
+    if not config or not config.image then return end
     local actualSuffix = suffix or "" -- 当前动画控件名称后缀
     local stateKey = tostring(teamId) .. ":" .. actualSuffix -- 当前动画本地唯一键
     if FireAnimationState[stateKey] then return end
@@ -784,7 +801,7 @@ function warning(name, teamId, pos) -- 处理同步开火结果的语音效果�
                        Vec3(420, 400, 0), false, "Normal")
         return
     end
-    Music_play(name .. "EX" .. tostring(voiceIndex), pos)
+    Music_play(BA_VoiceName(name) .. "EX" .. tostring(voiceIndex), pos)
     if GetLocalTeamId() ~= teamId then return end
     local index = getIndex(name) -- 当前角色本地文本索引
     local textValue = index > 0 and

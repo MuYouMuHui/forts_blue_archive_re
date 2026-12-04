@@ -165,6 +165,17 @@ CommanderApplyModBase = function()
 		reiShell.AlwaysIncendiary = true
 	end
 
+	-- 日和/日和（泳装）：燃烧半径 150，普通狙击与穿甲狙击一致
+	for _, name in ipairs({"BA_Hiyori", "BA_HiyoriS"}) do
+		local hiyoriShell = FindProjectile(name)
+		if hiyoriShell then
+			hiyoriShell.IncendiaryRadius = 150
+			hiyoriShell.IncendiaryRadiusHeated = 150
+			hiyoriShell.IncendiaryOffset = 75
+			hiyoriShell.AlwaysIncendiary = true
+		end
+	end
+
 	if active then
 		local sniper = FindProjectile("sniper")
 		local sniper2 = FindProjectile("sniper2")

@@ -40,7 +40,7 @@ local STUN_CONFIGS = {
     }, {
         ProjectileSaveName = "BA_Kurumi3",
         StunRadius = 3000,
-        StunDuration = 20,
+        StunDuration = 10,
         Stackable = false
     },{
         ProjectileSaveName = "BA_Maki3R",

@@ -80,6 +80,8 @@ if MarkDevicesOnActive then
 	"Yuzu",
 	"YuzuM",
 	"AliceA",
+	"Hiyori",
+	"HiyoriS",
 	}
 
 	-- 同名合并修复:原版 mods/commander-bpo-seep 与本子 mod 同名,commander.lua

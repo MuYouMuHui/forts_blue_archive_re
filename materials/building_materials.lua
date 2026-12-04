@@ -106,11 +106,11 @@ local ArmorTemplate = {
     AirDrag = 6.4,
     HitPoints = 1500,
     AbsorptionMomentumThreshold = 120,
-    ReflectionMomentumThreshold = 4000,
-    PenetrationMomentumThreshold = 10000,
+    ReflectionMomentumThreshold = 2000,
+    PenetrationMomentumThreshold = 6000,
     BeamPenetrationBlockDist = 220,
     RicochetVariationFactor = 0.02,
-    SpeedLossFactor = 0.95,
+    SpeedLossFactor = 0.9,
     MetalBuildCost = 1,
     MetalRepairCost = 0.25,
     MetalReclaim = 0.5,
@@ -147,11 +147,11 @@ local DoorTemplate = {
     AirDrag = 6.4,
     HitPoints = 1500,
     AbsorptionMomentumThreshold = 120,
-    ReflectionMomentumThreshold = 4000,
-    PenetrationMomentumThreshold = 10000,
+    ReflectionMomentumThreshold = 2000,
+    PenetrationMomentumThreshold = 6000,
     BeamPenetrationBlockDist = 220,
     RicochetVariationFactor = 0.02,
-    SpeedLossFactor = 0.95,
+    SpeedLossFactor = 0.9,
     MetalBuildCost = 1.1,
     MetalRepairCost = 0.3,
     MetalReclaim = 0.55,
@@ -351,27 +351,6 @@ end
 
 
 -- （BA_armor4 / BA_door4 由上面的等级循环生成）
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

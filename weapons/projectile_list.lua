@@ -452,7 +452,7 @@ table.insert(Projectiles, {
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
     ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 225.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 225.0, -- 子弹溅射范围
@@ -894,7 +894,7 @@ table.insert(Projectiles, {
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
     ProjectileDamage = 2200.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 20, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 175.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 310.0, -- 子弹溅射范围
@@ -1076,10 +1076,10 @@ table.insert(Projectiles, {
     ImpactMomentumLimit = 200000,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 30.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 15, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 25.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileDamage = 20.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 2000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.3, -- 穿透速度衰减
+    ProjectileSplashDamage = 20.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 120.0, -- 子弹溅射范围
     DeviceDamageBonus = 1, -- applied only to devices, not weapons or structure
     WeaponDamageBonus = 250.0,
@@ -1920,19 +1920,19 @@ table.insert(Projectiles, {
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileMass = 3.3, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
+    Impact = 50000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 230.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileDamage = 184.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 3000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.47, -- 穿透速度衰减
+    ProjectileSplashDamage = 0.8, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
@@ -2838,7 +2838,7 @@ table.insert(Projectiles, {
 
     ProjectileType = "mortar",
     DrawBlurredProjectile = false,
-    ProjectileMass = 20.0,
+    ProjectileMass = 3.7,
     ProjectileDrag = -10,
     ProjectileIncendiary = false,
     DeflectedByShields = true,
@@ -2849,7 +2849,9 @@ table.insert(Projectiles, {
     DisableShields = true,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 4000.0,
+    ProjectileDamage = 3200.0,
+    PenetrationDamage = 6000,
+    PenetrationSpeedMultiplier = 0.69,
     ProjectileSplashDamage = 0.0,
     ProjectileSplashDamageMaxRadius = 0.0,
     SpeedIndicatorFactor = 0.05,
@@ -3020,16 +3022,16 @@ table.insert(Projectiles, {
     ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
     Impact = 10000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 50.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileDamage = 96.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 3000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.2, -- 穿透速度衰减
+    ProjectileSplashDamage = 40.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 40.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
@@ -3676,19 +3678,19 @@ table.insert(Projectiles, {
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileMass = 2.8, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 4.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
+    Impact = 70000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 200.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 1, -- 穿透速度衰减
-    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileDamage = 160.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1600, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.24, -- 穿透速度衰减
+    ProjectileSplashDamage = 8.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 10.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 1100, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
@@ -6156,20 +6158,21 @@ table.insert(Projectiles, {
     ProjectileType = "mortar",
     ProjectileSpriteMipMap = true,
     DrawBlurredProjectile = false,
-    ProjectileMass = 1,
+    ProjectileMass = 1.8,
     ProjectileDrag = 0,
     Impact = 10,
     DestroyShields = true,
     DeflectedByShields = false,
     PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
+    ExplodeOnTouch = false,
     ProjectileThickness = 3.0,
     ProjectileShootDownRadius = 1,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 200, -- large enough to destroy an undamaged cannon
-    PenetrationDamage = 400,
-    ProjectileSplashDamage = 10.0, -- low splash damage
+    ProjectileDamage = 160, -- large enough to destroy an undamaged cannon
+    PenetrationDamage = 1600,
+    PenetrationSpeedMultiplier = 0.49,
+    ProjectileSplashDamage = 8.0, -- low splash damage
     ProjectileSplashDamageMaxRadius = 10.0,
     ProjectileSplashMaxForce = 10, -- moderate shockwave
     SpeedIndicatorFactor = 0.75,
@@ -6537,20 +6540,20 @@ table.insert(Projectiles, {
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileMass = 4, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
     Impact = 10000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 70.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.8, -- 穿透速度衰减
-    ProjectileSplashDamage = 25.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 100.0, -- 子弹溅射范围
+    ProjectileDamage = 50.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 6000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.59, -- 穿透速度衰减
+    ProjectileSplashDamage = 20.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 80.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     -- WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
@@ -7073,9 +7076,9 @@ table.insert(Projectiles, {
     ProjectileShootDownRadius = 100,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 271, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 100, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 300.0,
+    ProjectileDamage = 300, -- large enough to destroy an undamaged cannon
+    ProjectileSplashDamage = 140, -- low splash damage
+    ProjectileSplashDamageMaxRadius = 350.0,
     DeviceDamageBonus = 150,
     WeaponDamageBonus = 400,
     ProjectileSplashMaxForce = 0, -- moderate shockwave
@@ -7094,13 +7097,7 @@ table.insert(Projectiles, {
     }
 })
 
-
-
-
-
-
 ------------------------柚子(女仆)-----------------------------
-
 
 table.insert(Projectiles, {
     SaveName = "BA_YuzuM",
@@ -7143,10 +7140,6 @@ table.insert(Projectiles, {
         }
     }
 })
-
-
-
-
 
 table.insert(Projectiles, {
     SaveName = "BA_YuzuM2",
@@ -7194,10 +7187,6 @@ table.insert(Projectiles, {
     }
 })
 
-
-
-
-
 table.insert(Projectiles, {
     SaveName = "BA_YuzuM3",
 
@@ -7217,8 +7206,8 @@ table.insert(Projectiles, {
     ProjectileShootDownRadius = 100,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 541, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 200, -- low splash damage
+    ProjectileDamage = 600, -- large enough to destroy an undamaged cannon
+    ProjectileSplashDamage = 240, -- low splash damage
     ProjectileSplashDamageMaxRadius = 450.0,
     DeviceDamageBonus = 300,
     WeaponDamageBonus = 500,
@@ -7241,16 +7230,6 @@ table.insert(Projectiles, {
         }
     }
 })
-
-
-
-
-
-
-
-
-
-
 
 
 -- 芹香（泳装） 怒之波涛：Suzumi 式力度可调抛物线射弹，t1 分裂50个水弹（StdDev=0.1，不设 Speed）
@@ -7445,19 +7424,19 @@ table.insert(Projectiles, {
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileMass = 2.8, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
+    Impact = 70000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 60.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 500, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileDamage = 48.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1600, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.24, -- 穿透速度衰减
+    ProjectileSplashDamage = 8.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 100.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
@@ -7491,19 +7470,19 @@ table.insert(Projectiles, {
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileMass = 2.8, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
+    Impact = 70000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 80.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1250, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileDamage = 64.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1600, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.24, -- 穿透速度衰减
+    ProjectileSplashDamage = 8.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 100.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
@@ -7681,9 +7660,11 @@ table.insert(Projectiles, {
     CollidesWithStructure = false,
     ProjectileThickness = 8.0,
     ProjectileShootDownRadius = 10.0,
-    Impact = 10000,
-    ProjectileDamage = 250,
-    ProjectileSplashDamage = 125,
+    Impact = 350000,
+    ProjectileDamage = 200,
+    PenetrationDamage = 4500,
+    PenetrationSpeedMultiplier = 0.37,
+    ProjectileSplashDamage = 100,
     ProjectileSplashDamageMaxRadius = 200,
     ProjectileSplashMaxForce = 100000,
     Gravity = 0,
@@ -7702,19 +7683,21 @@ table.insert(Projectiles, {
     ProjectileType = "mortar",
     ProjectileSpriteMipMap = false,
     DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
+    ProjectileMass = 20,
     ProjectileDrag = 0,
-    Impact = 200000,
+    Impact = 7000000,
     DestroyShields = true,
     DeflectedByShields = false,
     PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
+    ExplodeOnTouch = false,
     ProjectileThickness = 8.0,
     ProjectileShootDownRadius = 30,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 250,
-    ProjectileSplashDamage = 100.0,
+    ProjectileDamage = 200,
+    PenetrationDamage = 4500,
+    PenetrationSpeedMultiplier = 0.37,
+    ProjectileSplashDamage = 80.0,
     ProjectileSplashDamageMaxRadius = 125.0,
     ProjectileSplashMaxForce = 250000,
     SpeedIndicatorFactor = 0.25,
@@ -7903,12 +7886,14 @@ table.insert(Projectiles, {
     ProjectileMass = 20,
     ProjectileDrag = 0,
     DeflectedByShields = false,
-    ExplodeOnTouch = true,
+    ExplodeOnTouch = false,
     ProjectileThickness = 8.0,
     ProjectileShootDownRadius = 10.0,
     Impact = 10000,
-    ProjectileDamage = 300,
-    ProjectileSplashDamage = 60,
+    ProjectileDamage = 240,
+    PenetrationDamage = 6000,
+    PenetrationSpeedMultiplier = 0.45,
+    ProjectileSplashDamage = 48,
     ProjectileSplashDamageMaxRadius = 120,
     ProjectileSplashMaxForce = 60000,
     Gravity = 0,
@@ -7929,12 +7914,14 @@ table.insert(Projectiles, {
     ProjectileMass = 10,
     ProjectileDrag = 0,
     DeflectedByShields = false,
-    ExplodeOnTouch = true,
+    ExplodeOnTouch = false,
     ProjectileThickness = 4.0,
     ProjectileShootDownRadius = 10.0,
     Impact = 5000,
-    ProjectileDamage = 150,
-    ProjectileSplashDamage = 75,
+    ProjectileDamage = 120,
+    PenetrationDamage = 6000,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 60,
     ProjectileSplashDamageMaxRadius = 200,
     ProjectileSplashMaxForce = 30000,
     Gravity = 0,
@@ -8449,6 +8436,110 @@ table.insert(Projectiles, {
         Deflect = {}
     }
 })
+
+-- 樋永 日和：普通狙击弹（单发直射，可穿板但不会爆）
+table.insert(Projectiles, {
+    SaveName = "BA_Hiyori",
+    ProjectileType = "mortar",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 0.15,
+    ProjectileDrag = 0,
+    DeflectedByShields = true,
+    DeflectedByTerrain = false,
+    ExplodeOnTouch = false,
+    PassesThroughMaterials = false,
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 30000,
+    ImpactMomentumLimit = 2000,
+    ProjectileDamage = 90,
+    PenetrationDamage = 0,
+    WeaponDamageBonus = 180,
+    DeviceDamageBonus = 90,
+    SpeedIndicatorFactor = 0.05,
+    TrailEffect = path .. "/effects/Hiyori_trail.lua",
+    Effects = {
+        ImpactDevice = {["sandbags"] = "effects/bullet_sandbag_hit.lua"},
+        Impact = {
+            ["device"] = "effects/impact_light.lua",
+            ["foundations"] = "effects/ground_hit.lua",
+            ["rocks01"] = "effects/ground_hit.lua",
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["backbracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_hit.lua",
+            ["door"] = "effects/bullet_armor_hit.lua",
+            ["shield"] = "effects/impact_light.lua",
+            ["default"] = "effects/impact_light.lua"
+        },
+        Deflect = {
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["backbracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_ricochet.lua",
+            ["door"] = "effects/bullet_armor_ricochet.lua",
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                RicochetFade = {BiteThreshold = 0.6, MinDuration = 0.4, MaxDuration = 1.2}
+            }
+        }
+    }
+})
+
+-- 樋永 日和（泳装）：穿甲狙击弹（可穿多层钢板，不被护盾弹开）
+table.insert(Projectiles, {
+    SaveName = "BA_HiyoriS",
+    ProjectileType = "mortar",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 2.5,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    DeflectedByTerrain = false,
+    ExplodeOnTouch = false,
+    PassesThroughMaterials = false,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 30000,
+    ProjectileDamage = 60,
+    PenetrationDamage = 6000,
+    PenetrationSpeedMultiplier = 0.59,
+    WeaponDamageBonus = 360,
+    DeviceDamageBonus = 135,
+    SpeedIndicatorFactor = 0.05,
+    TrailEffect = path .. "/effects/HiyoriS_trail.lua",
+    MomentumThreshold = {
+        ["shield"] = {Reflect = 2000, Penetrate = 10000}
+    },
+    Effects = {
+        ImpactDevice = {["sandbags"] = "effects/bullet_sandbag_hit.lua"},
+        Impact = {
+            ["device"] = "effects/impact_light.lua",
+            ["foundations"] = "effects/ground_hit.lua",
+            ["rocks01"] = "effects/ground_hit.lua",
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["backbracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_hit.lua",
+            ["door"] = "effects/bullet_armor_hit.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua",
+            ["default"] = "effects/impact_light.lua"
+        },
+        Deflect = {
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["backbracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_ricochet.lua",
+            ["door"] = "effects/bullet_armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        },
+        Penetrate = {
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_hit.lua",
+            ["door"] = "effects/bullet_armor_hit.lua",
+            ["shield"] = {Effect = "effects/energy_shield_ricochet.lua", Terminate = false}
+        }
+    }
+})
 -- mode 
 --[[
 mode
@@ -8634,6 +8725,10 @@ Mat_type("BA_Mutsuki3G", 4)
 -- 猫冢 响：爆炸属性(2)
 Mat_type("BA_Hibiki_Shell", 2)
 Mat_type("BA_Rei", 5)
+
+-- 樋永 日和：普通狙击=爆炸(2)，泳装穿甲狙击=贯穿(3)
+Mat_type("BA_Hiyori", 2)
+Mat_type("BA_HiyoriS", 3)
 
 BA_Shield("BA_Yuuka")
 BA_Shield("BA_Yuuka2")

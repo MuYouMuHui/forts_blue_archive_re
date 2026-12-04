@@ -75,6 +75,8 @@ WeaponsToMark =
 	"Yuzu",
 	"YuzuM",
 	"AliceA",
+	"Hiyori",
+	"HiyoriS",
 }
 
 WeaponsWithSights =
@@ -132,6 +134,8 @@ WeaponsWithSights =
 	"AliceA",
 	"Hibiki",
 	"Rei",
+	"Hiyori",
+	"HiyoriS",
 }
 
 isActive = false

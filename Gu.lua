@@ -183,7 +183,7 @@ cgp = {
                     kind = "text",
                     text = {
                         Chinese = "在部分情况下 属性克制最高达到200%的伤害加成",
-                        English = "n some cases, attribute advantage can grant up to a 200% damage bonus."
+                        English = "In some cases, attribute advantage can grant up to a 200% damage bonus."
                     },
                     x = 0,
                     y = 300,
@@ -328,8 +328,8 @@ cgp = {
                 {
                     kind = "text",
                     text = {
-                        Chinese = "增强150%伤害 额外赋予EMP",
-                        English = "+150% damage"
+                        Chinese = "强化弹伤害 60%，额外赋予EMP",
+                        English = "Child projectile deals 60% damage, plus EMP"
                     },
                     x = 0,
                     y = 405,
@@ -349,8 +349,8 @@ cgp = {
                 {
                     kind = "text",
                     text = {
-                        Chinese = "12分钟解锁",
-                        English = "Unlocks in 12 minutes."
+                        Chinese = "10分钟解锁",
+                        English = "Unlocks in 10 minutes."
                     },
                     x = 200,
                     y = 375,
@@ -371,8 +371,8 @@ cgp = {
                 {
                     kind = "text",
                     text = {
-                        Chinese = "增强220%伤害 赋予混乱",
-                        English = "+220% damage"
+                        Chinese = "强化弹伤害 125%，赋予混乱",
+                        English = "Child projectile deals 125% damage, plus Chaos"
                     },
                     x = 200,
                     y = 405,
@@ -414,8 +414,8 @@ cgp = {
                 {
                     kind = "text",
                     text = {
-                        Chinese = "增强240%伤害",
-                        English = "+240% damage"
+                        Chinese = "强化弹伤害 125%，溅射 150%、范围 120%",
+                        English = "Child projectile deals 125% damage (splash 150%, radius 120%)"
                     },
                     x = 400,
                     y = 405,
@@ -511,7 +511,7 @@ cgp = {
                     kind = "text",
                     text = {
                         Chinese = "混乱状态会导致武器射弹以非常不稳定的姿态飞行",
-                        English = "The Stunned state causes weapon projectiles to fly in a very unstable manner."
+                        English = "The Chaos state causes weapon projectiles to fly in a very unstable manner."
                     },
                     x = 0,
                     y = 210,
