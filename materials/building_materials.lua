@@ -106,7 +106,7 @@ local ArmorTemplate = {
     AirDrag = 6.4,
     HitPoints = 1500,
     AbsorptionMomentumThreshold = 120,
-    ReflectionMomentumThreshold = 2000,
+    ReflectionMomentumThreshold = 1000,
     PenetrationMomentumThreshold = 6000,
     BeamPenetrationBlockDist = 220,
     RicochetVariationFactor = 0.02,
@@ -147,7 +147,7 @@ local DoorTemplate = {
     AirDrag = 6.4,
     HitPoints = 1500,
     AbsorptionMomentumThreshold = 120,
-    ReflectionMomentumThreshold = 2000,
+    ReflectionMomentumThreshold = 1000,
     PenetrationMomentumThreshold = 6000,
     BeamPenetrationBlockDist = 220,
     RicochetVariationFactor = 0.02,
@@ -359,60 +359,12 @@ for index = 1, #BA_MATERIAL_TIERS do
                  InheritMaterial(DoorTemplate, doorOverride))
 end
 
--- （BA_armor2 / BA_door2 由上面的等级循环生成）
-
-
--- （BA_armor3 / BA_door3 由上面的等级循环生成）
-
-
--- （BA_armor4 / BA_door4 由上面的等级循环生成）
-
-
-
--- ============================================================================
---  BACU Ree —— AT力场门 / Shield Door
--- ----------------------------------------------------------------------------
---  新增材料，不修改原版 door / shield。
---
---  设计（Q2 = B）：门的开合与护盾互相独立，护盾恒开（断电除外）。
---                 开门时护盾仍在工作，只是物理上让出了通路，起不到防护作用。
---                 OpenEffect/CloseEffect 归滑门使用，指向 shield 的
---                 disable/warmup 脚本，让开关门带护盾上/下线的音画。
---                 充能时间见下方 WarmUpTime / WarmUpTimeDisabled。
---
---  贴图来自原版 door / shield，经「明度梯度映射」生成紫色，alpha 逐字节保留。
--- ============================================================================
-
 if not Materials then
 	Log("BACU Ree: Materials table missing, Shield Door not registered")
 	return
 end
 
--- ---------------------------------------------------------------------------
---  可调常量
--- ---------------------------------------------------------------------------
-
--- 门速：原版门 DoorSpeed = 50，175% -> 87.5
--- 注：db/constants.lua 有 FastDoorSpeedMinimum = 80，87.5 会跨过该阈值被归为
---     "fast door"（ai.lua 用 FIREFLAG_IGNOREFASTDOORS / RAY_EXCLUDE_FASTDOORS 处理）。
---     工坊成品盾门用的是 DoorSpeed = 100，同样跨阈值且正常发布运行，故此处照用。
---     若进游戏发现 AI 行为异常，改成 79 即可，无需改动其它地方。
 local SHIELDDOOR_SPEED = 87.5
-
--- ---------------------------------------------------------------------------
---  取值总规则（你指定的字段优先，其余按下列规则）：
---    · 防御特性   -> 取原版 shield
---    · 运动特性   -> 取原版 door
---    · 其余未指定 -> 沿用原版 door（它继承自 Armor 基类）
--- ---------------------------------------------------------------------------
-
--- ============================================================================
---  精灵定义
---  注意区分：Sprite / SpriteDoor 必须是「精灵名」（原版带 repeatS 平铺），
---             DoorCap / SpriteDeactivated / SpriteDoorDeactivated 是「裸贴图路径」。
---  参考的工坊 mod 把 Sprite 写成了裸路径，会丢失 repeatS，轨道会被拉伸而不平铺，
---  这里按原版结构写成正规精灵。
--- ============================================================================
 
 table.insert(Sprites,
 {
@@ -435,8 +387,6 @@ table.insert(Sprites,
 
 table.insert(Sprites,
 {
-	-- 门板：紫色能量场，对应原版 energy_shield 精灵
-	-- 5 帧乒乓循环 01->02->03->02->01，与原版 shield 完全一致
 	Name = "shielddoor-energy",
 	States =
 	{
@@ -461,17 +411,6 @@ table.insert(Sprites,
 	},
 })
 
--- ============================================================================
---  HUD 图标 / detail 图
---
---  这里手动写精灵而不用 uihelper 的 ButtonSprite / DetailSprite，
---  原因是那两个辅助函数把扩展名硬编码成 ".dds"：
---      texture = path .. filename .. "-A.dds"
---  而本 mod 输出的是 .png（引擎按 basename 找图，已验证可行）。
---  UV 参数与原版逐字段对齐：
---      bottom = 0.664                      —— 同原版 hud-door-icon / hud-armor-icon
---      bottom = 0.9218, right = 0.748      —— 同 uihelper.lua 的 DetailSprite
--- ============================================================================
 
 table.insert(Sprites,
 {
@@ -494,50 +433,29 @@ table.insert(Sprites,
 	},
 })
 
--- ============================================================================
---  材料定义
--- ============================================================================
 
 local shielddoor =
 {
-	-- ======================= 身份 =======================
 	SaveName     = "shielddoor",
 	Prerequisite = "BA_Z",                     -- 与 MaterialBook 同一个科技（什亭之匣）
-
 	Icon         = "hud-shielddoor-icon",
 	Detail       = "hud-detail-shielddoor",
-
-	-- 按 Q17：不加 Context，因此不出现在右键转换环里
-	-- （原版 solar / rope / fuse 同样是这个状态）
-
-	-- ======================= 渲染 =======================
 	RenderOrder        = 4.5,                  -- 原版 shield=4 / armour=5，取中间
 	Sprite             = "shielddoor-rail",    -- 轨道（紫色化门轨）
 	SpriteDoor         = "shielddoor-energy",  -- 门板（紫色能量场，3 帧流动）
 	DoorCap            = path .. "/materials/shielddoor_cap.png",
-
 	-- 断电贴图：两个字段分管不同部位，缺一不可
 	SpriteDeactivated     = path .. "/materials/shielddoor_deactivated.png",
 	SpriteDoorDeactivated = path .. "/materials/shielddoor_deactivated.png",
-
 	KeySpriteByDamage  = true,
 	AttachesCladding   = true,
 	BackgroundCladding = true,
 	IsBehindDevices    = false,
 	IsFogOfWarArmour   = true,
-
-	-- 物理外形：不做完整挤出。两个成品盾门 mod
-	-- （月光指挥官 commander-cf-moonshine、紫色烟雾 2757168278）都设了 false。
 	FullExtrusion      = false,
-
-	-- ======================= 门特性（取门） =======================
 	IsDoor                   = true,
 	DoorSpeed                = SHIELDDOOR_SPEED,
 	DoorSpeedClose           = SHIELDDOOR_SPEED,
-
-	-- 减小门帽的阻挡体积。原版 door 不写这个字段；
-	-- 依据：月光指挥官 commander-cf-moonshine 给三种盾门都设了 10，
-	--       skirmish mod 也给 vanilla door 设了 10，注释为 "so cap has reduced obstruction"。
 	DoorOpenMax              = 10,
 	MinLength                = 40,             -- 你指定（原 50）
 	MaxLength                = 180,            -- 你指定（原 150）
@@ -550,15 +468,8 @@ local shielddoor =
 	RecessionTargetSaveName  = "backbracing",
 	ArmorRemovalTargetSaveName = "bracing",
 	FogOfWarTargetSaveName   = "bracing",
-	-- ⚠ AbsorptionMomentumThreshold 是【死字段】：它不存在于 Forts.exe 的符号表里
-	-- （原版和约 490 个工坊文件都写了它，但引擎没有读取者）。
-	-- 保留仅为与周边材料写法一致，改它不会有任何效果。
-	AbsorptionMomentumThreshold  = 50,
-	PenetrationMomentumThreshold = 100000,     -- 原 4000；加农炮 Impact=20000 会被穿透，抬高以免炮弹直接穿过去
-	BeamPenetrationBlockDist     = 90,
-
-	-- 角度应力免疫（Q21=A）。原版 rope / fuse 用同样的 360 表示「不会因形变断裂」；
-	-- 原版 door 没有这两个字段，所以普通门会被应力扯断。
+	AbsorptionMomentumThreshold  = 200,
+	PenetrationMomentumThreshold = 12000,
 	AngleStressPrimaryThreshold   = 360,
 	AngleStressSecondaryThreshold = 360,
 
@@ -567,42 +478,17 @@ local shielddoor =
 	ConductsPower               = true,
 	CollidesWithWind            = false,
 
-	-- ---- 光束/弹射物通行规则（QA1）----
-	-- 开盾时：弹射物【双方都拦】（不设这两个字段 = 默认全碰撞）
-	--         友方激光【穿过】
-	--         敌方激光【碰撞 -> 被 ReflectsBeams 反射】
-	-- 断电时：全部穿过（由引擎的护盾失效逻辑处理，见 QA2）
-	-- 这个组合照抄原版 backbracing（building_materials.lua:703-704）的成熟写法。
 	CollidesWithFriendlyBeams   = false,
 	CollidesWithEnemyBeams      = true,
 
-	-- 不可被点燃（你指定）。显式写 false：
-	-- 本材料不是从 Armor 基类 InheritMaterial 出来的，不能指望继承默认值。
 	CatchesFire                 = false,
 	SpeedLossFactor             = 0.85,
 	RicochetVariationFactor     = 0.01,
-	ReflectionMomentumThreshold = 400,         -- 盾=400，门=1600，按「防御取盾」
-	EnergyRunCost               = 0.3,         -- 你指定（原版盾 0.2）
+	ReflectionMomentumThreshold = 1200,
+	EnergyRunCost               = 0.25,
+	WarmUpTime                  = 1.5,
+	WarmUpTimeDisabled          = 1.5,    
 
-	-- ---- 充能时间 ----
-	-- WarmUpTime        : 预热时间
-	-- WarmUpTimeDisabled: 被禁用后的预热时间
-	--
-	-- ⚠ 实测结论（第 2 轮诊断）：
-	--     把 WarmUpTime=10 / WarmUpTimeDisabled=1 错开取值后，
-	--     【断电恢复】和【破盾恢复】两个触发点都变成了 10 秒
-	--     => 两者都由 WarmUpTime 管，WarmUpTimeDisabled 对这个材料不起作用。
-	--     所以无法给两个触发点分别设值，只能取一个折中值 1.5 秒。
-	--     WarmUpTimeDisabled 保留写入但不生效，仅作记录。
-	--
-	-- EMP 时长的额外限制见 weapons/projectile_list.lua。
-	--
-	-- 副作用：充能期间链接处于 LINK_WARMUP，引擎按 LinkWarmUpAlpha = 0.3
-	-- （db/constants.lua:1241-1243）半透明绘制，可直接目视计时。
-	WarmUpTime                  = 1.5,         -- 折中值：断电恢复 + 破盾恢复共用
-	WarmUpTimeDisabled          = 1.5,         -- 实测不生效，保留仅为记录
-
-	-- ======================= 数值（你指定） =======================
 	HitPoints       = 1300,                    -- 你指定（原 800，本次加强）
 	Stiffness       = 400000,                  -- 40W
 	Mass            = 0.1,
@@ -610,7 +496,6 @@ local shielddoor =
 	EnergyBuildCost = 1,
 	BuildTime       = 8,                       -- 原 9，你指定缩短到 8 秒
 
-	-- ======================= 未指定，沿用门 =======================
 	MaxCompression   = 0.90,
 	MaxExpansion     = 1.10,
 	AirDrag          = 6.4,
@@ -623,18 +508,6 @@ local shielddoor =
 
 	Node = StandardNode,
 
-	-- ======================= 效果 / 音效 =======================
-	-- 全部对齐原版 shield（building_materials.lua:889-895），
-	-- 音效由这些脚本触发 FMOD bank，字段一致 => 音效一致。
-	--
-	-- 语义映射（Q2=B：护盾恒开，门的开合独立）：
-	--    关门 -> shield_warmup  护盾上线（"激活时"）
-	--    开门 -> shield_disable 护盾下线（"未激活时"）
-	-- 注意：原版 door 的 OpenEffect/CloseEffect 指向 operate_door.lua，
-	--       而那个文件是空的（Effects = {}，仅有一段注释掉的 door_open 音效），
-	--       所以换掉它不会丢失任何门的原有音效。
-	--       同时 DestroyEffect 由 armor_destroy（金属碎裂）换成 shield_destroy
-	--       （能量爆散 + 震屏），这也正是你要的"摧毁时跟盾一致"。
 	BuildEffect   = "effects/build_shield.lua",
 	DestroyEffect = "effects/shield_destroy.lua",
 	OpenEffect    = "effects/shield_disable.lua",

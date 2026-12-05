@@ -1,8 +1,7 @@
-Scale = 1.2
-SelectionWidth = 84.0
+Scale = 1.05
+SelectionWidth = 60
 SelectionHeight = 50
-
-SelectionOffset = { 0.0, -60.5 }
+SelectionOffset = { 0.0, -50.5 }
 
 RecessionBox =
 {

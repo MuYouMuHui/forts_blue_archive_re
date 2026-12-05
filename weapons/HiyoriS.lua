@@ -2,9 +2,8 @@
 -- 樋永 日和（泳装） (HiyoriS)  |  阿里乌斯分校 · 阿里乌斯小队 · 贯穿属性 · STRIKER
 -- ============================================================================
 
-Scale = 1.2
-
-SelectionWidth = 60.0
+Scale = 1
+SelectionWidth = 60
 SelectionHeight = 50
 SelectionOffset = { 0.0, -50.5 }
 
@@ -104,7 +103,7 @@ Root =
 		{
 			Name = "Head",
 			Angle = 0,
-			Pivot = { 0.0, 0.15 },
+			Pivot = { 0.0, 0.075 },
 			PivotOffset = { 0.0, 0 },
 			Sprite = "BA_NULL",
 			UserData = 50,

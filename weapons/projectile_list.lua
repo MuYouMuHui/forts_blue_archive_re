@@ -8438,7 +8438,7 @@ table.insert(Projectiles, {
     ProjectileSprite = "weapons/media/bullet",
     ProjectileSpriteMipMap = false,
     DrawBlurredProjectile = true,
-    ProjectileMass = 0.15,
+    ProjectileMass = 0.6,
     ProjectileDrag = 0,
     DeflectedByShields = true,
     DeflectedByTerrain = false,
@@ -8851,7 +8851,5 @@ RegisterApplyMod(function()
             end
         end
     end
-    Log("Blue Archive:Vanilla Attack Projectiles scaled (2.5x direct / 2x splash / 1.5x radius) Count:" ..
-        tostring(scaledCount))
 end)
 

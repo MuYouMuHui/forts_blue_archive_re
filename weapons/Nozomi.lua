@@ -1,8 +1,7 @@
 Scale = 1.2
-SelectionWidth = 84.0
+SelectionWidth = 60
 SelectionHeight = 50
-
-SelectionOffset = { 0.0, -60.5 }
+SelectionOffset = { 0.0, -50.5 }
 
 RecessionBox =
 {
@@ -100,7 +99,7 @@ Root =
 		{
 			Name = "Head",
 			Angle = 0,
-			Pivot = { 0.0, 0.15 },
+			Pivot = { 0.0, 0.075 },
 			PivotOffset = { 0.0, 0 },
 			Sprite = "BA_NULL",
 			UserData = 50,

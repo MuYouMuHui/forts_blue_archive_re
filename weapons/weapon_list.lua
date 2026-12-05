@@ -19,6 +19,50 @@ for index = 1, #BA_WEAPON_ICON_NAMES do
                               ButtonSpriteBottom, nil, nil, path))
 end
 
+-- ============================================================================
+-- 编组按钮（GroupButton）：按学院分 7 组，贴图 ui/textures/groups/Group-BA-<School>-{A,D,R,S}.png
+-- 新增本学院角色只改下面 BA_GROUP_WEAPONS 对应那一行
+-- ============================================================================
+local BA_GROUP_SCHOOLS = { "Trinity", "Millennium", "Gehenna", "Abydos", "SRT",
+                           "Highlander", "Arius" }
+local BA_GROUP_WEAPONS = {
+    Trinity    = { "Suzumi", "Koharu", "Mari", "Hinata", "Azusa", "AzusaS", "Hanako",
+                   "BA_Ui", "Reisa", "Seia", "Nagisa", "Mika" },
+    Millennium = { "Maki", "Yuuka", "Hare", "Momoi", "Midori", "MomoiM", "MidoriM",
+                   "Yuzu", "YuzuM", "Alice", "AliceM", "AliceA", "AliceU", "Kei",
+                   "Hibiki", "Rei", "Karin" },
+    Gehenna     = { "Junko", "Iori", "Sena", "Kayoko", "Ibuki", "Iroha", "Iroha2",
+                    "Mutsuki", "Hina", "Hina2" },
+    Abydos      = { "Serika", "Serika2", "Ayane", "Shiroko", "Hoshino", "SerikaS",
+                    "HoshinoS", "HoshinoA" },
+    SRT         = { "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi" },
+    Arius       = { "Atsuko", "Hiyori", "HiyoriS" },
+    Highlander  = { "Hikari", "Nozomi" },
+}
+local BA_GROUP_OF = {}
+for school, list in pairs(BA_GROUP_WEAPONS) do
+    for index = 1, #list do
+        BA_GROUP_OF[list[index]] = school
+    end
+end
+for index = 1, #BA_GROUP_SCHOOLS do
+    local key = BA_GROUP_SCHOOLS[index]
+    local function groupFrame(state)
+        return { Frames = { { texture = path .. "/ui/textures/groups/Group-BA-" .. key .. "-" .. state .. ".png", bottom = GroupButtonSpriteBottom, right = GroupButtonSpriteBottom }, }, }
+    end
+    table.insert(Sprites,
+    {
+        Name = "hud-group-ba-" .. key,
+        States =
+        {
+            Normal = groupFrame("A"),
+            Rollover = groupFrame("R"),
+            Pressed = groupFrame("S"),
+            Disabled = groupFrame("D"),
+        },
+    })
+end
+
                           
 -- ============================================================================
 -- 注册一把武器（表参数版）
@@ -26,7 +70,7 @@ end
 -- 可选：enabled（默认 true）/ fileName（默认 saveName..".lua"）/ prereq
 --       icon（默认 "hud-"..SaveName.."-icon"）/ group（默认 "hud-group-minigun"）
 --       buildTime / scrap（默认 10）/ metal / energy
---       drawBlurred（默认 true）/ maxGroup（默认 2）/ popCap（默认 1）/ canMove（默认 false）
+--       drawBlurred（默认 true）/ maxGroup（默认 3）/ popCap（默认 1）/ canMove（默认 false）
 --       before（默认 nil；写武器 SaveName 则插到该武器之前，不写则插在 20mmcannon 之后）
 --       detail（默认 true = 注册 hud-detail-<SaveName>，贴图放 ui/textures/HUD/detail/HUD-Details-<SaveName>.png；写 false 可关）
 -- 维修/回收统一规则：维修 = 造价/8，回收 = 0.5
@@ -35,13 +79,23 @@ local BA_WEAPON_REPAIR_DIVISOR = 8
 local BA_WEAPON_RECLAIM_VALUE = 0.5
 function insertWeapons(cfg)
     local saveName = cfg.saveName
+    local school = BA_GROUP_OF[saveName]
+    local compatibleGroupTypes = {}
+    if school then
+        local peers = BA_GROUP_WEAPONS[school]
+        for index = 1, #peers do
+            if peers[index] ~= saveName then
+                compatibleGroupTypes[#compatibleGroupTypes + 1] = peers[index]
+            end
+        end
+    end
     local weapon = {
         Enabled = (cfg.enabled ~= false),
         SaveName = saveName,
         FileName = path .. "/weapons/" .. (cfg.fileName or (saveName .. ".lua")),
         Prerequisite = cfg.prereq,
         Icon = cfg.icon or ("hud-" .. saveName .. "-icon"),
-        GroupButton = cfg.group or "hud-group-minigun",
+        GroupButton = cfg.group or (BA_GROUP_OF[saveName] and ("hud-group-ba-" .. BA_GROUP_OF[saveName]) or "hud-group-minigun"),
         BuildTimeComplete = cfg.buildTime,
         ScrapPeriod = cfg.scrap or 10,
         MetalCost = cfg.metal,
@@ -57,10 +111,11 @@ function insertWeapons(cfg)
         MaxUpAngle = StandardMaxUpAngle,
         BuildOnGroundOnly = false,
         DrawBlurredProjectile = (cfg.drawBlurred ~= false),
-        MaxWeaponGroupSize = cfg.maxGroup or 2,
+        MaxWeaponGroupSize = cfg.maxGroup or 3,
         PopulationCap = cfg.popCap or 1,
         CanMove = cfg.canMove or false,
         SelectEffect = "ui/hud/weapons/ui_weapons",
+        CompatibleGroupTypes = compatibleGroupTypes,
         Upgrades = {}
     }
     if cfg.detail ~= false then

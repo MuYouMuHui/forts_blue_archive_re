@@ -1,5 +1,5 @@
-Scale = 1.2
-SelectionWidth = 60.0
+Scale = 1.05
+SelectionWidth = 60
 SelectionHeight = 50
 SelectionOffset = { 0.0, -50.5 }
 
