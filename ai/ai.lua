@@ -13,6 +13,8 @@ ShootableProjectileAiMissile =
     "BA_Miyako2",
     "BA_Miyako3",
     "BA_Koharu",
+    "BA_Yuzu",
+    "BA_YuzuM",
 }
 for i = 1, #ShootableProjectileAiMissile do 
     ShootableProjectile[ShootableProjectileAiMissile[i]] = true

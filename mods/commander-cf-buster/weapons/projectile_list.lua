@@ -58,7 +58,7 @@ local BA_DAMAGE_CLASSES = {
         "BA_Otogi2", "BA_Otogi3",
         -- 新增
         "BA_Alice", "BA_Alice2","BA_Kayoko2","BA_Mika_l","sniper","sniper2",
-        "BA_Momoi1M_s","BA_MidoriM_s","BA_Yuzu3","BA_YuzuM3",
+        "BA_Momoi1M_s","BA_MidoriM_s","BA_Yuzu","BA_YuzuM",
     },
 
     -- 结构：母弹/载体弹，不挂贫铀

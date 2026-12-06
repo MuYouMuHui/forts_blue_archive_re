@@ -6965,125 +6965,41 @@ table.insert(Projectiles, {
     ProjectileType = "mortar",
     ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
 
+    Gravity = 500,
     ProjectileSpriteMipMap = true,
     DrawBlurredProjectile = false,
     ProjectileMass = 1,
     ProjectileDrag = 0,
     Impact = 0,
+    MaxAge = 120,
+    DetonatesOnExpiry = true,
+    CanBeShotDown = true,
+    AntiAirHitpoints = 200,
     DestroyShields = true,
     DeflectedByShields = false,
     PassesThroughMaterials = false,
     ExplodeOnTouch = true,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 0, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 0, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 0.0,
-    ProjectileSplashMaxForce = 0, -- moderate shockwave
-    SpeedIndicatorFactor = 1,
-
-
-    TrailEffect = path .. "/effects/Yuzu_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = {
-            Effect = nil,
-            Projectile = {Count = 1, Type = "BA_Yuzu2"},
-            Terminate = true
-        }},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        }
-    }
-})
-
-
-
-
-
-table.insert(Projectiles, {
-    SaveName = "BA_Yuzu2",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 0,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 0, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 0, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 0.0,
-    ProjectileSplashMaxForce = 0, -- moderate shockwave
-    SpeedIndicatorFactor = 1,
-    CollidesWithStructure = false,
-
-    TrailEffect = path .. "/effects/Yuzu_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Yuzu_hit.lua"},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        },
-        Age = {
-            t80 = {
-            Effect = nil,
-            Projectile = {Count = 1, Type = "BA_Yuzu3"},
-            Terminate = true
-        }
-
-        }
-    }
-})
-
-
-
-
-
-table.insert(Projectiles, {
-    SaveName = "BA_Yuzu3",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 0,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
+    CollidesWithLike = true,
+    CollidesWithLikeTag = "yuzu",
     ProjectileThickness = 3.0,
     ProjectileShootDownRadius = 100,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
     ProjectileDamage = 300, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 140, -- low splash damage
+    ProjectileSplashDamage = 100, -- low splash damage
     ProjectileSplashDamageMaxRadius = 350.0,
     DeviceDamageBonus = 150,
     WeaponDamageBonus = 400,
     ProjectileSplashMaxForce = 0, -- moderate shockwave
     SpeedIndicatorFactor = 1,
+    MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
+    DamageMultiplier = {
+        {SaveName = "bracing", Direct = 0, Splash = 4},
+        {SaveName = "backbracing", Direct = 0, Splash = 4},
+    },
 
 
-    TrailEffect = path .. "/effects/YuzuM_trail.lua",
+    TrailEffect = path .. "/effects/Yuzu_trail.lua",
 
     Effects = {
         Impact = {["default"] = path .. "/effects/Yuzu_hit.lua"},
@@ -7094,6 +7010,10 @@ table.insert(Projectiles, {
         }
     }
 })
+
+-- 拦截抗性：flak 破片与激光打柚子弹只剩 28% / 0.012%（原版榴弹炮同款口径）
+SetDamageMultiplierSpecific("shrapnel", "BA_Yuzu", "AntiAir", 0.28)
+SetDamageMultiplierSpecific("laser", "BA_Yuzu", "AntiAir", 1.2E-4)
 
 ------------------------柚子(女仆)-----------------------------
 
@@ -7103,67 +7023,39 @@ table.insert(Projectiles, {
     ProjectileType = "mortar",
     ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
 
+    Gravity = 500,
     ProjectileSpriteMipMap = true,
     DrawBlurredProjectile = false,
     ProjectileMass = 1,
     ProjectileDrag = 0,
     Impact = 0,
+    MaxAge = 120,
+    DetonatesOnExpiry = true,
+    CanBeShotDown = true,
+    AntiAirHitpoints = 300,
     DestroyShields = true,
     DeflectedByShields = false,
     PassesThroughMaterials = false,
     ExplodeOnTouch = true,
+    CollidesWithLike = true,
+    CollidesWithLikeTag = "yuzuM",
     ProjectileThickness = 3.0,
     ProjectileShootDownRadius = 100,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 0, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 0, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 0.0,
+    ProjectileDamage = 600, -- large enough to destroy an undamaged cannon
+    ProjectileSplashDamage = 160, -- low splash damage
+    ProjectileSplashDamageMaxRadius = 450.0,
+    DeviceDamageBonus = 300,
+    WeaponDamageBonus = 500,
     ProjectileSplashMaxForce = 0, -- moderate shockwave
     SpeedIndicatorFactor = 1,
+    MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
+    DamageMultiplier = {
+        {SaveName = "bracing", Direct = 0, Splash = 3},
+        {SaveName = "backbracing", Direct = 0, Splash = 3},
+    },
 
-
-    TrailEffect = path .. "/effects/YuzuM_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = {
-            Effect = nil,
-            Projectile = {Count = 1, Type = "BA_YuzuM2"},
-            Terminate = true
-        }},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        }
-    }
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_YuzuM2",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 0,
-    DestroyShields = true,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 0, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 0, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 0.0,
-    ProjectileSplashMaxForce = 0, -- moderate shockwave
-    SpeedIndicatorFactor = 1,
-    DeflectedByShields = false,
-    CollidesWithStructure = false,
 
     TrailEffect = path .. "/effects/YuzuM_trail.lua",
 
@@ -7173,61 +7065,17 @@ table.insert(Projectiles, {
             ["armour"] = "effects/armor_ricochet.lua",
             ["door"] = "effects/armor_ricochet.lua",
             ["shield"] = "effects/energy_shield_ricochet.lua"
-        },
-        Age = {
-            t100 = {
-            Effect = nil,
-            Projectile = {Count = 1, Type = "BA_YuzuM3"},
-            Terminate = true
-        }
-
         }
     }
 })
 
-table.insert(Projectiles, {
-    SaveName = "BA_YuzuM3",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 0,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 600, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 240, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 450.0,
-    DeviceDamageBonus = 300,
-    WeaponDamageBonus = 500,
-    ProjectileSplashMaxForce = 0, -- moderate shockwave
-    SpeedIndicatorFactor = 1,
 
 
-    TrailEffect = path .. "/effects/YuzuM_trail.lua",
 
-    Effects = {
-        Impact = {["default"] = {
-            Effect = path .. "/effects/YuzuM_hit.lua",
-            Projectile = {Count = 1, Type = "BA_Yuzu3",StdDev = 0},
-            Terminate = true
-        }},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        }
-    }
-})
+
+-- 拦截抗性：与柚子常服同口径
+SetDamageMultiplierSpecific("shrapnel", "BA_YuzuM", "AntiAir", 0.28)
+SetDamageMultiplierSpecific("laser", "BA_YuzuM", "AntiAir", 1.2E-4)
 
 
 -- 芹香（泳装） 怒之波涛：Suzumi 式力度可调抛物线射弹，t1 分裂50个水弹（StdDev=0.1，不设 Speed）
@@ -8448,10 +8296,10 @@ table.insert(Projectiles, {
     ProjectileShootDownRadius = 15,
     Impact = 30000,
     ImpactMomentumLimit = 2000,
-    ProjectileDamage = 90,
+    ProjectileDamage = 120,
     PenetrationDamage = 0,
-    WeaponDamageBonus = 180,
-    DeviceDamageBonus = 90,
+    WeaponDamageBonus = 360,
+    DeviceDamageBonus = 180,
     SpeedIndicatorFactor = 0.05,
     TrailEffect = path .. "/effects/Hiyori_trail.lua",
     Effects = {
@@ -8487,7 +8335,7 @@ table.insert(Projectiles, {
     ProjectileSprite = "weapons/media/bullet",
     ProjectileSpriteMipMap = true,
     DrawBlurredProjectile = true,
-    ProjectileMass = 2.5,
+    ProjectileMass = 6.6,
     ProjectileDrag = 0,
     DeflectedByShields = false,
     DeflectedByTerrain = false,
@@ -8496,11 +8344,11 @@ table.insert(Projectiles, {
     ProjectileThickness = 4.0,
     ProjectileShootDownRadius = 15,
     Impact = 30000,
-    ProjectileDamage = 60,
-    PenetrationDamage = 6000,
-    PenetrationSpeedMultiplier = 0.59,
-    WeaponDamageBonus = 360,
-    DeviceDamageBonus = 135,
+    ProjectileDamage = 90,
+    PenetrationDamage = 7600,
+    PenetrationSpeedMultiplier = 0.654,
+    WeaponDamageBonus = 400,
+    DeviceDamageBonus = 200,
     SpeedIndicatorFactor = 0.05,
     TrailEffect = path .. "/effects/HiyoriS_trail.lua",
     MomentumThreshold = {
@@ -8642,15 +8490,11 @@ Mat_type("BA_Serika2", 2)
 Mat_type("BA_SerikaS", 4)
 Mat_type("BA_SerikaS_Water", 4)
 
--- 花冈柚子 贯穿属性：贯穿榴弹，命中后在要塞内部爆炸（三级接力）
+-- 花冈柚子 贯穿属性：贯穿榴弹
 Mat_type("BA_Yuzu", 3)
-Mat_type("BA_Yuzu2", 3)
-Mat_type("BA_Yuzu3", 3)
 
--- 柚子（女仆） 爆炸属性：高爆榴弹（三级接力）
+-- 柚子（女仆） 爆炸属性：高爆榴弹
 Mat_type("BA_YuzuM", 2)
-Mat_type("BA_YuzuM2", 2)
-Mat_type("BA_YuzuM3", 2)
 
 Mat_type("BA_Ayane", 3)
 Mat_type("BA_Ayane2", 3)

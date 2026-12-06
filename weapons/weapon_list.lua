@@ -373,10 +373,10 @@ insertWeapons{saveName = "Atsuko", prereq = "BA_AriusSatelliteSchool",
 
 -- 樋永 日和（插在亚津子前面）
 insertWeapons{saveName = "Hiyori", prereq = "BA_AriusSatelliteSchool", before = "Atsuko",
-              buildTime = 30, metal = 1000, energy = 12000, scrap = 5}
+              buildTime = 25.5, metal = 1000, energy = 12000, scrap = 5}
 -- 樋永 日和（泳装）：由常服升级而来，不可直接建造
 insertWeapons{enabled = false, saveName = "HiyoriS", prereq = "upgrade", before = "Atsuko",
-              buildTime = 25, metal = 1200, energy = 15000, scrap = 6}
+              buildTime = 21.25, metal = 1200, energy = 15000, scrap = 6}
               
 
 
@@ -392,7 +392,7 @@ wUpgrade(false, "Iroha2", "Iroha", 0, 0)
 wUpgrade(false, "Serika", "Serika2", 0, 0)
 wUpgrade(false, "Serika2", "Serika", 0, 0)
 
-wUpgrade(true, "Hiyori", "HiyoriS", 1200, 15000, 25)
+wUpgrade(true, "Hiyori", "HiyoriS", 1200, 15000, 21.25)
 
 -- 防御激光
 insertWeapons{saveName = "DFL", fileName = "DFL.lua", icon = "hud-beamlaser-icon",

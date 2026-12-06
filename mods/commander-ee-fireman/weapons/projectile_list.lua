@@ -127,8 +127,8 @@ CommanderApplyModBase = function()
 	"BA_Momoi1M_s",
 	"BA_MidoriM_s",
 	"BA_AliceM",
-    "BA_Yuzu3",
-    "BA_YuzuM3",
+    "BA_Yuzu",
+    "BA_YuzuM",
     "BA_SerikaS_Water",
     "BA_HoshinoS_Water",
     "BA_HoshinoA_Shell",
@@ -481,20 +481,20 @@ CommanderApplyModBase = function()
 			BA_alicem.AlwaysIncendiary = true
 		end
 
-		local BA_Yuzu3 = FindProjectile("BA_Yuzu3")
-		if BA_Yuzu3 then
-			BA_Yuzu3.IncendiaryRadius = 375
-			BA_Yuzu3.IncendiaryRadiusHeated = 40
-			BA_Yuzu3.IncendiaryOffset = activeOffset
-			BA_Yuzu3.AlwaysIncendiary = true
+		local BA_Yuzu = FindProjectile("BA_Yuzu")
+		if BA_Yuzu then
+			BA_Yuzu.IncendiaryRadius = 375
+			BA_Yuzu.IncendiaryRadiusHeated = 40
+			BA_Yuzu.IncendiaryOffset = activeOffset
+			BA_Yuzu.AlwaysIncendiary = true
 		end
 
-		local BA_YuzuM3 = FindProjectile("BA_YuzuM3")
-		if BA_YuzuM3 then
-			BA_YuzuM3.IncendiaryRadius = 375
-			BA_YuzuM3.IncendiaryRadiusHeated = 40
-			BA_YuzuM3.IncendiaryOffset = activeOffset
-			BA_YuzuM3.AlwaysIncendiary = true
+		local BA_YuzuM = FindProjectile("BA_YuzuM")
+		if BA_YuzuM then
+			BA_YuzuM.IncendiaryRadius = 375
+			BA_YuzuM.IncendiaryRadiusHeated = 40
+			BA_YuzuM.IncendiaryOffset = activeOffset
+			BA_YuzuM.AlwaysIncendiary = true
 		end
 
 		local extraSplashProjectiles =
@@ -560,8 +560,8 @@ CommanderApplyModBase = function()
 			"BA_Momoi1M_s",
 			"BA_MidoriM_s",
 			"BA_AliceM",
-    		"BA_Yuzu3",
-    		"BA_YuzuM3",
+    		"BA_Yuzu",
+    		"BA_YuzuM",
     		"BA_SerikaS_Water",
     		"BA_HoshinoS_Water",
     		"BA_HoshinoA_Shell",
