@@ -38,8 +38,7 @@ language = "Chinese" -- 当前实例界面语言
 obsUIvisible = true -- 观察者COST面板显示开关
 timerate = 1 -- COST每秒恢复倍率
 BA_MUSIC = {
-    enabled = true, -- 总开关：false 则完全不碰原版音乐，只留探针日志
-    probe = true, -- 启动时逐个试播事件验证路径；试播失败的状态/曲目不参与替换
+    enabled = true, -- 总开关：false 则完全不碰原版音乐
     forceSwitch = false, -- true = 注入后立刻切到新曲（会砍掉原版 Intro）
     silence = 0, -- 覆盖曲间静默秒数（原版 30）；0 = 一首接一首
     fadeOut = 2, -- 状态切换时旧曲淡出秒数
@@ -1960,87 +1959,14 @@ function BA_OnMSFSetting(payload)
 end
 
 -- ==================== 背景音乐替换（2026-12-06） ====================
-local function BA_MusicLog(text)
-    if Log then Log("[BA-MUSIC] " .. tostring(text)) end
-end
-
-local function BA_MusicProbePath(path, hasStream, hasMusic) -- 试播单个事件，返回 是否存在, 说明
-    if not path or path == "" then return false, "no-path" end
-    local detail = "startstream-unavailable"
-    if hasStream then
-        local ok, ch = pcall(StartStream, path, 0)
-        if ok and type(ch) == "number" and ch > 0 then
-            if type(StopStream) == "function" then pcall(StopStream, ch) end
-            return true, "stream:" .. tostring(ch)
-        end
-        detail = "stream-fail(" .. tostring(ok) .. "," .. tostring(ch) .. ")"
-    end
-    if hasMusic then
-        local ok, ch = pcall(StartMusic, path, true, false)
-        if ok and type(ch) == "number" and ch > 0 then
-            if type(FadeStream) == "function" then pcall(FadeStream, ch, 0)
-            elseif type(StopStream) == "function" then pcall(StopStream, ch) end
-            return true, "music:" .. tostring(ch)
-        end
-        detail = detail .. " music-fail(" .. tostring(ok) .. "," .. tostring(ch) .. ")"
-    end
-    return false, detail
-end
-
-function BA_MusicProbeEvents() -- 逐个试播配置里的事件，返回 {ran=是否跑成, paths[路径]=是否存在}
-    local probe = { ran = false, paths = {} }
-    local hasStream = type(StartStream) == "function"
-    local hasMusic = type(StartMusic) == "function"
-    if not hasStream and not hasMusic then
-        BA_MusicLog("probe: StartStream/StartMusic unavailable")
-        return probe
-    end
-    probe.ran = true
-    local function test(path, label)
-        local exists, detail = BA_MusicProbePath(path, hasStream, hasMusic)
-        probe.paths[path] = exists
-        BA_MusicLog("probe " .. label .. "=" .. tostring(exists) .. " [" .. detail .. "] path=" .. tostring(path))
-    end
+function BA_MusicOverride(attempt) -- 固定状态改 Series；Idle/Intense 装洗牌 + 淡入淡出钩子
+    if not BA_MUSIC.enabled or type(ExecuteInScript) ~= "function" then return end
+    local parts = {}
     for _, state in ipairs(BA_MUSIC_STATES) do
         local p = BA_MUSIC.states[state]
-        if p and p ~= "" then test(p, state) end
-    end
-    for _, poolName in ipairs(BA_MUSIC_POOLS) do
-        local list = BA_MUSIC.pools[poolName]
-        if list then
-            for i = 1, #list do test(list[i], poolName .. "[" .. tostring(i) .. "]") end
-        end
-    end
-    return probe
-end
-
-local function BA_MusicAllowed(path, probe) -- 这条路径是否允许参与替换
-    if not path or path == "" then return false end
-    if not BA_MUSIC.probe then return true end
-    if not probe or not probe.ran then return false end
-    return probe.paths[path] == true
-end
-
-function BA_MusicOverride(probe, attempt) -- 固定状态改 Series；Idle/Intense 装随机钩子
-    if not BA_MUSIC.enabled then
-        BA_MusicLog("override skipped: BA_MUSIC.enabled = false")
-        return
-    end
-    if type(ExecuteInScript) ~= "function" then
-        BA_MusicLog("override skipped: ExecuteInScript unavailable")
-        return
-    end
-    local parts, accepted, poolSummary = {}, {}, {}
-    parts[#parts + 1] = 'local P = function(s) if Log then Log(s) end end'
-    parts[#parts + 1] = 'local applied = 0'
-    parts[#parts + 1] = 'local failed = ""'
-    for _, state in ipairs(BA_MUSIC_STATES) do
-        local p = BA_MUSIC.states[state]
-        if BA_MusicAllowed(p, probe) then
+        if p and p ~= "" then
             parts[#parts + 1] = 'if MusicState and MusicState["' .. state ..
-                '"] then MusicState["' .. state .. '"].Series = "' .. p ..
-                '"; applied = applied + 1 else failed = failed .. ",' .. state .. '" end'
-            accepted[#accepted + 1] = state
+                '"] then MusicState["' .. state .. '"].Series = "' .. p .. '" end'
         end
     end
     local poolParts = {}
@@ -2049,19 +1975,14 @@ function BA_MusicOverride(probe, attempt) -- 固定状态改 Series；Idle/Inten
         local valid = {}
         if list then
             for i = 1, #list do
-                if BA_MusicAllowed(list[i], probe) then valid[#valid + 1] = '"' .. list[i] .. '"' end
+                if list[i] and list[i] ~= "" then valid[#valid + 1] = '"' .. list[i] .. '"' end
             end
         end
         if #valid > 0 then
             poolParts[#poolParts + 1] = '["' .. poolName .. '"] = {' .. table.concat(valid, ',') .. '}'
-            poolSummary[#poolSummary + 1] = poolName .. ":" .. tostring(#valid)
         end
     end
-    local hasReplacement = (#accepted > 0 or #poolParts > 0)
-    if not hasReplacement then
-        BA_MusicLog("override skipped: no path passed probe (attempt " .. tostring(attempt) .. ")")
-        return
-    end
+    if #parts == 0 and #poolParts == 0 then return end
     parts[#parts + 1] = '__BA_MUSIC_POOLS = {' .. table.concat(poolParts, ',') .. '}'
     local fadeOut = tonumber(BA_MUSIC.fadeOut) or 2
     local fadeIn = tonumber(BA_MUSIC.fadeIn) or 4
@@ -2072,7 +1993,6 @@ function BA_MusicOverride(probe, attempt) -- 固定状态改 Series；Idle/Inten
         .. 'function OnStreamComplete(channel, fromReplay) '
         .. 'local expected = (channel == currentChannel) or (channel == data.introTrack) or (channel == reactorLow) '
         .. 'if not expected then '
-        .. 'P("[BA-MUSIC] ignore stale complete ch=" .. tostring(channel)) '
         .. 'return '
         .. 'end '
         .. 'return __baOldOnStreamComplete(channel, fromReplay) '
@@ -2101,13 +2021,11 @@ function BA_MusicOverride(probe, attempt) -- 固定状态改 Series；Idle/Inten
         .. '__BA_MUSIC_LAST[state] = i '
         .. 'local pick = pool[i] '
         .. 'if pick then MusicState[state].Series = pick end '
-        .. 'P("[BA-MUSIC] pick " .. tostring(state) .. " i=" .. tostring(i) .. " series=" .. tostring(pick)) '
         .. 'end '
         .. 'local oldChannel = currentChannel '
         .. 'local manualFade = (willChange and oldChannel and data and data.currentState ~= nil and AdjustStreamVolume and StopStream) and true or false '
         .. 'local savedFade = FadePeriod '
         .. 'if manualFade then '
-        .. 'P("[BA-MUSIC] fade-out state=" .. tostring(state) .. " old=" .. tostring(oldChannel)) '
         .. 'AdjustStreamVolume(oldChannel, ' .. tostring(fadeOut) .. ', 0) '
         .. 'currentChannel = nil '
         .. 'elseif willChange and oldChannel then '
@@ -2127,7 +2045,6 @@ function BA_MusicOverride(probe, attempt) -- 固定状态改 Series；Idle/Inten
         .. 'PauseStream(currentChannel, true, 0) '
         .. 'PauseStream(currentChannel, false, ' .. tostring(fadeIn) .. ') '
         .. 'end '
-        .. 'P("[BA-MUSIC] fade-in state=" .. tostring(state) .. " ch=" .. tostring(currentChannel)) '
         .. 'end '
         .. 'return result '
         .. 'end '
@@ -2135,37 +2052,19 @@ function BA_MusicOverride(probe, attempt) -- 固定状态改 Series；Idle/Inten
     local silence = tonumber(BA_MUSIC.silence) or 0
     parts[#parts + 1] = 'SilencePeriodMin = ' .. tostring(silence)
     parts[#parts + 1] = 'SilencePeriodMax = ' .. tostring(silence)
-    parts[#parts + 1] = 'P("[BA-MUSIC] inject attempt=' .. tostring(attempt)
-        .. ' applied=" .. tostring(applied) .. " failed=[" .. failed .. "] pools='
-        .. table.concat(poolSummary, ',')
-        .. ' silence=" .. tostring(SilencePeriodMin) .. " team=" .. tostring(teamId) .. " state=" .. tostring(data and data.currentState) .. " music=" .. tostring(data and data.currentMusic))'
     local code = table.concat(parts, ' ')
     if BA_MUSIC.forceSwitch then
-        code = code .. ' if data and data.currentState then local s = data.currentState; FadeCurrent(0); data.currentState = nil; ChangeMusic(s); P("[BA-MUSIC] inject force-switch " .. tostring(s)) end'
+        code = code .. ' if data and data.currentState then local s = data.currentState; FadeCurrent(0); data.currentState = nil; ChangeMusic(s) end'
     end
-    local ok, err = pcall(ExecuteInScript, "scripts/music.lua", TEAM_ANY, code)
-    BA_MusicLog("ExecuteInScript attempt=" .. tostring(attempt) .. " ok=" .. tostring(ok) ..
-        " err=" .. tostring(err) .. " fixed=" .. table.concat(accepted, ",") ..
-        " pools=" .. table.concat(poolSummary, ","))
-    if not ok then
+    if not pcall(ExecuteInScript, "scripts/music.lua", TEAM_ANY, code) then
         for _, team in ipairs({ 1, 2 }) do
-            local okT, errT = pcall(ExecuteInScript, "scripts/music.lua", team, code)
-            BA_MusicLog("ExecuteInScript team=" .. tostring(team) .. " ok=" .. tostring(okT) .. " err=" .. tostring(errT))
+            pcall(ExecuteInScript, "scripts/music.lua", team, code)
         end
     end
 end
 
-function BA_MusicCheck() -- 开战 2 秒后读一次 music.lua 的当前状态，确认注入是否生效
-    if type(ExecuteInScript) ~= "function" then return end
-    local code = 'if Log then Log("[BA-MUSIC] check hooked=" .. tostring(__BA_MUSIC_HOOKED) .. " silence=" .. tostring(SilencePeriodMin) .. " team=" .. tostring(teamId) .. " state=" .. tostring(data and data.currentState) .. " music=" .. tostring(data and data.currentMusic) .. " idle=" .. tostring(MusicState and MusicState.Idle and MusicState.Idle.Series) .. " intense=" .. tostring(MusicState and MusicState.Intense and MusicState.Intense.Series) .. " reactor=" .. tostring(MusicState and MusicState.ReactorLow and MusicState.ReactorLow.Series)) end'
-    local ok, err = pcall(ExecuteInScript, "scripts/music.lua", TEAM_ANY, code)
-    if not ok then BA_MusicLog("check failed: " .. tostring(err)) end
-end
-
 function BA_MusicApply(attempt)
-    local probe = nil
-    if BA_MUSIC.probe then probe = BA_MusicProbeEvents() end
-    BA_MusicOverride(probe, attempt)
+    BA_MusicOverride(attempt)
 end
 
 function BA_MusicApplyRetry()
@@ -2211,7 +2110,6 @@ function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗
     end
     BA_MusicApply(1)
     ScheduleCall(0.05, BA_MusicApplyRetry)
-    ScheduleCall(2, BA_MusicCheck)
     ScheduleCall(0.1, startmusic)
     ScheduleCall(0.1, BA_T)
 end
