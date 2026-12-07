@@ -38,7 +38,7 @@ language = "Chinese" -- 当前实例界面语言
 obsUIvisible = true -- 观察者COST面板显示开关
 timerate = 1 -- COST每秒恢复倍率
 BA_MUSIC = {
-    enabled = true, -- 总开关：false 则完全不碰原版音乐
+    enabled = false, -- 总开关：false 则完全不碰原版音乐
     forceSwitch = false, -- true = 注入后立刻切到新曲（会砍掉原版 Intro）
     silence = 0, -- 覆盖曲间静默秒数（原版 30）；0 = 一首接一首
     fadeOut = 2, -- 状态切换时旧曲淡出秒数
@@ -180,6 +180,7 @@ function remCSD(saveName) -- 动态移除一个COST上限装置配置
     coststoredevices[saveName] = nil
 end
 function startmusic() -- 播放模组进入战斗时的本地开始音乐
+    if not BA_MUSIC.enabled then return end
     StartStream("mods/BlueArchive/effects/StartMusic", 1)
 end
 function teamaaddbcost(teamId, delta) -- 按当前上限安全增加或扣减指定队伍COST
