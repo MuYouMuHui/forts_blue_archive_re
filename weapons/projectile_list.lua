@@ -1430,7 +1430,7 @@ table.insert(Projectiles, {
 -- 创建两个护盾 一个护盾拦截不了巨型导弹
 YuukaDetonation = {
     Effect = nil,
-    Projectile = {Count = 2, Type = "BA_Yuuka2", StdDev = 0, Speed = 0},
+    Projectile = {Count = 1, Type = "BA_Yuuka2", StdDev = 0, Speed = 0},
     Terminate = true
 }
 table.insert(Projectiles, {
@@ -1499,9 +1499,9 @@ table.insert(Projectiles, {
     ProjectileSplashDamageMaxRadius = 1.0,
     SpeedIndicatorFactor = 0.25,
     Gravity = 0,
-    AntiAirHitpoints = 8500,
+    AntiAirHitpoints = 15000,
     AntiAirDamage = 1000000000,
-    MaxAge = 37,
+    MaxAge = 35,
     CollidesWithBeams = false,
     CollidesWithStructure = false,
 
@@ -3387,6 +3387,7 @@ table.insert(Projectiles, {
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
     ProjectileDamage = -1000.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    AntiAirDamage = 0, -- 治疗弹不能对射弹产生防空结算（否则负伤害会给护盾回血）
     PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
     ProjectileSplashDamage = -1000.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
@@ -4144,6 +4145,7 @@ table.insert(Projectiles, {
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
     ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    AntiAirDamage = 0, -- 治疗弹不能对射弹产生防空结算
     PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
     ProjectileSplashDamage = -1000.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
@@ -5171,7 +5173,7 @@ local BA_KRMR = DeepCopy(BA_Yuuka_PROJ)
 BA_KRMR.SaveName = "BA_Kurumi3R"
 BA_KRMR.MaxAge = 12
 BA_KRMR.ProjectileShootDownRadius = 700
-BA_KRMR.AntiAirHitpoints = BA_KRMR.AntiAirHitpoints / 20
+BA_KRMR.AntiAirHitpoints = 425 -- 独立于优香盾（DeepCopy 不跟随模板改数值）
 BA_KRMR.Projectile = {
     Root = {
         Name = "Root",
@@ -6387,9 +6389,9 @@ table.insert(Projectiles, {
 
 local BA_MARIR = DeepCopy(BA_Yuuka_PROJ)
 BA_MARIR.SaveName = "BA_MARIR2"
-BA_MARIR.MaxAge = 25
-BA_MARIR.ProjectileShootDownRadius = 700
-BA_MARIR.AntiAirHitpoints = BA_MARIR.AntiAirHitpoints / 15
+BA_MARIR.MaxAge = 20
+BA_MARIR.ProjectileShootDownRadius = 650
+BA_MARIR.AntiAirHitpoints = 2000 -- 独立于优香盾（DeepCopy 不跟随模板改数值）
 BA_MARIR.TrailEffect = path .. "/effects/Mari_trail.lua"
 BA_MARIR.Projectile = {
     Root = {
@@ -6397,7 +6399,7 @@ BA_MARIR.Projectile = {
         Angle = 0,
         Pivot = {0, 0, 1000},
         Sprite = path .. "/weapons/media/hd.png",
-        Scale = 3.03331, -- 0.0043333
+        Scale = 2.81665, -- 0.0043333
         Colour = {255, 165, 20, 255}
     }
 }
@@ -6632,7 +6634,7 @@ table.insert(Projectiles, {
 
 BA_Momoi1M = {
     Effect = path .. "/effects/Momoi_fire.lua",
-    Projectile = {Count = 3, Type = "BA_Momoi1M_s", Speed = 8000, StdDev = 0.05},
+    Projectile = {Count = 3, Type = "BA_Momoi1M_s", Speed = 8000, StdDev = 0.04},
     Offset = 0,
     Terminate = false
 }
@@ -6728,8 +6730,8 @@ table.insert(Projectiles, {
     ProjectileDamage = 350.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
     PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 200.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 300.0, -- 子弹溅射范围
+    ProjectileSplashDamage = 150.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 250.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
@@ -6767,7 +6769,7 @@ table.insert(Projectiles, {
 
 Midori1M = {
     Effect = path .. "/effects/Midori_fire.lua",
-    Projectile = {Count = 1, Type = "BA_MidoriM_s", Speed = 8000, StdDev = 0.02},
+    Projectile = {Count = 1, Type = "BA_MidoriM_s", Speed = 8000, StdDev = 0.008},
     Offset = 0,
     Terminate = false
 }
@@ -6863,8 +6865,8 @@ table.insert(Projectiles, {
     ProjectileDamage = 100.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
     PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1100.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
+    ProjectileSplashDamage = 550.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 225.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
@@ -7359,6 +7361,7 @@ local BA_hsoR = DeepCopy(BA_Yuuka_PROJ)
 BA_hsoR.SaveName = "BA_Hoshino3R"
 BA_hsoR.MaxAge = 15
 BA_hsoR.ProjectileShootDownRadius = 400
+BA_hsoR.AntiAirHitpoints = 8500 -- 独立于优香盾（DeepCopy 不跟随模板改数值）
 BA_hsoR.Projectile = {
     Root = {
         Name = "Root",
@@ -8579,6 +8582,18 @@ BA_Shield("BA_HoshinoS_Shield")
 BA_Shield("BA_HoshinoA_BigShield")
 BA_Shield("BA_HoshinoA_SmallShield")
 BA_Shield("BA_HoshinoA_SmallShield_Accel")
+
+-- 力场只给两把纯盾（优香 / 玛丽）：力场不分敌我，边打边守的护盾挂上会挡自家火力
+-- 半径取各自判定半径的 0.9，让来袭弹先进入防空判定球扣盾血，再被力场拦停
+for _, shieldSaveName in ipairs({"BA_Yuuka2", "BA_MARIR2"}) do
+    local shieldProjectile = FindProjectile(shieldSaveName)
+    if shieldProjectile and shieldProjectile.ProjectileShootDownRadius then
+        shieldProjectile.FieldRadius =
+            shieldProjectile.ProjectileShootDownRadius * 0.9
+        shieldProjectile.FieldType = FIELD_BLOCK_ENEMY_PROJECTILES
+        shieldProjectile.FieldStrengthMax = 1.0
+    end
+end
 
 table.insert(Projectiles, -- 必要的，照抄就行
 {

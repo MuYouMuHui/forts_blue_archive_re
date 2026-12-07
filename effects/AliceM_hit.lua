@@ -1,6 +1,6 @@
 SoundEvent = "mods/BlueArchive/effects/Alice_hit"
 
-LifeSpan = 10.0
+LifeSpan = 4
 
 Effects = {
     	{

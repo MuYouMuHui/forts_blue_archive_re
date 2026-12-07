@@ -6,7 +6,7 @@ Effects =
 		Type = "sparks",
 		TimeToTrigger = 0.0,
 		SparkCount = 200,
-		BurstPeriod = 0.03,
+		BurstPeriod = 0.12,
 		SparksPerBurst = 1,
 		LocalPosition = { x = 0, y = -1, z = 0 },	-- how to place the origin relative to effect position and direction (0, 0) 
 		Sprite = path .. "/weapons/media/ab.dds",
@@ -47,7 +47,7 @@ Effects =
 		Type = "sparks",
 		TimeToTrigger = 0.0,
 		SparkCount = 120,
-		BurstPeriod = 0.03,
+		BurstPeriod = 0.12,
 		SparksPerBurst = 1,
 		LocalPosition = { x = 0, y = -1, z = 0 },	-- how to place the origin relative to effect position and direction (0, 0) 
 		Sprite = path .. "/weapons/media/ab.dds",
@@ -88,7 +88,7 @@ Effects =
 		Type = "sparks",
 		TimeToTrigger = 0.0,
 		SparkCount = 3,
-		BurstPeriod = 0.3,
+		BurstPeriod = 0.12,
 		SparksPerBurst = 1,
 		LocalPosition = { x = 0, y = 80, z = 10 },	-- how to place the origin relative to effect position and direction (0, 0) 
 		Sprite = path .. "/effects/media/LightAndShadowRendering.dds",

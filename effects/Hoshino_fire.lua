@@ -1,4 +1,4 @@
-LifeSpan = 20.0
+LifeSpan = 2.5
 SoundEvent = "mods/weapon_pack/effects/fire_shotgun.lua"
 
 Effects = {

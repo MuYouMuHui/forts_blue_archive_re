@@ -1,4 +1,4 @@
-LifeSpan = 20.0
+LifeSpan = 6
 SoundEvent = "mods/BlueArchive/effects/M82A1M"
 
 Effects = {

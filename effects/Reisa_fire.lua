@@ -1,4 +1,4 @@
-LifeSpan = 20.0
+LifeSpan = 2
 SoundEvent = "mods/BlueArchive/effects/Shotgun"
 
 Effects = {

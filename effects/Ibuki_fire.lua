@@ -1,4 +1,4 @@
-LifeSpan = 20.0
+LifeSpan = 1.5
 SoundEvent = "mods/BlueArchive/effects/Fire_hk416"
 
 Effects =

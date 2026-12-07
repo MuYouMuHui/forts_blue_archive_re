@@ -1,7 +1,7 @@
 SoundEvent = "effects/missile_structure_hit.lua"
 --  age (in seconds) at which the explosion actor deletes itself
 --  make sure this exceedes the age of all effects
-LifeSpan = 20.0
+LifeSpan = 4
 -- SoundEvent = "effects/cannon_trail.lua"
 Effects = {
     {

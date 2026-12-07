@@ -1,5 +1,5 @@
 SoundEvent = "mods/BlueArchive/effects/impact_uranium"
-LifeSpan = 10
+LifeSpan = 2.5
 
 
 Effects =

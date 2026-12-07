@@ -53,10 +53,10 @@ Effects =
         SparkCount = 2000,
         TimeToStop = 50,
         Gravity = -300,
-        BurstPeriod = 0.5,
+        BurstPeriod = 0.12,
         PlayForEnemy = true,
         TimeToTrigger = 0,
-        SparksPerBurst = 7,
+        SparksPerBurst = 1,
 		Sprite = path .. "/weapons/media/ssz",
     },
 }

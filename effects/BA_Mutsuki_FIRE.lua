@@ -1,5 +1,5 @@
 
-LifeSpan = 3
+LifeSpan = 1.5
 
 Effects =
 {

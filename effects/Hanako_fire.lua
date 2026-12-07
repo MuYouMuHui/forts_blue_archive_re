@@ -1,6 +1,6 @@
 SoundEvent = "mods/BlueArchive/effects/Fire_H"
 
-LifeSpan = 10.0
+LifeSpan = 2.5
 --SoundEvent = "effects/fire_cannon.lua"
 
 Effects =

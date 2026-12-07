@@ -1,7 +1,7 @@
 dofile("effects/device_explode_util.lua")
 SoundEvent = "mods/BlueArchive/effects/Hit_H"
 
-LifeSpan = 20.0
+LifeSpan = 4.5
 
 Effects = {
     {

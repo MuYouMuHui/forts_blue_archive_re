@@ -11,7 +11,7 @@ Effects =
 		LocalPosition = { x = -110, y = 0, z = 9.0 },
 		Width = 40,
 		Length = 20,
-		Keyframes = 20,
+		Keyframes = 10,
 		KeyframePeriod = 0.01,
 		RepeatRate = 0.001,
 		ScrollRate = 0,

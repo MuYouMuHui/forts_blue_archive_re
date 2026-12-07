@@ -1,7 +1,7 @@
 
 --  age (in seconds) at which the explosion actor deletes itself
 --  make sure this exceedes the age of all effects
-LifeSpan = 20.0
+LifeSpan = 2.0
 SoundEvent = "effects/cannon_trail.lua"
 Effects =
 {
@@ -12,7 +12,7 @@ Effects =
 		Colour = { 255, 105, 153, 255 },
 		Width = 70,
 		Length = 0.2,
-		Keyframes = 20,
+		Keyframes = 10,
 		KeyframePeriod = 0.01,
 		RepeatRate = 0.001,
 		ScrollRate = 0,
@@ -24,7 +24,7 @@ Effects =
 		LocalPosition = { x = 0, y = 0, z = 9.0 },
 		Width = 10,
 		Length = 0.5,
-		Keyframes = 20,
+		Keyframes = 10,
 		KeyframePeriod = 0.01,
 		RepeatRate = 0.001,
 		ScrollRate = 0,
@@ -33,8 +33,8 @@ Effects =
 	{
 		Type = "sparks",
 		TimeToTrigger = 0.0,
-		SparkCount = 200,
-		BurstPeriod = 0.05,
+		SparkCount = 48,
+		BurstPeriod = 0.12,
 		SparksPerBurst = 1,
 		LocalPosition = { x = 0, y = 0, z = -265 },
 		Sprite = path .. "/weapons/media/Pixel",

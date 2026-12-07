@@ -1,6 +1,6 @@
 
 SoundEvent = "mods/weapon_pack/effects/impact_emp.lua"
-LifeSpan = 10.0
+LifeSpan = 1.5
 
 Effects =
 {

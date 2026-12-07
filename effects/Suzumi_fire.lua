@@ -1,4 +1,4 @@
-LifeSpan = 5.0
+LifeSpan = 2
 SoundEvent = "mods/BlueArchive/effects/Suzumi/Suzumi_fire"
 
 Effects = {

@@ -34,6 +34,12 @@ local function GetTeamMaxReduction(teamId) -- 返回指定队伍当前有效的�
     for _, state in pairs(states) do if (state.expireFrame or 0) > currentFrame then result = math.max(result, state.reduction or 0) end end
     return result
 end
+local function HasActiveReduction() -- 是否有任何队伍存在生效中的减伤 用于跳过全图结构扫描
+    for teamId, _ in pairs(data.damageReductionStates or {}) do
+        if GetTeamMaxReduction(teamId) > 0 then return true end
+    end
+    return false
+end
 local function SpawnWeaponEffect(teamId, weaponSave, config) -- 在减伤来源武器位置生成一次同步光环特效
     if not config or not config.effect_path then return end
     local weaponId = FindDeviceInstance(weaponSave, teamId, false, 0) -- 当前队伍第一个对应减伤武器ID
@@ -183,6 +189,7 @@ local function HandleDeviceDamage(teamId, deviceId, newHealthRatio) -- 根据受
     if lostHealth > 0 then QueueDeviceHeal(deviceId, lostHealth * reduction) end
 end
 local function RequestSplashReduction(projectileNodeId, hitPos) -- 记录一枚射弹本帧首次命中的溅射减伤补偿请求
+    if not HasActiveReduction() then return end
     if not hitPos or not projectileNodeId or projectileNodeId <= 0 or not NodeExists(projectileNodeId) or not IsNodeProjectile(projectileNodeId) then return end
     if data.damageReductionSplashProcessed[projectileNodeId] then return end
     data.damageReductionSplashProcessed[projectileNodeId] = true
@@ -194,6 +201,7 @@ end
 local function ProcessPendingSplashes() -- 批量估算受保护结构连接遭受的射弹溅射伤害并加入回血队列
     local requests = data.damageReductionPendingSplashes -- 本帧待处理溅射请求列表
     if #requests == 0 then return end
+    if not HasActiveReduction() then return end
     local resolved = {} -- 已取得实际溅射参数的请求列表
     for index = 1, #requests do -- 循环变量用于按确定范围遍历当前数据
         local request = requests[index] -- 当前溅射请求

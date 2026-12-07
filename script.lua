@@ -2276,6 +2276,108 @@ RegisterEventHandler("OnExecuteProjectileAction",
         end
     end
 end)
+-- 护盾 HUD：优香 / 玛丽开火后实时显示盾的剩余 HP 与剩余时间（DynamicUI，同 buff 提示口径）
+local BA_SHIELD_HUD_CONFIG = {
+    Yuuka = {
+        projectile = "BA_Yuuka2",
+        textKey = "BA_SHIELD_HUD_YUUKA",
+        life = 35,
+        colour = Colour(17, 147, 237, 255)
+    },
+    Mari = {
+        projectile = "BA_MARIR2",
+        textKey = "BA_SHIELD_HUD_MARI",
+        life = 20,
+        colour = Colour(255, 165, 20, 255)
+    }
+}
+local BA_SHIELD_HUD_SCAN_SPAN = 1024 -- 从开火射弹节点向后扫描的节点号范围
+local BA_SHIELD_HUD_SCAN_STEP = 64 -- 每帧最多扫描的节点数
+local BA_SHIELD_HUD_GIVE_UP = 12 -- 超过这么多秒还没找到盾就放弃
+local BA_SHIELD_HUD = {} -- 按武器ID保存的 HUD 记录
+local function BA_ShieldHudClear(weaponId) -- 清掉一把武器对应的 HUD 记录与提示
+    local entry = BA_SHIELD_HUD[weaponId]
+    if not entry then return end
+    entry.uiId = BA_HintClear(entry.uiId)
+    BA_SHIELD_HUD[weaponId] = nil
+end
+local function BA_ShieldHudScan(entry) -- 在开火节点附近扫描出盾的射弹节点
+    while entry.scanned < BA_SHIELD_HUD_SCAN_STEP and
+        entry.scanCursor <= entry.baseId + BA_SHIELD_HUD_SCAN_SPAN do
+        local nodeId = entry.scanCursor
+        entry.scanCursor = entry.scanCursor + 1
+        entry.scanned = entry.scanned + 1
+        if IsNodeProjectile(nodeId) and
+            GetNodeProjectileSaveName(nodeId) == entry.projectile then
+            return nodeId
+        end
+    end
+    if entry.scanCursor > entry.baseId + BA_SHIELD_HUD_SCAN_SPAN then
+        entry.scanCursor = entry.baseId
+    end
+    return nil
+end
+RegisterEventHandler("OnWeaponFired",
+                     function(teamId, saveName, weaponId, projectileNodeId) -- 优香/玛丽开火后开始跟踪其护盾
+    local config = BA_SHIELD_HUD_CONFIG[saveName]
+    if not config or not weaponId or not projectileNodeId or projectileNodeId <= 0 then
+        return
+    end
+    BA_ShieldHudClear(weaponId)
+    BA_SHIELD_HUD[weaponId] = {
+        projectile = config.projectile,
+        textKey = config.textKey,
+        life = config.life,
+        colour = config.colour,
+        teamId = teamId,
+        uiId = nil,
+        baseId = projectileNodeId,
+        scanCursor = projectileNodeId,
+        scanned = 0,
+        nodeId = nil,
+        expireFrame = 0,
+        startFrame = data.lastPhysicsFrame or 0
+    }
+end)
+RegisterEventHandler("Update", function(frame) -- 每 3 帧刷新一次护盾 HUD（只显示本队护盾）
+    if frame % (BA_UPDATE_RATE or 3) ~= 0 then return end
+    local localTeam = GetLocalTeamId()
+    for weaponId, entry in pairs(BA_SHIELD_HUD) do
+        if not entry.nodeId then
+            entry.scanned = 0
+            entry.nodeId = BA_ShieldHudScan(entry)
+            if entry.nodeId then
+                entry.expireFrame = frame + entry.life * FrameRate
+            elseif frame > entry.startFrame + BA_SHIELD_HUD_GIVE_UP * FrameRate then
+                BA_ShieldHudClear(weaponId)
+            end
+        elseif not IsNodeProjectile(entry.nodeId) then
+            BA_ShieldHudClear(weaponId)
+        else
+            local remain = (entry.expireFrame - frame) / FrameRate
+            if remain <= 0 then
+                BA_ShieldHudClear(weaponId)
+            elseif entry.teamId ~= localTeam then
+                entry.uiId = BA_HintClear(entry.uiId)
+            else
+                local hp = 0
+                if GetProjectileAntiAirHitpoints then
+                    hp = GetProjectileAntiAirHitpoints(entry.nodeId) or 0
+                end
+                local template = BA_STRINGS.Language[language].scripts[entry.textKey]
+                local text = string.format(template, hp, remain)
+                entry.uiId = BA_HintSet(entry.uiId,
+                                        "ShieldHUD_" .. tostring(weaponId), text,
+                                        entry.colour)
+            end
+        end
+    end
+end)
+RegisterEventHandler("OnRestart", function() -- 重开战斗清掉所有护盾 HUD
+    for weaponId in pairs(BA_SHIELD_HUD) do
+        BA_ShieldHudClear(weaponId)
+    end
+end)
 Log("Blue Archive:RegisterScript")
 dofile(path .. "/scripts/BA_Characters.lua")
 dofile(path .. "/scripts/StatBoost.lua")

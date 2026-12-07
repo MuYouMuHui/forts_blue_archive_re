@@ -1,7 +1,7 @@
 
 SoundEvent = "effects/missile_structure_hit.lua"
 
-LifeSpan = 10.0
+LifeSpan = 4.2
 
 Effects =
 {

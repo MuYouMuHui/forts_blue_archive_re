@@ -2,7 +2,7 @@ SoundEvent = "mods/BlueArchive/effects/Suzumi/Suzumi_hit"
 
 --  age (in seconds) at which the explosion actor deletes itself
 --  make sure this exceedes the age of all effects
-LifeSpan = 20.0
+LifeSpan = 3.5
 -- SoundEvent = "effects/cannon_trail.lua"
 Effects = {
 		{
