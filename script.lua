@@ -6,7 +6,7 @@ dofile(path .. "/scripts/EventHandler.lua")
 dofile(path .. "/scripts/DynamicUI.lua")
 dofile(path .. "/scripts/MSFClient.lua")
 local FORCE_OBSERVER_MODE = false -- 调试时强制使用观察者COST界面的开关
-local DEBUG_COST = false -- 调试时额外增加COST恢复和上限的开关
+local DEBUG_COST = true -- 调试时额外增加COST恢复和上限的开关
 local MAX_COST_BARS = 10 -- 本地COST充能条最大显示数量
 local BAR_WIDTH = 35 -- 单个COST充能条宽度
 local BAR_HEIGHT = 18 -- 单个COST充能条高度
@@ -179,8 +179,7 @@ end
 function remCSD(saveName) -- 动态移除一个COST上限装置配置
     coststoredevices[saveName] = nil
 end
-function startmusic() -- 播放模组进入战斗时的本地开始音乐
-    if not BA_MUSIC.enabled then return end
+function startmusic() -- 播放进入战斗时的开场「Blue Archive」喊声（与 BA_MUSIC 的 BGM 开关无关）
     StartStream("mods/BlueArchive/effects/StartMusic", 1)
 end
 function teamaaddbcost(teamId, delta) -- 按当前上限安全增加或扣减指定队伍COST
@@ -2278,17 +2277,20 @@ RegisterEventHandler("OnExecuteProjectileAction",
     end
 end)
 -- 护盾 HUD：优香 / 玛丽开火后实时显示盾的剩余 HP 与剩余时间（DynamicUI，同 buff 提示口径）
+local BA_SHIELD_MIN_ALPHA = 0.5 -- 护盾残血时的最低不透明度（0 HP 才降到 0）
 local BA_SHIELD_HUD_CONFIG = {
     Yuuka = {
         projectile = "BA_Yuuka2",
         textKey = "BA_SHIELD_HUD_YUUKA",
         life = 35,
+        maxHitpoints = 15000,
         colour = Colour(17, 147, 237, 255)
     },
     Mari = {
         projectile = "BA_MARIR2",
         textKey = "BA_SHIELD_HUD_MARI",
         life = 20,
+        maxHitpoints = 2000,
         colour = Colour(255, 165, 20, 255)
     }
 }
@@ -2329,6 +2331,7 @@ RegisterEventHandler("OnWeaponFired",
         projectile = config.projectile,
         textKey = config.textKey,
         life = config.life,
+        maxHitpoints = config.maxHitpoints,
         colour = config.colour,
         teamId = teamId,
         uiId = nil,
@@ -2355,16 +2358,35 @@ RegisterEventHandler("Update", function(frame) -- 每 3 帧刷新一次护盾 HU
         elseif not IsNodeProjectile(entry.nodeId) then
             BA_ShieldHudClear(weaponId)
         else
+            local hp = 0
+            if GetProjectileAntiAirHitpoints then
+                hp = GetProjectileAntiAirHitpoints(entry.nodeId) or 0
+            end
+            -- 盾越挨打越淡：满血 100% → 残血前最低 50%，0 HP 直接消失（2026-12-08 用户定规）
+            -- 透明度变化不足 2% 就不重设，省掉每 3 帧一次的无效引擎调用
+            if SetNodeProjectileAlpha and entry.maxHitpoints and
+                entry.maxHitpoints > 0 then
+                local ratio = hp / entry.maxHitpoints
+                local alpha = 0
+                if ratio > 0 then
+                    alpha = BA_SHIELD_MIN_ALPHA +
+                                (1 - BA_SHIELD_MIN_ALPHA) * ratio
+                    if alpha > 1 then
+                        alpha = 1
+                    end
+                end
+                if entry.shownAlpha == nil or alpha == 0 or
+                    math.abs(alpha - entry.shownAlpha) >= 0.02 then
+                    entry.shownAlpha = alpha
+                    SetNodeProjectileAlpha(entry.nodeId, alpha)
+                end
+            end
             local remain = (entry.expireFrame - frame) / FrameRate
             if remain <= 0 then
                 BA_ShieldHudClear(weaponId)
             elseif entry.teamId ~= localTeam then
                 entry.uiId = BA_HintClear(entry.uiId)
             else
-                local hp = 0
-                if GetProjectileAntiAirHitpoints then
-                    hp = GetProjectileAntiAirHitpoints(entry.nodeId) or 0
-                end
                 local template = BA_STRINGS.Language[language].scripts[entry.textKey]
                 local text = string.format(template, hp, remain)
                 entry.uiId = BA_HintSet(entry.uiId,

@@ -6980,14 +6980,15 @@ table.insert(Projectiles, {
     DestroyShields = true,
     DeflectedByShields = false,
     PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
+    ExplodeOnTouch = false,
+    CollidesWithBackgroundMaterials = true,
     CollidesWithLike = true,
     CollidesWithLikeTag = "yuzu",
     ProjectileThickness = 3.0,
     ProjectileShootDownRadius = 100,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 300, -- large enough to destroy an undamaged cannon
+    ProjectileDamage = 2400, -- large enough to destroy an undamaged cannon
     ProjectileSplashDamage = 100, -- low splash damage
     ProjectileSplashDamageMaxRadius = 350.0,
     DeviceDamageBonus = 150,
@@ -6996,8 +6997,8 @@ table.insert(Projectiles, {
     SpeedIndicatorFactor = 1,
     MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
     DamageMultiplier = {
-        {SaveName = "bracing", Direct = 0, Splash = 4},
-        {SaveName = "backbracing", Direct = 0, Splash = 4},
+        {SaveName = "bracing", Splash = 4},
+        {SaveName = "backbracing", Splash = 4},
     },
 
 
@@ -7038,14 +7039,15 @@ table.insert(Projectiles, {
     DestroyShields = true,
     DeflectedByShields = false,
     PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
+    ExplodeOnTouch = false,
+    CollidesWithBackgroundMaterials = true,
     CollidesWithLike = true,
     CollidesWithLikeTag = "yuzuM",
     ProjectileThickness = 3.0,
     ProjectileShootDownRadius = 100,
     BeamTileRate = 0.02,
     BeamScrollRate = 0.0,
-    ProjectileDamage = 600, -- large enough to destroy an undamaged cannon
+    ProjectileDamage = 4800, -- large enough to destroy an undamaged cannon
     ProjectileSplashDamage = 160, -- low splash damage
     ProjectileSplashDamageMaxRadius = 450.0,
     DeviceDamageBonus = 300,
@@ -7054,8 +7056,8 @@ table.insert(Projectiles, {
     SpeedIndicatorFactor = 1,
     MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
     DamageMultiplier = {
-        {SaveName = "bracing", Direct = 0, Splash = 3},
-        {SaveName = "backbracing", Direct = 0, Splash = 3},
+        {SaveName = "bracing", Splash = 3},
+        {SaveName = "backbracing", Splash = 3},
     },
 
 
@@ -8584,13 +8586,16 @@ BA_Shield("BA_HoshinoA_SmallShield")
 BA_Shield("BA_HoshinoA_SmallShield_Accel")
 
 -- 力场只给两把纯盾（优香 / 玛丽）：力场不分敌我，边打边守的护盾挂上会挡自家火力
+-- 挡自家射弹是有意保留的（2026-12-08 用户定规：盾下还能攻击敌方太赖）
+-- 除拦停射弹外，再吃掉落在罩内的溅射伤害（FIELD_BLOCK_SPLASH_DAMAGE）
 -- 半径取各自判定半径的 0.9，让来袭弹先进入防空判定球扣盾血，再被力场拦停
 for _, shieldSaveName in ipairs({"BA_Yuuka2", "BA_MARIR2"}) do
     local shieldProjectile = FindProjectile(shieldSaveName)
     if shieldProjectile and shieldProjectile.ProjectileShootDownRadius then
         shieldProjectile.FieldRadius =
             shieldProjectile.ProjectileShootDownRadius * 0.9
-        shieldProjectile.FieldType = FIELD_BLOCK_ENEMY_PROJECTILES
+        shieldProjectile.FieldType = FIELD_BLOCK_ENEMY_PROJECTILES |
+                                         FIELD_BLOCK_SPLASH_DAMAGE
         shieldProjectile.FieldStrengthMax = 1.0
     end
 end
