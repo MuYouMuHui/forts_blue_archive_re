@@ -10,6 +10,7 @@ local FULMINATOR_FIELD_SPRITE_SCALE = 5 -- 原版罩子贴图 645px ≈ 600 直�
 local fulminatorField = FindProjectile("fulminator_forcefield")
 if fulminatorField then
     fulminatorField.AntiAirHitpoints = 15000
+    fulminatorField.MaxAge = 24 -- 与原版主动时长对齐（现 24 秒），避免罩子被生存上限提前收回
     fulminatorField.ProjectileShootDownRadius = FULMINATOR_FIELD_RADIUS
     fulminatorField.ProjectileThickness = FULMINATOR_FIELD_RADIUS
     fulminatorField.FieldRadius = FULMINATOR_FIELD_RADIUS

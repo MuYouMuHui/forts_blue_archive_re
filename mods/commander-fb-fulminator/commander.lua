@@ -11,6 +11,9 @@
 -- 本文件的档位表必须与那份同步；改档位/加弹名要两个文件一起动。
 --------------------------------------------------------------------
 
+-- 主动技能持续 15 → 24 秒（力场寿命取这个值；每秒回血 = 最大HP ÷ 时长，由 Load 自动跟随）
+CommanderActivationDuration = 24
+
 local BA_ZAP_TIERS = {
     {charges = 2, angleDegrees = 45, radius = 750},  -- 小型
     {charges = 3, angleDegrees = 60, radius = 1000}, -- 中型
@@ -124,6 +127,8 @@ local BA_ZAP_EFFECT = "mods/commander-fb-fulminator/effects/zapper_chain.lua"
 local BA_vanillaUpdateProjectiles = UpdateProjectiles
 local BA_vanillaGetZaps = GetZaps
 local BA_zapInVanillaScan = false
+local BA_ZAP_MAX_CALLS_PER_FRAME = 8 -- 单帧最多发起几次链式搜索
+local BA_zapTargets = {} -- 每帧重建的敌方装置坐标，用于便宜的半径预筛
 
 function GetZaps(saveName)
     local config = BA_ZAP_CONFIG[saveName]
@@ -138,22 +143,56 @@ function BA_ZapScanOwnProjectiles()
     if count <= 0 then
         return -- 场上没有本方射弹时直接退出，不进入逐帧检索
     end
+
+    -- 每帧重建一次敌方（含中立 0 方）装置坐标：纯点查询，比 ZapClosestTarget 内部的
+    -- 逐目标 CastRay 便宜一个数量级，用来挡掉"离要塞还很远"的射弹
+    local targetCount = 0
+    for pass = 1, 2 do
+        local side = pass == 1 and (3 - teamId) or 0
+        local deviceCount = GetDeviceCountSide(side)
+        for index = 0, deviceCount - 1 do
+            targetCount = targetCount + 1
+            BA_zapTargets[targetCount] =
+                GetDeviceCentrePosition(GetDeviceIdSide(side, index))
+        end
+    end
+    if targetCount <= 0 then
+        return
+    end
+
     local discharged = data.PassiveDischargedProjectiles
+    local calls = 0
     for index = 0, count - 1 do
         local nodeId = GetProjectileId(teamId, index)
         if discharged[nodeId] == nil then
             local config = BA_ZAP_CONFIG[GetNodeProjectileSaveName(nodeId)]
             if config then
-                local zapped = ZapClosestTarget(NodeWeaponId(nodeId),
-                                                NodeTeam(nodeId),
-                                                NodePosition(nodeId),
-                                                config.charges,
-                                                BA_ZAP_EFFECT, config.carrier,
-                                                config.radius,
-                                                -Vec3Unit(NodeVelocity(nodeId)),
-                                                config.angle, false, false)
-                if zapped then
-                    discharged[nodeId] = true
+                local position = NodePosition(nodeId)
+                local maxSqr = config.radius * config.radius
+                local inRange = false
+                for targetIndex = 1, targetCount do
+                    local target = BA_zapTargets[targetIndex]
+                    local dx = target.x - position.x
+                    local dy = target.y - position.y
+                    local dz = target.z - position.z
+                    if dx * dx + dy * dy + dz * dz < maxSqr then
+                        inRange = true
+                        break
+                    end
+                end
+                if inRange and calls < BA_ZAP_MAX_CALLS_PER_FRAME then
+                    calls = calls + 1
+                    local zapped = ZapClosestTarget(NodeWeaponId(nodeId),
+                                                    NodeTeam(nodeId), position,
+                                                    config.charges,
+                                                    BA_ZAP_EFFECT,
+                                                    config.carrier,
+                                                    config.radius,
+                                                    -Vec3Unit(NodeVelocity(nodeId)),
+                                                    config.angle, false, false)
+                    if zapped then
+                        discharged[nodeId] = true
+                    end
                 end
             end
         end
