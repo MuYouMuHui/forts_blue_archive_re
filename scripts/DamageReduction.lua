@@ -129,7 +129,8 @@ function UpdateDamageReductionUI(teamId) -- 更新本地队伍减伤提示的比
     local config = GetDamageConfigBySaveName(selectedSave) -- 当前显示来源配置
     local remainSec = math.max(0, (selectedExpire - currentFrame) / FrameRate) -- 当前减伤剩余秒数
     local textValue = nil -- 当前减伤提示文本
-    if config and config.ui_text_fmt then textValue = string.format(config.ui_text_fmt, remainSec) else textValue = string.format("%s 减伤中 剩余 %.1fs", config and config.display_name or selectedSave, remainSec) end
+    local remainWhole = math.ceil(remainSec) -- 2026-12-10：提示只显示整秒
+    if config and config.ui_text_fmt then textValue = string.format(config.ui_text_fmt, remainWhole) else textValue = string.format("%s 减伤中 剩余 %ds", config and config.display_name or selectedSave, remainWhole) end
     local colour = config and config.ui_color or Colour(181, 126, 220, 255) -- 当前减伤提示颜色
     local uiId = DamageReductionUIIds[teamId] -- 当前减伤UI编号
     if uiId then
@@ -198,6 +199,55 @@ local function RequestSplashReduction(projectileNodeId, hitPos) -- 记录一枚�
     if attackerTeamId <= 0 or not projectileSaveName or projectileSaveName == "" then return end
     table.insert(data.damageReductionPendingSplashes, {attackerTeamId = attackerTeamId, projectileSaveName = projectileSaveName, hitX = hitPos.x, hitY = hitPos.y})
 end
+-- 2026-12-10 二次优化：把"受保护队伍的结构连接"缓存起来（每 25 帧重建一次），
+-- 帧内只做纯 Lua 的点-线段距离，不再每帧对全图节点/连接发引擎调用（大图主要卡点）。
+local BA_PROTECTED_LINK_REFRESH = 25 -- 缓存重建间隔（帧）
+local BA_PROTECTED_LINK_CACHE = {frame = -1, entries = {}}
+local function RebuildProtectedLinkCache(frame) -- 遍历全图，挑出受保护队伍的结构连接
+    local entries = {}
+    local processedLinks = {}
+    for sideId = 0, 2 do
+        local nodeCount = NodeCount(sideId) -- 当前阵营结构节点数量
+        for nodeIndex = 0, nodeCount - 1 do
+            local nodeId = GetNodeId(sideId, nodeIndex) -- 当前遍历结构节点ID
+            if nodeId > 0 and NodeExists(nodeId) then
+                local victimTeamId = NodeTeam(nodeId) -- 当前结构节点所属队伍ID
+                if GetTeamMaxReduction(victimTeamId) > 0 then
+                    local linkCount = NodeLinkCount(nodeId) -- 当前节点连接数量
+                    for linkIndex = 0, linkCount - 1 do
+                        local linkedNodeId = NodeLinkedNodeId(nodeId, linkIndex) -- 当前连接另一端节点ID
+                        if linkedNodeId > 0 and NodeExists(linkedNodeId) then
+                            local key, a, b = MakeLinkKey(nodeId, linkedNodeId) -- 当前结构连接稳定键与排序节点
+                            if not processedLinks[key] then
+                                processedLinks[key] = true
+                                local posA = NodePosition(a) -- 当前连接A端位置
+                                local posB = NodePosition(b) -- 当前连接B端位置
+                                if posA and posB and GetLinkMaterialSaveName(a, b) ~= "" and GetLinkHealth(a, b) > 0 then
+                                    entries[#entries + 1] = {a = a, b = b, teamId = victimTeamId,
+                                                             ax = posA.x, ay = posA.y,
+                                                             bx = posB.x, by = posB.y}
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    BA_PROTECTED_LINK_CACHE.frame = frame
+    BA_PROTECTED_LINK_CACHE.entries = entries
+end
+local function DistanceToSegment(px, py, ax, ay, bx, by) -- 点到线段最短距离（纯数值，避免 Vec3 分配）
+    local dx, dy = bx - ax, by - ay
+    local lengthSqr = dx * dx + dy * dy
+    local t = 0
+    if lengthSqr > 0 then
+        t = ((px - ax) * dx + (py - ay) * dy) / lengthSqr
+        if t < 0 then t = 0 elseif t > 1 then t = 1 end
+    end
+    local ex, ey = px - (ax + dx * t), py - (ay + dy * t)
+    return math.sqrt(ex * ex + ey * ey)
+end
 local function ProcessPendingSplashes() -- 批量估算受保护结构连接遭受的射弹溅射伤害并加入回血队列
     local requests = data.damageReductionPendingSplashes -- 本帧待处理溅射请求列表
     if #requests == 0 then return end
@@ -210,45 +260,29 @@ local function ProcessPendingSplashes() -- 批量估算受保护结构连接遭�
         if type(splashDamage) == "number" and splashDamage > 0 and type(splashRadius) == "number" and splashRadius > 0 then table.insert(resolved, {attackerTeamId = request.attackerTeamId, hitX = request.hitX, hitY = request.hitY, splashDamage = splashDamage, splashRadius = splashRadius}) end
     end
     if #resolved == 0 then return end
-    local processedLinks = {} -- 防止从两个端点重复处理同一结构连接的集合
-    for sideId = 0, 2 do -- 循环变量用于按确定范围遍历当前数据
-        local nodeCount = NodeCount(sideId) -- 当前阵营结构节点数量
-        for nodeIndex = 0, nodeCount - 1 do -- 循环变量用于按确定范围遍历当前数据
-            local nodeId = GetNodeId(sideId, nodeIndex) -- 当前遍历结构节点ID
-            if nodeId > 0 and NodeExists(nodeId) then
-                local victimTeamId = NodeTeam(nodeId) -- 当前结构节点所属队伍ID
-                local reduction = GetTeamMaxReduction(victimTeamId) -- 当前结构所属队伍最高减伤比例
-                if reduction > 0 then
-                    local linkCount = NodeLinkCount(nodeId) -- 当前节点连接数量
-                    for linkIndex = 0, linkCount - 1 do -- 循环变量用于按确定范围遍历当前数据
-                        local linkedNodeId = NodeLinkedNodeId(nodeId, linkIndex) -- 当前连接另一端节点ID
-                        if linkedNodeId > 0 and NodeExists(linkedNodeId) then
-                            local key, a, b = MakeLinkKey(nodeId, linkedNodeId) -- 当前结构连接稳定键与排序节点
-                            if not processedLinks[key] then
-                                processedLinks[key] = true
-                                local posA = NodePosition(a) -- 当前连接A端位置
-                                local posB = NodePosition(b) -- 当前连接B端位置
-                                if posA and posB and GetLinkMaterialSaveName(a, b) ~= "" and GetLinkHealth(a, b) > 0 then
-                                    local totalHeal = 0 -- 当前连接需要补偿的总溅射伤害
-                                    local attackerTeamId = 0 -- 最后一个有效溅射来源队伍ID
-                                    for requestIndex = 1, #resolved do -- 循环变量用于按确定范围遍历当前数据
-                                        local splash = resolved[requestIndex] -- 当前解析后的溅射请求
-                                        local hitPos = Vec3(splash.hitX, splash.hitY, 0) -- 当前溅射中心位置
-                                        local nearest = LineSegNearestToPoint(posA, posB, hitPos) -- 当前连接距离溅射中心最近点
-                                        local range = distance(hitPos, nearest) -- 当前连接到溅射中心距离
-                                        if range <= splash.splashRadius then
-                                            local falloff = math.max(0, 1 - range / splash.splashRadius) -- 当前线性溅射衰减系数
-                                            totalHeal = totalHeal + splash.splashDamage * falloff * reduction
-                                            attackerTeamId = splash.attackerTeamId
-                                        end
-                                    end
-                                    if totalHeal > 0 and attackerTeamId > 0 then QueueLinkHeal(a, b, totalHeal, attackerTeamId, LINKBREAK_SPLASH) end
-                                end
-                            end
-                        end
-                    end
+    local frame = GetCurrentFrame() -- 当前同步物理帧
+    local cache = BA_PROTECTED_LINK_CACHE
+    if cache.frame < 0 or frame - cache.frame >= BA_PROTECTED_LINK_REFRESH then
+        RebuildProtectedLinkCache(frame)
+        cache = BA_PROTECTED_LINK_CACHE
+    end
+    local entries = cache.entries
+    for index = 1, #entries do -- 循环变量用于按确定范围遍历缓存连接
+        local entry = entries[index] -- 当前缓存连接
+        local reduction = GetTeamMaxReduction(entry.teamId) -- 当前结构所属队伍最高减伤比例
+        if reduction > 0 then
+            local totalHeal = 0 -- 当前连接需要补偿的总溅射伤害
+            local attackerTeamId = 0 -- 最后一个有效溅射来源队伍ID
+            for requestIndex = 1, #resolved do -- 循环变量用于按确定范围遍历当前数据
+                local splash = resolved[requestIndex] -- 当前解析后的溅射请求
+                local range = DistanceToSegment(splash.hitX, splash.hitY, entry.ax, entry.ay, entry.bx, entry.by) -- 当前连接到溅射中心距离
+                if range <= splash.splashRadius then
+                    local falloff = math.max(0, 1 - range / splash.splashRadius) -- 当前线性溅射衰减系数
+                    totalHeal = totalHeal + splash.splashDamage * falloff * reduction
+                    attackerTeamId = splash.attackerTeamId
                 end
             end
+            if totalHeal > 0 and attackerTeamId > 0 then QueueLinkHeal(entry.a, entry.b, totalHeal, attackerTeamId, LINKBREAK_SPLASH) end
         end
     end
 end
@@ -287,7 +321,7 @@ local function DamageReduction_Update(frame) -- 在同步物理帧中处理溅�
         if next(states) == nil then data.damageReductionStates[teamId] = nil end
     end
     DamageReduction_RefreshHealthBaselines()
-    if frame % (BA_UPDATE_RATE or 3) == 0 then
+    if frame % FrameRate == 0 then -- 2026-12-10：1 秒一更（原 5 帧）
         local localTeam = GetLocalTeamId() -- 当前本地队伍ID
         if localTeam > 0 then UpdateDamageReductionUI(localTeam) end
     end

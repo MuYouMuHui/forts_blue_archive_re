@@ -182,7 +182,7 @@ local function UpdateStunSelectedUI(frame) -- 更新本地选中眩晕武器的�
     end
     local info = data.stunnedDevices[StunSelectedDeviceId] -- 当前选中武器眩晕记录
     local remainSec = math.max(0, (info.expireFrame - frame) / FrameRate) -- 当前剩余眩晕秒数
-    local textValue = string.format("眩晕剩余 %.1f 秒", remainSec) -- 当前提示文本
+    local textValue = string.format("眩晕剩余 %d 秒", math.ceil(remainSec)) -- 当前提示文本（2026-12-10：不显示小数）
     if StunSelectedUIId then
         local result = DynamicUI_Update(StunSelectedUIId, textValue) -- UI更新结果
         if result == -1 then
@@ -212,7 +212,7 @@ local function Stun_Update(frame) -- 在同步物理帧中维护眩晕到期与�
             end
         end
     end
-    if frame % (BA_UPDATE_RATE or 3) == 0 then UpdateStunSelectedUI(frame) end
+    if frame % FrameRate == 0 then UpdateStunSelectedUI(frame) end -- 2026-12-10：1 秒一更
 end
 local function Stun_ResetSharedState() -- 清空全部共享眩晕状态
     data.stunnedDevices = {}

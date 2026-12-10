@@ -10,10 +10,9 @@
 -- 伤害值写在 weapons/projectile_list.lua 的 BA_ZAP_DAMAGE（"electrified<弹名>" 参数载体），
 -- 本文件的档位表必须与那份同步；改档位/加弹名要两个文件一起动。
 --------------------------------------------------------------------
-
--- 主动技能持续 15 → 24 秒（力场寿命取这个值；每秒回血 = 最大HP ÷ 时长，由 Load 自动跟随）
 CommanderActivationDuration = 24
-
+GaugeDamageHitpoints = 24000
+GaugeAttackHitpoints = 48000
 local BA_ZAP_TIERS = {
     {charges = 2, angleDegrees = 45, radius = 750},  -- 小型
     {charges = 3, angleDegrees = 60, radius = 1000}, -- 中型

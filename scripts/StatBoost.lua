@@ -333,8 +333,8 @@ function UpdateStatBoostMessage(weaponId, tracker, frame)
     local config = tracker.config
     local remainSec = math.max(0, (tracker.expireFrame - frame) / FrameRate)
     local fmt = config.message_fmt
-    if fmt == nil or fmt == "" then fmt = "强化中 剩余 %.1f 秒" end
-    local args = {remainSec}
+    if fmt == nil or fmt == "" then fmt = "强化中 剩余 %d 秒" end -- 2026-12-10：不显示小数
+    local args = {math.ceil(remainSec)}
     if config.message_args then
         for _, v in ipairs(config.message_args) do table.insert(args, v) end
     end
@@ -594,7 +594,7 @@ RegisterEventHandler("Update", function(frame)
         local tracker = data.statBoostTrackers[selectedId]
         if tracker and tracker.active then
             ShowStatBoostMessage(selectedId, tracker.teamId, tracker.config)
-            if frame % BA_UPDATE_RATE == 0 then
+            if frame % FrameRate == 0 then -- 2026-12-10：1 秒一更
                 UpdateStatBoostMessage(selectedId, tracker, frame)
             end
         else

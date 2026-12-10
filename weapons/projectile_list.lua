@@ -456,7 +456,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 225.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 225.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 110000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 55000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
 
@@ -572,7 +572,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 325.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 570.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 300000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 150000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     CollidesWithStructure = false,
@@ -848,7 +848,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 25.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 170.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 400000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 200000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     AntiAirHitpoints = 1000000000,
@@ -949,7 +949,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 50, -- large enough to destroy an undamaged cannon
     ProjectileSplashDamage = 50.0, -- low splash damage
     ProjectileSplashDamageMaxRadius = 300.0,
-    ProjectileSplashMaxForce = 180000, -- moderate shockwave
+    ProjectileSplashMaxForce = 90000, -- moderate shockwave
     SpeedIndicatorFactor = 0.75,
     -- Gravity = 600,
     WeaponDamageBonus = 100.0,
@@ -1244,7 +1244,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 50.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 250.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 100000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 50000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
 
@@ -1402,7 +1402,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 450.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 200.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 100000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 50000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
 
@@ -3071,7 +3071,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 1000, -- large enough to destroy an undamaged cannon
     ProjectileSplashDamage = 300.0, -- low splash damage
     ProjectileSplashDamageMaxRadius = 300.0,
-    ProjectileSplashMaxForce = 200000, -- moderate shockwave
+    ProjectileSplashMaxForce = 100000, -- moderate shockwave
     SpeedIndicatorFactor = 0.75,
     IgnitesBackgroundMaterials = true,
     IgnitesBackgroundMaterialsPassing = true,
@@ -3539,7 +3539,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 150.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 400.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 110000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 55000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     AntiAirHitpoints = 75,
@@ -4317,7 +4317,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 200.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 500.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 110000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 55000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 60.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     AntiAirHitpoints = 75,
@@ -4380,7 +4380,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 50, -- large enough to destroy an undamaged cannon
     ProjectileSplashDamage = 50.0, -- low splash damage
     ProjectileSplashDamageMaxRadius = 300.0,
-    ProjectileSplashMaxForce = 180000, -- moderate shockwave
+    ProjectileSplashMaxForce = 90000, -- moderate shockwave
     SpeedIndicatorFactor = 0.75,
     -- Gravity = 600,
     WeaponDamageBonus = 100.0,
@@ -4545,7 +4545,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 50.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 10.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 100000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 50000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     IgnitesBackgroundMaterials = true,
@@ -4838,7 +4838,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 75, -- large enough to destroy an undamaged cannon
     ProjectileSplashDamage = 50.0, -- low splash damage
     ProjectileSplashDamageMaxRadius = 300.0,
-    ProjectileSplashMaxForce = 180000, -- moderate shockwave
+    ProjectileSplashMaxForce = 90000, -- moderate shockwave
     SpeedIndicatorFactor = 0.75,
     AntiAirHitpoints = 10,
     Gravity = 0,
@@ -5289,7 +5289,7 @@ table.insert(Projectiles, {
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 220.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 500.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 900000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合
+    ProjectileSplashMaxForce = 450000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     IgnitesBackgroundMaterials = true,
     IgnitesBackgroundMaterialsPassing = true,
@@ -6283,7 +6283,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 200, -- large enough to destroy an undamaged cannon
     ProjectileSplashDamage = 300.0, -- low splash damage
     ProjectileSplashDamageMaxRadius = 300.0,
-    ProjectileSplashMaxForce = 440000, -- moderate shockwave
+    ProjectileSplashMaxForce = 220000, -- moderate shockwave
     SpeedIndicatorFactor = 0.75,
     -- Gravity = 600,
     -- WeaponDamageBonus = 100.0,
@@ -6925,7 +6925,7 @@ table.insert(Projectiles, {
     PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     ProjectileSplashDamage = 1000000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 150, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 10000000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 5000000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
     AntiAirHitpoints = 1000000000,
     Gravity = 0, -- 重力
@@ -7103,7 +7103,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 1.0,
     ProjectileSplashDamage = 1.0,
     ProjectileSplashDamageMaxRadius = 1.0,
-    ProjectileSplashMaxForce = 180000,
+    ProjectileSplashMaxForce = 90000,
     SpeedIndicatorFactor = 0.75,
     WeaponDamageBonus = 100.0,
     TrailEffect = path .. "/effects/stream1_trail.lua",
@@ -7515,7 +7515,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 250,
     ProjectileSplashDamage = 125,
     ProjectileSplashDamageMaxRadius = 200,
-    ProjectileSplashMaxForce = 100000,
+    ProjectileSplashMaxForce = 50000,
     Gravity = 0,
     TrailEffect = path .. "/effects/stream1_trail.lua",
     Projectile = {Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/ab"}},
@@ -7546,7 +7546,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 250,
     ProjectileSplashDamage = 100.0,
     ProjectileSplashDamageMaxRadius = 125.0,
-    ProjectileSplashMaxForce = 250000,
+    ProjectileSplashMaxForce = 125000,
     SpeedIndicatorFactor = 0.25,
 
     Projectile = {
@@ -7921,7 +7921,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 2000,
     ProjectileSplashDamage = 100,
     ProjectileSplashDamageMaxRadius = 400,
-    ProjectileSplashMaxForce = 250000,
+    ProjectileSplashMaxForce = 125000,
     CollidesWithBeams = false,
     Gravity = 0,
     TrailEffect = path .. "/effects/AliceA_shot_trail.lua",
@@ -7947,7 +7947,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 50,
     ProjectileSplashDamage = 30,
     ProjectileSplashDamageMaxRadius = 96,
-    ProjectileSplashMaxForce = 100000,
+    ProjectileSplashMaxForce = 50000,
     Gravity = 0,
     TrailEffect = path .. "/effects/AliceA_laser_trail.lua",
     Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
@@ -7979,7 +7979,7 @@ local AliceALaserImpact = {
     ProjectileDamage = 6,
     ProjectileSplashDamage = 400,
     ProjectileSplashDamageMaxRadius = 240,
-    ProjectileSplashMaxForce = 800000,
+    ProjectileSplashMaxForce = 400000,
     Gravity = 0,
     TrailEffect = nil,
     Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
@@ -8018,7 +8018,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 6,
     ProjectileSplashDamage = 75,
     ProjectileSplashDamageMaxRadius = 375,
-    ProjectileSplashMaxForce = 300000,
+    ProjectileSplashMaxForce = 150000,
     Gravity = 0,
     TrailEffect = nil,
     Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
@@ -8054,7 +8054,7 @@ table.insert(Projectiles, {
     ProjectileDamage = 6,
     ProjectileSplashDamage = 40,
     ProjectileSplashDamageMaxRadius = 340,
-    ProjectileSplashMaxForce = 200000,
+    ProjectileSplashMaxForce = 100000,
     Gravity = 0,
     TrailEffect = nil,
     Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
@@ -8275,7 +8275,7 @@ table.insert(Projectiles, {
     PenetrationDamage = 0,
     ProjectileSplashDamage = 150,
     ProjectileSplashDamageMaxRadius = 300,
-    ProjectileSplashMaxForce = 160000,
+    ProjectileSplashMaxForce = 80000,
     SpeedIndicatorFactor = 0.05,
     TrailEffect = path .. "/effects/Rei_trail.lua",
     Effects = {
@@ -8713,6 +8713,61 @@ RegisterApplyMod(function()
                     scaledCount = scaledCount + 1
                 end
             end
+        end
+    end
+end)
+
+-- ============================================================================
+-- 光 / 梓（泳装）变体射弹：命中山体、地面直接爆炸，不再生成穿地形的子射弹
+-- 原逻辑：这类弹的 Effects.Impact["default"] 里挂了 Projectile（分裂/穿透子射弹），
+-- 而 Impact 表没有地形键，引擎回落到 default → 子射弹生成在山体内部、检测不到地表，
+-- 于是穿山打到山后（与终结者贫铀弹是同一类问题，那边用 DisablePenetratorOnTerrain 补地形键解决）。
+-- 柯伊（BA_KEI_*）变体按要求不限制（其文案写明可穿透）。
+-- 必须在"变体生成"的 RegisterApplyMod 之后注册，才能覆盖到运行期追加的副本。
+-- ============================================================================
+local BA_TERRAIN_IMPACT_KEYS = {"foundations", "rocks01", "ground"}
+
+local function BA_TerrainBlastImpact(impact) -- 取一个"只有爆炸、不带子射弹"的地形命中项
+    local base = impact["default"]
+    if type(base) == "string" then
+        return base
+    end
+    if type(base) == "table" and type(base.Effect) == "string" then
+        return {Effect = base.Effect, Splash = base.Splash, Terminate = true}
+    end
+    local fallbackKeys = {"device", "bracing", "armour", "door"}
+    for i = 1, #fallbackKeys do
+        local other = impact[fallbackKeys[i]]
+        if type(other) == "string" then
+            return {Effect = other, Splash = true, Terminate = true}
+        end
+        if type(other) == "table" and type(other.Effect) == "string" then
+            return {Effect = other.Effect, Splash = other.Splash, Terminate = true}
+        end
+    end
+    return "effects/ground_hit.lua" -- 兜底：原版地面爆炸
+end
+
+local function BA_ForceTerrainBlast(projectile) -- 给三种地形键都挂上纯爆炸项
+    if type(projectile.Effects) ~= "table" or
+        type(projectile.Effects.Impact) ~= "table" then
+        return
+    end
+    local impact = projectile.Effects.Impact
+    local entry = BA_TerrainBlastImpact(impact)
+    for i = 1, #BA_TERRAIN_IMPACT_KEYS do
+        impact[BA_TERRAIN_IMPACT_KEYS[i]] = entry
+    end
+end
+
+RegisterApplyMod(function()
+    for _, projectile in ipairs(Projectiles) do
+        local saveName = projectile.SaveName or ""
+        local isHikari = string.sub(saveName, 1, 10) == "BA_HIKARI_"
+        local isAzusaS = string.sub(saveName, 1, 10) == "BA_AzusaS_"
+        if (isHikari or isAzusaS) and
+            not string.find(saveName, "BA_KEI_", 1, true) then
+            BA_ForceTerrainBlast(projectile)
         end
     end
 end)

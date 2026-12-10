@@ -85,7 +85,7 @@ local function Chaos_UpdateSelectedUI(frame) -- 更新本地选中混乱武器�
         return
     end
     local remainSec = math.max(0, (info.expireFrame - frame) / FrameRate) -- 当前混乱剩余秒数
-    local textValue = string.format(BA_STRINGS.Language[language].scripts.BA_CHAOS, remainSec) -- 当前混乱提示文本
+    local textValue = string.format(BA_STRINGS.Language[language].scripts.BA_CHAOS, math.ceil(remainSec)) -- 当前混乱提示文本（2026-12-10：不显示小数）
     if ChaosSelectedUIId then
         local result = DynamicUI_Update(ChaosSelectedUIId, textValue) -- UI更新结果
         if result == -1 then ChaosSelectedUIId = DynamicUI_Show("", "ChaosSelectedText", textValue, 999999, Colour(255, 255, 255, 255)) end
@@ -121,7 +121,7 @@ local function Chaos_Update(frame) -- 在同步物理帧中维护混乱状态并
             info.lastApplyFrame = frame
         end
     end
-    if frame % (BA_UPDATE_RATE or 3) == 0 then Chaos_UpdateSelectedUI(frame) end
+    if frame % FrameRate == 0 then Chaos_UpdateSelectedUI(frame) end -- 2026-12-10：1 秒一更
 end
 local function Chaos_ResetSharedState() -- 清空全部共享混乱状态
     data.chaosWeapons = {}

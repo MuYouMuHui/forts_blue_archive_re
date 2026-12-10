@@ -324,7 +324,7 @@ insertWeapons{saveName = "SerikaS", prereq = "BA_AbydosHighSchool",
 
 -- 星野（泳装）
 insertWeapons{enabled = false, saveName = "HoshinoS", prereq = "BA_AbydosHighSchool",
-              buildTime = 135, metal = 4000, energy = 44000}
+              buildTime = 155.25, metal = 5000, energy = 55000}
 
 -- 星野（临战）
 insertWeapons{enabled = false, saveName = "HoshinoA", prereq = "BA_AbydosHighSchool",

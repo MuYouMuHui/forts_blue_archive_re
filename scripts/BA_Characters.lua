@@ -98,19 +98,28 @@ end
 
 -- ==================== 通用 DynamicUI 提示（B13 抽取） ====================
 -- 用法：调用处把 id 传进来、把返回值存回原变量即可（模块局部变量与 data.xxx 都适用）。
+-- 2026-12-10：加文本缓存 —— 文本没变就不发 DynamicUI_Update（每次都是跨脚本 CallScript）
+local BA_HintLastText = {} -- uiId -> 上一次已发送的文本
 function BA_HintUpdate(uiId, text) -- 更新已存在的提示；失效时返回 nil
     if not uiId then return nil end
-    if DynamicUI_Update(uiId, text) == -1 then return nil end
+    if BA_HintLastText[uiId] == text then return uiId end
+    if DynamicUI_Update(uiId, text) == -1 then
+        BA_HintLastText[uiId] = nil
+        return nil
+    end
+    BA_HintLastText[uiId] = text
     return uiId
 end
 function BA_HintSet(uiId, name, text, colour) -- 更新或创建提示，返回当前 id
     uiId = BA_HintUpdate(uiId, text)
     if not uiId then
         uiId = DynamicUI_Show("", name, text, 999999, colour)
+        if uiId then BA_HintLastText[uiId] = text end
     end
     return uiId
 end
 function BA_HintClear(uiId) -- 清除提示并返回 nil（方便 uiId = BA_HintClear(uiId)）
+    if uiId then BA_HintLastText[uiId] = nil end -- uiId 可能是 nil，nil 当键会报 table index is nil
     Character_ClearDynamicUI(uiId)
     return nil
 end
@@ -567,15 +576,23 @@ local function Character_UpdateHints(frame) -- 根据本地选择与共享技能
     local seiaText = nil -- 当前Seia本地提示文本
     if selectedTeam == localTeam and selectedSave and costweapons[selectedSave] and
         BA_IsSeiaActive(selectedTeam) then
+        local seiaTracker = data.seiaTrackers[selectedTeam] -- 当前队伍Seia状态
+        local seiaRemain = 0 -- 当前剩余整秒（2026-12-10：显示秒数、不显示小数）
+        if seiaTracker and seiaTracker.expireFrame then
+            seiaRemain = math.max(0,
+                                  math.ceil((seiaTracker.expireFrame - frame) /
+                                                FrameRate))
+        end
         if selectedSave == "Seia" then
-            seiaText = BA_STRINGS.Language[language].scripts.BA_SEIA_EX
+            seiaText = string.format(BA_STRINGS.Language[language].scripts
+                                         .BA_SEIA_EX, seiaRemain)
         else
             local discountedCost = math.floor(
                                        costweapons[selectedSave] *
                                            SEIA_CONFIG.EX * 100 + 0.5) / 100 -- 当前Seia折扣后的COST
             seiaText = string.format(BA_STRINGS.Language[language].scripts
-                                         .BA_SEIA_EX_IN_AURA_RANGE,
-                                     discountedCost)
+                                         .BA_SEIA_EX_IN_AURA_RANGE, seiaRemain,
+                                     math.floor(discountedCost + 0.5))
         end
     end
     if seiaText then
@@ -596,9 +613,9 @@ local function Character_UpdateHints(frame) -- 根据本地选择与共享技能
     elseif selectedTeam == localTeam and selectedSave ==
         SENA_CONFIG.trigger_save and data.senaTrackers[selectedId] then
         local info = data.senaTrackers[selectedId] -- 当前Sena技能记录
-        selectedText = string.format("濑名EX治疗持续时间 %.1fs",
-                                     math.max(0, (info.expireFrame - frame) /
-                                                  FrameRate))
+        local remainSec = math.max(0, (info.expireFrame - frame) / FrameRate) -- 当前剩余整秒
+        selectedText = string.format(BA_STRINGS.Language[language].scripts
+                                         .BA_SENA_EX, math.ceil(remainSec))
         selectedColour = SENA_CONFIG.text_color
     end
     if selectedText then

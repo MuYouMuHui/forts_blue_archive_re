@@ -6,7 +6,7 @@ dofile(path .. "/scripts/EventHandler.lua")
 dofile(path .. "/scripts/DynamicUI.lua")
 dofile(path .. "/scripts/MSFClient.lua")
 local FORCE_OBSERVER_MODE = false -- 调试时强制使用观察者COST界面的开关
-local DEBUG_COST = true -- 调试时额外增加COST恢复和上限的开关
+local DEBUG_COST = false -- 调试时额外增加COST恢复和上限的开关
 local MAX_COST_BARS = 10 -- 本地COST充能条最大显示数量
 local BAR_WIDTH = 35 -- 单个COST充能条宽度
 local BAR_HEIGHT = 18 -- 单个COST充能条高度
@@ -940,55 +940,68 @@ local BA_UNLOCK_HINTS = {
      colour = Colour(230, 51, 70, 255)}
 }
 local BA_UNLOCK_HINT_HOLD = 10 -- 解锁信息停留秒数
-local BA_UNLOCK_HINT_IDS = {} -- key -> DynamicUI 返回的 id
-local BA_UNLOCK_HINT_LAST = {} -- key -> 上一次已发送的文本
+-- 2026-12-10：三行倒计时合并成一行（只显示最近的一批），CallScript 从 3 次/秒降到 1 次/秒
+local BA_UNLOCK_HINT_ID = nil -- 当前显示的那一行 id
+local BA_UNLOCK_HINT_KEY = nil -- 当前显示的是哪一批
+local BA_UNLOCK_HINT_TEXT = nil -- 上一次已发送的文本
+local BA_UNLOCK_HINT_SEC = nil -- 上一次已渲染的剩余秒数
 local BA_UNLOCK_HINT_DONE = {} -- key -> 是否已切换到解锁信息
-local BA_UNLOCK_HINT_SEC = {} -- key -> 上一次已渲染的剩余秒数（用于跳过每帧重复格式化）
-function BA_ResetUnlockHints() -- 重开战斗时清理提示状态
-    for key, id in pairs(BA_UNLOCK_HINT_IDS) do
-        DynamicUI_Kill(id)
-        BA_UNLOCK_HINT_IDS[key] = nil
-    end
-    BA_UNLOCK_HINT_LAST = {}
-    BA_UNLOCK_HINT_DONE = {}
-    BA_UNLOCK_HINT_SEC = {}
+local function BA_ClearUnlockHintRow() -- 撤掉当前倒计时那一行
+    if BA_UNLOCK_HINT_ID then DynamicUI_Kill(BA_UNLOCK_HINT_ID) end
+    BA_UNLOCK_HINT_ID = nil
+    BA_UNLOCK_HINT_KEY = nil
+    BA_UNLOCK_HINT_TEXT = nil
+    BA_UNLOCK_HINT_SEC = nil
 end
-function BA_UpdateUnlockHints() -- 刷新右上角 3 行提示：倒计时 → 解锁信息 → 到期自动消失
+function BA_ResetUnlockHints() -- 重开战斗时清理提示状态
+    BA_ClearUnlockHintRow()
+    BA_UNLOCK_HINT_DONE = {}
+end
+function BA_UpdateUnlockHints() -- 刷新右上角那一行倒计时：只显示最近的一批 → 到点换成解锁信息
     local frames = data.GameTimeFrames or 0
     local scripts = BA_STRINGS.Language[language].scripts
+    local nextHint = nil
+    local nextUnlockFrames = 0
     for index = 1, #BA_UNLOCK_HINTS do
         local hint = BA_UNLOCK_HINTS[index]
         local unlockFrames = BA_UnlockSeconds(hint.key, hint.seconds) * FrameRate
         if frames < unlockFrames then
-            local remainSeconds = math.ceil((unlockFrames - frames) / FrameRate)
-            -- 剩余秒数没变就不重新拼字符串：倒计时每秒才变一次，不必每帧格式化
-            if BA_UNLOCK_HINT_SEC[hint.key] ~= remainSeconds or
-                not BA_UNLOCK_HINT_IDS[hint.key] then
-                BA_UNLOCK_HINT_SEC[hint.key] = remainSeconds
-                local text = string.format(scripts[hint.hintKey],
-                                           string.format("%d:%02d", math.floor(remainSeconds / 60),
-                                                         remainSeconds % 60))
-                if BA_UNLOCK_HINT_LAST[hint.key] ~= text then
-                    BA_UNLOCK_HINT_LAST[hint.key] = text
-                    local id = BA_UNLOCK_HINT_IDS[hint.key]
-                    if id then
-                        DynamicUI_Update(id, text)
-                    else
-                        BA_UNLOCK_HINT_IDS[hint.key] = DynamicUI_Show("HUD",
-                                                                     "unlock_hint_" .. hint.key, text,
-                                                                     remainSeconds, hint.colour)
-                    end
-                end
+            if not nextHint or unlockFrames < nextUnlockFrames then
+                nextHint = hint
+                nextUnlockFrames = unlockFrames
             end
         elseif not BA_UNLOCK_HINT_DONE[hint.key] then
+            -- 到点：先撤掉这一批自己的倒计时行，再播一次解锁信息
             BA_UNLOCK_HINT_DONE[hint.key] = true
-            local id = BA_UNLOCK_HINT_IDS[hint.key]
-            if id then DynamicUI_Kill(id) end
-            BA_UNLOCK_HINT_IDS[hint.key] = nil
-            BA_UNLOCK_HINT_LAST[hint.key] = nil
-            BA_UNLOCK_HINT_SEC[hint.key] = nil
+            if BA_UNLOCK_HINT_KEY == hint.key then BA_ClearUnlockHintRow() end
             DynamicUI_Show("HUD", "unlock_hint_" .. hint.key, scripts[hint.unlockKey],
                            BA_UNLOCK_HINT_HOLD, hint.colour)
+        end
+    end
+    if not nextHint then
+        if BA_UNLOCK_HINT_ID then BA_ClearUnlockHintRow() end
+        return
+    end
+    if BA_UNLOCK_HINT_KEY ~= nextHint.key then
+        BA_ClearUnlockHintRow()
+        BA_UNLOCK_HINT_KEY = nextHint.key
+    end
+    local remainSeconds = math.ceil((nextUnlockFrames - frames) / FrameRate)
+    if BA_UNLOCK_HINT_SEC ~= remainSeconds or not BA_UNLOCK_HINT_ID then
+        BA_UNLOCK_HINT_SEC = remainSeconds
+        local text = string.format(scripts[nextHint.hintKey],
+                                   string.format("%d:%02d",
+                                                 math.floor(remainSeconds / 60),
+                                                 remainSeconds % 60))
+        if BA_UNLOCK_HINT_TEXT ~= text then
+            BA_UNLOCK_HINT_TEXT = text
+            if BA_UNLOCK_HINT_ID then
+                DynamicUI_Update(BA_UNLOCK_HINT_ID, text)
+            else
+                BA_UNLOCK_HINT_ID = DynamicUI_Show("HUD",
+                                                   "unlock_hint_" .. nextHint.key,
+                                                   text, 999999, nextHint.colour)
+            end
         end
     end
 end
@@ -2131,7 +2144,7 @@ function BA_MainUpdate(frame) -- 在同步物理帧推进主COST恢复 装填惩
     data.lastPhysicsFrame = frame
     data.GameTimeFrames = (data.GameTimeFrames or 0) + 1
     Cost_UpdateUnlocks()
-    BA_UpdateUnlockHints() -- 刷新/撤回 3 条解锁倒计时
+    BA_UpdateUnlockHints() -- 刷新/撤回右上角那一行解锁倒计时
     Cost_AccumulateOneSecond(frame)
     Cost_ProcessReloadPenalty(frame)
     Cost_UpdateLocalUI(frame)
@@ -2295,6 +2308,7 @@ local BA_SHIELD_HUD_CONFIG = {
     }
 }
 local BA_SHIELD_HUD_SCAN_SPAN = 1024 -- 从开火射弹节点向后扫描的节点号范围
+local BA_SHIELD_HUD_RATE = math.max(1, math.floor((FrameRate or 30) * 0.1 + 0.5)) -- 护盾 HUD 约 0.1 秒一更（HP 要跟手；其它提示已改 1 秒）
 local BA_SHIELD_HUD_SCAN_STEP = 64 -- 每帧最多扫描的节点数
 local BA_SHIELD_HUD_GIVE_UP = 12 -- 超过这么多秒还没找到盾就放弃
 local BA_SHIELD_HUD = {} -- 按武器ID保存的 HUD 记录
@@ -2343,15 +2357,22 @@ RegisterEventHandler("OnWeaponFired",
         startFrame = data.lastPhysicsFrame or 0
     }
 end)
-RegisterEventHandler("Update", function(frame) -- 每 3 帧刷新一次护盾 HUD（只显示本队护盾）
-    if frame % (BA_UPDATE_RATE or 3) ~= 0 then return end
+RegisterEventHandler("Update", function(frame) -- 每 10 帧（0.4 秒）刷新一次护盾 HUD（只显示本队护盾）
+    if frame % BA_SHIELD_HUD_RATE ~= 0 then return end
     local localTeam = GetLocalTeamId()
     for weaponId, entry in pairs(BA_SHIELD_HUD) do
         if not entry.nodeId then
             entry.scanned = 0
             entry.nodeId = BA_ShieldHudScan(entry)
             if entry.nodeId then
-                entry.expireFrame = frame + entry.life * FrameRate
+                -- 2026-12-10 修：盾的寿命从"它自己生成"那刻算，不是从"HUD 认领到"那刻算。
+                -- 优香盾是开火后约 1.2 秒才生成、玛丽盾是载体命中点生成，认领通常晚 1~3 秒，
+                -- 按认领帧起算会让 HUD 比真实盾多活这么久（表现为"还剩 2~3 秒盾就没了"）。
+                local age = 0
+                if GetNodeAge then age = GetNodeAge(entry.nodeId) or 0 end
+                local remainLife = entry.life - age
+                if remainLife < 0 then remainLife = 0 end
+                entry.expireFrame = frame + remainLife * FrameRate
             elseif frame > entry.startFrame + BA_SHIELD_HUD_GIVE_UP * FrameRate then
                 BA_ShieldHudClear(weaponId)
             end
@@ -2388,7 +2409,7 @@ RegisterEventHandler("Update", function(frame) -- 每 3 帧刷新一次护盾 HU
                 entry.uiId = BA_HintClear(entry.uiId)
             else
                 local template = BA_STRINGS.Language[language].scripts[entry.textKey]
-                local text = string.format(template, hp, remain)
+                local text = string.format(template, hp, math.ceil(remain)) -- 2026-12-10：秒数整秒显示，未变化时缓存会跳过 CallScript
                 entry.uiId = BA_HintSet(entry.uiId,
                                         "ShieldHUD_" .. tostring(weaponId), text,
                                         entry.colour)
