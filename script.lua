@@ -2084,6 +2084,56 @@ function BA_MusicApplyRetry()
     BA_MusicApply(2)
 end
 
+-- ==================== DLC3 闪电光束 × BA 炮弹：递归深度限制 ====================
+-- 走 ExecuteInScript 装进 dlc3 的脚本环境，而不是只写 mods/dlc3/lightningbeam.lua 补丁：
+-- DLC3 是 dlc3.pack，实测那个补丁文件根本没被执行（日志里没有安装标记、stack overflow 照旧）。
+local BA_DLC3_BOLT_PATCH_CODE = [==[
+    if type(LightningBolt) ~= "function" or type(LightningBeamProjectileCollision) ~= "function" then
+        return
+    end
+    if BA_DLC3_BOLT_WRAPPED and LightningBolt == BA_DLC3_BOLT_WRAPPED then
+        return
+    end
+    local vanillaBolt = LightningBolt
+    local vanillaBeam = LightningBeamProjectileCollision
+    local BA_MAX_BOLT_DEPTH = 4 -- LightningBolt 递归深度硬上限
+    local BA_MAX_STRIKES = 2 -- BA 弹一次撞光束最多几次 strike
+    local boltDepth = 0
+    local clampStrikes = nil
+    local beamBusy = false
+    function LightningBolt(fromPos, teamId, clientId, targetTeam, direction, maxAngle, charges, maxStrikes, impactSuffix)
+        if boltDepth >= BA_MAX_BOLT_DEPTH then return RAY_HIT_NOTHING end
+        if clampStrikes then
+            if maxStrikes and maxStrikes > clampStrikes then maxStrikes = clampStrikes end
+            if charges and charges > clampStrikes then charges = clampStrikes end
+        end
+        boltDepth = boltDepth + 1
+        local result = vanillaBolt(fromPos, teamId, clientId, targetTeam, direction, maxAngle, charges, maxStrikes, impactSuffix)
+        boltDepth = boltDepth - 1
+        return result
+    end
+    function LightningBeamProjectileCollision(nodeId, saveName, weaponId, arg4, arg5, arg6)
+        if beamBusy then return RAY_HIT_NOTHING end
+        local isBAProjectile = type(saveName) == "string" and string.sub(saveName, 1, 3) == "BA_"
+        if isBAProjectile then clampStrikes = BA_MAX_STRIKES end
+        beamBusy = true
+        local ok, result = pcall(vanillaBeam, nodeId, saveName, weaponId, arg4, arg5, arg6)
+        beamBusy = false
+        clampStrikes = nil
+        if ok then return result end
+        return RAY_HIT_NOTHING
+    end
+    BA_DLC3_BOLT_WRAPPED = LightningBolt
+]==]
+
+function BA_InstallDlc3BoltPatch() -- 把递归深度限制装进 dlc3 的脚本环境（ScheduleCall 回调必须是全局函数）
+    if type(ExecuteInScript) ~= "function" then return end
+    local targets = {"mods/dlc3/script.lua", "mods/dlc3/lightningbeam.lua"}
+    for index = 1, #targets do
+        pcall(ExecuteInScript, targets[index], TEAM_ANY, BA_DLC3_BOLT_PATCH_CODE)
+    end
+end
+
 function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗或中途加入恢复共享状态
     BA_RegisterMSFSettings() -- 注册设置项到 _MSF 框架
     -- _MG
@@ -2125,6 +2175,8 @@ function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗
     ScheduleCall(0.05, BA_MusicApplyRetry)
     ScheduleCall(0.1, startmusic)
     ScheduleCall(0.1, BA_T)
+    ScheduleCall(0.3, BA_InstallDlc3BoltPatch) -- dlc3 脚本环境可能还没就绪，1 秒后再补一次
+    ScheduleCall(1.3, BA_InstallDlc3BoltPatch)
 end
 dofile(path .. "/displayname.lua")
 dofile(path .. "/publishedfileid.lua")

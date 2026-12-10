@@ -1,12 +1,17 @@
 dofile(path .. "/Utils.lua")
 
+local PROJECTILE_SPLASH_DAMAGE_LIMIT = 1000000 -- 引擎对 ProjectileSplashDamage 的上下限，超出会被夹断并写 out of bounds 警告
+local function BA_ClampSplashDamage(value) -- 把增强倍率后的溅射伤害夹回引擎允许范围，避免每次加载都刷警告
+    return clamp(value, -PROJECTILE_SPLASH_DAMAGE_LIMIT, PROJECTILE_SPLASH_DAMAGE_LIMIT)
+end
+
 -- 柯伊增强射弹批量生成 KEI
 function KeiVersion(object)
     local projectile = object
     local b = DeepCopy(projectile)
     b.SaveName = "BA_KEI_" .. projectile.SaveName
     b.ProjectileDamage = (b.ProjectileDamage or 1) * 1.25
-    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 1.5
+    b.ProjectileSplashDamage = BA_ClampSplashDamage((b.ProjectileSplashDamage or 1) * 1.5)
     b.ProjectileSplashDamageMaxRadius =
         (b.ProjectileSplashDamageMaxRadius or 1) * 1.2
     if object.SaveName == "uraniumProjectile_BA" then
@@ -23,7 +28,7 @@ function MiyuVersion(object)
     local b = DeepCopy(projectile)
     b.SaveName = "BA_MIYU_" .. projectile.SaveName
     b.ProjectileDamage = (b.ProjectileDamage or 1) * 0.80
-    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 0.80
+    b.ProjectileSplashDamage = BA_ClampSplashDamage((b.ProjectileSplashDamage or 1) * 0.80)
     b.ProjectileSplashDamageMaxRadius =
         (b.ProjectileSplashDamageMaxRadius or 1) * 0.80
     b.DamageMultiplier = nil
@@ -40,12 +45,12 @@ function HikariVersion(object)
     local b = DeepCopy(projectile)
     b.SaveName = "BA_HIKARI_" .. projectile.SaveName
     b.ProjectileDamage = (b.ProjectileDamage or 1) * 0.6
-    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 0.6
+    b.ProjectileSplashDamage = BA_ClampSplashDamage((b.ProjectileSplashDamage or 1) * 0.6)
     b.ProjectileSplashDamageMaxRadius =
         (b.ProjectileSplashDamageMaxRadius or 1) * 0.6
-    b.EMPRadius = clamp(0, 300, (b.ProjectileSplashDamageMaxRadius or 1) * 0.30)
+    b.EMPRadius = clamp((b.ProjectileSplashDamageMaxRadius or 1) * 0.30, 0, 300)
     b.EMPOffset = 50
-    b.EMPDuration = clamp(0, 3, (b.ProjectileSplashDamage or 1) * 0.1)
+    b.EMPDuration = clamp((b.ProjectileSplashDamage or 1) * 0.1, 0, 3)
     if object.SaveName == "uraniumProjectile_BA" then
         b.Effects.Impact["default"] = path .. "/effects/impact_uranium.lua"
     end
@@ -64,7 +69,7 @@ function AzusaSVersion(object)
     local b = DeepCopy(projectile)
     b.SaveName = "BA_AzusaS_" .. projectile.SaveName
     b.ProjectileDamage = (b.ProjectileDamage or 1) * 1.25
-    b.ProjectileSplashDamage = (b.ProjectileSplashDamage or 1) * 1.25
+    b.ProjectileSplashDamage = BA_ClampSplashDamage((b.ProjectileSplashDamage or 1) * 1.25)
     b.ProjectileSplashDamageMaxRadius =
         (b.ProjectileSplashDamageMaxRadius or 1) * 1.25
     if object.SaveName == "uraniumProjectile_BA" then

@@ -74,6 +74,10 @@ table.insert(Sprites,
 table.insert(Sprites,
              ButtonSprite("hud-BA_Plana-icon", "HUD/HUD-BA_Plana", nil,
                           ButtonSpriteBottom, nil, nil, path))
+-- 占领据点：ui/textures/HUD/HUD-BA_BaseTile-A/R/S/D.dds
+table.insert(Sprites,
+             ButtonSprite("hud-BA_BaseTile-icon", "HUD/HUD-BA_BaseTile", nil,
+                          ButtonSpriteBottom, nil, nil, path))
 
 
 table.insert(Sprites,
@@ -175,14 +179,18 @@ function insertDeviceUpgrade(sourceSave, targetSave, metalCost, energyCost, buil
 end
 
 insertDevices{saveName = "BA_Arona", fileName = "Arona.lua", prereq = "BA_Z",
-              buildTime = 0, scrap = 0, metal = 0, energy = 0,
+              buildTime = 0.04, scrap = 0.04, metal = 0, energy = 0,
               metalRepair = 5, energyRepair = 50, igniteOnDestruct = true}
 insertDevices{saveName = "BA_Plana", fileName = "Plana.lua", prereq = "BA_Z",
-              buildTime = 0, scrap = 0, metal = 0, energy = 0,
+              buildTime = 0.04, scrap = 0.04, metal = 0, energy = 0,
               metalRepair = 5, energyRepair = 50, igniteOnDestruct = true}
+-- 占领据点：ClaimsStructures = true，插在失去核心的要塞上即可重新控制该要塞
+insertDevices{saveName = "BA_BaseTile", fileName = "BaseTile.lua", prereq = "BA_Z",
+              buildTime = 15, scrap = 15, metal = 200, energy = 3500,
+              popCap = 1, buildOnGround = false, igniteOnDestruct = false}
 
 insertDevices{saveName = "BA_Z", fileName = "Z.lua",
-              buildTime = 0, scrap = 0, metal = 100, energy = 1000,
+              buildTime = 0.04, scrap = 0.04, metal = 100, energy = 1000,
               metalRepair = 5, energyRepair = 50, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
 insertDevices{saveName = "BA_PX", fileName = "PX.lua", prereq = "BA_Z",

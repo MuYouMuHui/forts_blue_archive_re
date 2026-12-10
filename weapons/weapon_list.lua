@@ -286,8 +286,8 @@ insertWeapons{saveName = "Ibuki", prereq = "BA_Gehenna",
 insertWeapons{enabled = false, saveName = "Iroha", prereq = "BA_Gehenna",
               buildTime = 60, metal = 3800, energy = 38000}
 insertWeapons{enabled = false, saveName = "Iroha2", fileName = "Iroha2.lua",
-              prereq = "", icon = "hud-Iroha-icon", scrap = 0,
-              buildTime = 0, metal = 0, energy = 0}
+              prereq = "", icon = "hud-Iroha-icon", scrap = 0.04,
+              buildTime = 0.04, metal = 0, energy = 0}
 -- 睦月
 insertWeapons{saveName = "Mutsuki", prereq = "BA_Gehenna",
               buildTime = 65, metal = 2500, energy = 25000}
@@ -296,8 +296,8 @@ insertWeapons{enabled = false, saveName = "Hina", prereq = "BA_Gehenna",
               buildTime = 230, metal = 5500, energy = 50000}
 -- 日奈 演出
 insertWeapons{enabled = false, saveName = "Hina2", fileName = "Hina2.lua",
-              prereq = "", icon = "hud-Hina-icon", scrap = 0,
-              buildTime = 0, metal = 0, energy = 0}
+              prereq = "", icon = "hud-Hina-icon", scrap = 0.04,
+              buildTime = 0.04, metal = 0, energy = 0}
 
 
 
@@ -306,8 +306,8 @@ insertWeapons{enabled = false, saveName = "Hina2", fileName = "Hina2.lua",
 insertWeapons{saveName = "Serika", prereq = "BA_AbydosHighSchool",
               buildTime = 30, metal = 800, energy = 6000}
 insertWeapons{enabled = false, saveName = "Serika2", fileName = "Serika2.lua",
-              prereq = "", icon = "hud-Serika-icon", scrap = 0,
-              buildTime = 0, metal = 0, energy = 0}
+              prereq = "", icon = "hud-Serika-icon", scrap = 0.04,
+              buildTime = 0.04, metal = 0, energy = 0}
 -- 绫音
 insertWeapons{saveName = "Ayane", prereq = "BA_AbydosHighSchool",
               buildTime = 22, metal = 1000, energy = 9000}

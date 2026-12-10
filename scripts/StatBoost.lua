@@ -47,9 +47,10 @@ STATBOOST_CONFIG = {
         reload_boost = true,
         boost_amount = 0.04,
         filter_list = {
-            -- AliceM / AliceA：超高溅射射弹，禁止本拐标记（只保留凯伊的单发强化）
+            -- AliceM / AliceA / MidoriM：超高溅射射弹，禁止本拐标记（只保留凯伊的复制）
             ["AliceM"] = true,
             ["AliceA"] = true,
+            ["MidoriM"] = true,
             ["Kei"] = true,
             ["Hinata"] = true,
             ["Yuuka"] = true,
@@ -80,9 +81,10 @@ STATBOOST_CONFIG = {
         child_life = 0.75,
         text_color = Colour(230, 230, 230, 255),
         filter_list = {
-            -- AliceM / AliceA：超高溅射射弹，禁止本拐标记（只保留凯伊的单发强化）
+            -- AliceM / AliceA / MidoriM：超高溅射射弹，禁止本拐标记（只保留凯伊的复制）
             ["AliceM"] = true,
             ["AliceA"] = true,
+            ["MidoriM"] = true,
             ["Kei"] = true,
             ["Hinata"] = true,
             ["Yuuka"] = true,
@@ -113,24 +115,33 @@ STATBOOST_BLOCKED_PROJECTILES = {
 
 -- ===================== 射弹级强化源排除表 =====================
 -- 按「射弹 SaveName -> { 强化源 SaveName = true }」禁止某个源标记某个射弹。
--- 超高溅射射弹（AliceM / AliceA）只允许凯伊，光与梓（泳装）不得标记。
+-- 超高溅射射弹（AliceM / AliceA / MidoriM）只允许凯伊，光与梓（泳装）不得标记。
 -- 注意：filter_list 是按「开火武器名」过滤，载体/Age 派生出来的子弹在事件里拿到的 saveName
 -- 不一定等于武器名，会漏网；所以这类射弹必须再按射弹名拦一道。
 STATBOOST_SOURCE_EXCLUDE = {
     ["BA_AliceM"] = {Hikari = true, AzusaS = true},
     ["BA_AliceA_Shot"] = {Hikari = true, AzusaS = true},
+    ["BA_MidoriM_s"] = {Hikari = true, AzusaS = true},
 }
 
 -- ===================== 子射弹数量覆盖表（超高溅射武器专用）=====================
 -- 默认每个强化源每次命中生成 child_per_trigger（=3）发子射弹；
 -- 超高溅射射弹复制 3 发模组板子拦不住，这里按「射弹 SaveName -> { 强化源 SaveName -> 每触发发数 }」压低。
--- AliceM / AliceA 只允许凯伊生效且每次只复制 1 发（其他源已在 filter_list 里禁掉）。
+-- AliceM / AliceA / MidoriM 只允许凯伊生效且每次只复制 1 发（其他源已在 filter_list 里禁掉）。
+-- 爱丽丝（BA_Alice）三个源都能标记，但光与梓（泳装）每次只复制 1 发，凯伊仍按默认 3 发。
 STATBOOST_CHILD_COUNT_OVERRIDE = {
     ["BA_AliceM"] = {
         Kei = 1
     },
     ["BA_AliceA_Shot"] = {
         Kei = 1
+    },
+    ["BA_MidoriM_s"] = {
+        Kei = 1
+    },
+    ["BA_Alice"] = {
+        Hikari = 1,
+        AzusaS = 1
     },
 }
 local function BA_ChildOverrideCount(projSave, sourceName) -- 返回覆盖发数；nil = 用默认值

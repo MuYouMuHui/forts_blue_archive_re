@@ -3,10 +3,10 @@
 -- 原版被动只给 ProjectilesToElectrify 里的 11 个弹名放闪电；这里把 BA 的 77 条伤害弹
 -- 按 小型/中型/大型/重型 四档接进同一套机制（档位沿用终结者 BA_DAMAGE_CLASSES 的口径）。
 --   档位  主动链击充能  被动锥角    判定半径  伤害口径
---   小型       2       后 ±45°       750    总伤害 × 2（≤100）
---   中型       3       后 ±60°      1000    直伤 × 1.5（≤200）
---   大型       4       后 ±75°      1250    直伤（≤300）
---   重型       5       后 ±90°      1500    直伤（≤500）
+--   小型       1       后 ±36°       500    总伤害 × 2 × 0.7（≤35）
+--   中型       2       后 ±48°       750    直伤 × 1.5 × 0.6（≤60）
+--   大型       3       后 ±60°      1000    直伤 × 0.8（≤120）
+--   重型       4       后 ±72°      1100    直伤 × 0.7（≤175）
 -- 伤害值写在 weapons/projectile_list.lua 的 BA_ZAP_DAMAGE（"electrified<弹名>" 参数载体），
 -- 本文件的档位表必须与那份同步；改档位/加弹名要两个文件一起动。
 --------------------------------------------------------------------
@@ -14,10 +14,10 @@ CommanderActivationDuration = 24
 GaugeDamageHitpoints = 24000
 GaugeAttackHitpoints = 48000
 local BA_ZAP_TIERS = {
-    {charges = 2, angleDegrees = 45, radius = 750},  -- 小型
-    {charges = 3, angleDegrees = 60, radius = 1000}, -- 中型
-    {charges = 4, angleDegrees = 75, radius = 1250}, -- 大型
-    {charges = 5, angleDegrees = 90, radius = 1500}  -- 重型
+    {charges = 1, angleDegrees = 36, radius = 500},  -- 小型
+    {charges = 2, angleDegrees = 48, radius = 750},  -- 中型
+    {charges = 3, angleDegrees = 60, radius = 1000}, -- 大型
+    {charges = 4, angleDegrees = 72, radius = 1100}  -- 重型
 }
 
 local BA_ZAP_TIER_OF = {
@@ -203,4 +203,14 @@ function UpdateProjectiles()
     BA_vanillaUpdateProjectiles()
     BA_zapInVanillaScan = false
     BA_ZapScanOwnProjectiles()
+end
+
+-- 力场回血：原版按「最大 HP ÷ 主动时长」（15000 ÷ 24 ≈ 625/秒）回血，
+-- 现改成每秒回 √最大HP（9000 → 约 95/秒）。HP 从射弹参数读取，改 HP 会自动跟随。
+local BA_vanillaLoad = Load
+function Load(...)
+    if BA_vanillaLoad then BA_vanillaLoad(...) end
+    if ForceFieldMaxHitpoints then
+        ForceFieldRechargeHP = math.sqrt(ForceFieldMaxHitpoints)
+    end
 end

@@ -36,8 +36,22 @@ local function GetSide(teamId) return teamId % 100 end
 
 data.genericTrackers = data.genericTrackers or {}
 local IS_REVERTING = false
+local Generic_FailureLogged = {} -- 方向+武器+错误码 -> true，同一失败每局只记一条，避免每次开火刷日志
 
-function Generic_EnterStage(weaponId, teamId, saveName)
+local function Generic_UpgradeCodeName(code) -- 引擎错误码转符号名；UD 表只在游戏侧存在，取不到就退回数值
+    if type(UD) == "table" and UD[code] ~= nil then return tostring(UD[code]) end
+    return tostring(code)
+end
+
+local function Generic_LogUpgradeFailure(direction, saveName, code) -- 记录升级/降级失败（同一武器同一错误码每局只记一次）
+    local key = tostring(direction) .. ":" .. tostring(saveName) .. ":" .. tostring(code)
+    if Generic_FailureLogged[key] then return end
+    Generic_FailureLogged[key] = true
+    Log("BA Generic UpgradeDevice failed (" .. tostring(direction) .. ") " ..
+            Generic_UpgradeCodeName(code) .. " for " .. tostring(saveName))
+end
+
+function Generic_EnterStage(weaponId, teamId, saveName, attempt)
     local config = GENERIC_UPGRADE_CONFIG[saveName]
     if not config then return false end
     if not weaponId or weaponId <= 0 then return false end
@@ -55,7 +69,13 @@ function Generic_EnterStage(weaponId, teamId, saveName)
     ScheduleCall(0.5, EnableWeaponUpgrade, saveName, config.upgrade_save, side, false)
 
     if newId <= 0 then
-        Log("BA Generic UpgradeDevice failed code=" .. tostring(newId) .. " for " .. tostring(saveName))
+        local tries = attempt or 0
+        if tries < 2 and DeviceExists(weaponId) then
+            -- 武器还在射击/后摇状态时 UpgradeDevice 会拒绝，隔 0.6 秒再试，别把整次 EX 丢掉
+            ScheduleCall(0.6, Generic_EnterStage, weaponId, teamId, saveName, tries + 1)
+        else
+            Generic_LogUpgradeFailure("enter", saveName, newId)
+        end
         return false
     end
 
@@ -118,6 +138,7 @@ function Generic_DoRevert(weaponId)
             ScheduleCall(0.5, Generic_DoRevert, weaponId)
             return
         else
+            Generic_LogUpgradeFailure("revert", base_save, newId)
             if info.uiId then DynamicUI_Kill(info.uiId) end
             data.genericTrackers[weaponId] = nil
             IS_REVERTING = false
@@ -174,6 +195,7 @@ RegisterEventHandler("Load", function(gameStart)
 
     data.genericTrackers = {}
     IS_REVERTING = false
+    Generic_FailureLogged = {}
 end)
 
 RegisterEventHandler("OnRestart", function()
@@ -188,9 +210,9 @@ RegisterEventHandler("OnWeaponFired", function(teamId, saveName, weaponId, projI
     local config = GENERIC_UPGRADE_CONFIG[saveName]
     local info = data.genericTrackers[weaponId]
 
-    -- 首次开火时延迟 0.1 秒再升级，等待武器退出 UD_FIRING 状态
+    -- 首次开火时延迟 0.35 秒再升级，等待武器退出 UD_FIRING 状态（0.1 秒实测常被拒绝，见日志 -8）
     if config and (not info or not info.active) then
-        ScheduleCall(0.1, Generic_EnterStage, weaponId, teamId, saveName)
+        ScheduleCall(0.35, Generic_EnterStage, weaponId, teamId, saveName)
         return
     end
 
