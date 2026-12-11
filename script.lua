@@ -2136,8 +2136,7 @@ end
 
 function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗或中途加入恢复共享状态
     BA_RegisterMSFSettings() -- 注册设置项到 _MSF 框架
-    -- _MG
-    CallScript("3810614148/script.lua", TEAM_ANY, "addModGuide", {cgp}, false)
+    BA_RegisterModGuide()
 
     language = Language()
     if language ~= "Chinese" then language = "English" end
