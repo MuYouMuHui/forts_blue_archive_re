@@ -162,6 +162,7 @@ end
 -- 给源装置追加一条"原版式升级"入口：
 --   源装置 Upgrades 表 + 目标装置 Enabled=false + 目标 Prerequisite="upgrade"（升级中心科技）
 --   buildDuration 传 nil 时，升级时长用目标装置自己的 BuildTimeComplete；传 0 表示瞬间升级
+--   10 分钟前不可升级由 script.lua 的 EnableDeviceUpgrade 闸门负责（数据表的 Upgrades[].Enabled 在脚本环境改不到）
 function insertDeviceUpgrade(sourceSave, targetSave, metalCost, energyCost, buildDuration)
     local source = FindDevice(sourceSave) -- 升级来源装置条目
     if not source then

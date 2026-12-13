@@ -140,37 +140,10 @@ function OnDeviceCompleted(deviceTeamId, deviceId, saveName) end
 function OnDeviceCreated(teamId, deviceId, saveName, nodeA, nodeB, t, upgradedId) end
 function OnDeviceDestroyed(deviceTeamId, deviceId, saveName, nodeA, nodeB, t) end
 function OnDeviceDeleted(deviceTeamId, deviceId, saveName, nodeA, nodeB, t) end
-function OnDeviceHit(deviceTeamId, deviceId, saveName, newHealth, projectileNodeId, projectileTeamId, pos)
-	-- 记录 Iroha 弹体命中装置的坐标,用于核对预览终点
-	if IROHA_PROBE then
-		pcall(Log, string.format(
-			"[IrohaHit] device save=%s id=%d pos=%s projectileNode=%s",
-			tostring(saveName), deviceId,
-			pos and string.format("(%.0f,%.0f)", pos.x, pos.y) or "nil",
-			tostring(projectileNodeId)))
-	end
-end
-function OnLinkHit(nodeIdA, nodeIdB, sourceId, sourceTeamId, sourceSaveName, damage, pos)
-	-- 记录 Iroha 弹体命中结构的坐标
-	if IROHA_PROBE then
-		pcall(Log, string.format(
-			"[IrohaHit] link save=%s nodeA=%s nodeB=%s pos=%s",
-			tostring(sourceSaveName), tostring(nodeIdA), tostring(nodeIdB),
-			pos and string.format("(%.0f,%.0f)", pos.x, pos.y) or "nil"))
-	end
-end
-function OnProjectileDestroyed(projectileNodeId, weaponTeamId, saveName, structureIdHit, destroyType)
-	-- 只记录 Iroha 弹体的销毁事件(纯 ASCII),采样输出由 Update 负责
-	if IROHA_PROBE and (saveName == "BA_Iroha" or saveName == "BA_Iroha2" or saveName == "BA_Iroha3") then
-		pcall(Log, string.format(
-			"[IrohaGone] save=%s nodeId=%d team=%s hitStructure=%s destroyType=%s",
-			tostring(saveName), projectileNodeId, tostring(weaponTeamId),
-			tostring(structureIdHit), tostring(destroyType)))
-	end
-end
-function OnWeaponFired(weaponTeamId, saveName, weaponId, projectileNodeId, projectileNodeIdFrom)
-	pcall(IrohaNoteWeaponFired, saveName, projectileNodeId)
-end
+function OnDeviceHit(deviceTeamId, deviceId, saveName, newHealth, projectileNodeId, projectileTeamId, pos) end
+function OnLinkHit(nodeIdA, nodeIdB, sourceId, sourceTeamId, sourceSaveName, damage, pos) end
+function OnProjectileDestroyed(projectileNodeId, weaponTeamId, saveName, structureIdHit, destroyType) end
+function OnWeaponFired(weaponTeamId, saveName, weaponId, projectileNodeId, projectileNodeIdFrom) end
 function OnWeaponFiredEnd(weaponTeamId, saveName, weaponId) end
 
 function ReactorPositions(sideId)
@@ -186,7 +159,6 @@ function ReactorPositions(sideId)
 end
 
 function Update()
-	pcall(IrohaShellTrackUpdate, data.updateDelta)
 	if not data.TrajectorySteps and teamId%MAX_SIDES == GetLocalTeamId()%MAX_SIDES then
 		local team1reactors = ReactorPositions(TEAM_1)
 		local team2reactors = ReactorPositions(TEAM_2)
@@ -272,170 +244,6 @@ IROHA_PREVIEW_MAX_TIME = 20
 -- 弹体 MaxAge 的时间单位换算(1 = 按秒;若引擎按帧计则改成 FrameRate)
 IROHA_PREVIEW_MAXAGE_PER_SECOND = 1
 
--- 排查开关:已校准完成,默认关闭(开启后每 120 次预览打一行参数)
-IROHA_PREVIEW_LOGGING = false
-
---------------------------------------------------------------------
--- 实弹弹道记录器(仅排查用,不改变任何游戏行为)
---
--- 目的:把"引擎到底怎么让这颗弹飞"测出来,而不是继续猜模型。
--- 每物理帧记录一次 t / |v| / vx / vy / x / y,弹体消失或满 30 帧时
--- 输出一段纯 ASCII 日志:
---
---   [IrohaShell] save=BA_Iroha2 frames=30 flight=0.483s
---   [IrohaShell]   dx=0 dy=0 |v|=5745.0 vx=5745.0 vy=0.0
---   [IrohaShell]   dx=96 dy=-1 |v|=5730.2 vx=5740.0 vy=-10.3
---   ...
---
--- 从这段曲线可以直接读出两个关键量,不用再猜:
---   * 速度衰减: |v| 逐帧掉多少 -> 阻力的真实算法(线性/指数、量纲)
---   * 竖直加速度: vy 逐帧变化量 / 帧间隔 -> 真实重力
--- 另有 [IrohaHit] 记录命中点坐标,用来核对预览终点。
--- 全部输出用 ASCII,避免日志乱码。
---------------------------------------------------------------------
--- 排查开关:已用两轮 26 发实弹校准完成,默认关闭(关掉后零开销、零日志)。
--- 需要重新校准时改成 true,进游戏开几炮即可在日志里看到
--- [IrohaFired](出膛状态,含出膛仰角 elev 与预览终点 previewEnd)
--- 与 [IrohaHit](命中点) 两组纯 ASCII 数据。
-IROHA_PROBE = false
-
--- 每条记录最多采样多少帧(60fps 下 30 帧 = 0.5 秒,足够看出斜率)
-IROHA_PROBE_MAX_FRAMES = 30
-
-local function IrohaRecord(x, y)
-	if data.IrohaProbeList == nil then
-		data.IrohaProbeList = {}
-	end
-	local id = #data.IrohaProbeList + 1
-	data.IrohaProbeList[id] = { x = x, y = y }
-	return id
-end
-
-local function IrohaProbeFlush(rec, tag)
-	local list = data.IrohaProbeList
-	if list then
-		for i = 1, #list do
-			if list[i] == rec then
-				list[i] = list[#list]
-				list[#list] = nil
-				break
-			end
-		end
-	end
-
-	local n = rec.n or 0
-	local dt = (data.updateDelta and data.updateDelta > 0) and data.updateDelta or (1 / 60)
-	Log(string.format("[IrohaShell] save=%s tag=%s frames=%d flight=%.3fs",
-	                  tostring(rec.saveName), tostring(tag), n, n * dt))
-
-	local limit = n
-	if limit > 6 then
-		limit = 6
-	end
-	for i = 1, limit do
-		local px = rec.x[i] - rec.x1
-		local py = rec.y[i] - rec.y1
-		Log(string.format(
-			"[IrohaShell]   t=%.3f dx=%.1f dy=%.1f |v|=%.1f vx=%.1f vy=%.1f",
-			i * dt, px, py, rec.sp[i], rec.vx[i], rec.vy[i]))
-	end
-	if n > 6 then
-		Log(string.format(
-			"[IrohaShell]   last t=%.3f dx=%.1f dy=%.1f |v|=%.1f vx=%.1f vy=%.1f",
-			n * dt, rec.x[n] - rec.x1, rec.y[n] - rec.y1, rec.sp[n], rec.vx[n],
-			rec.vy[n]))
-	end
-end
-
--- 由具名函数 OnWeaponFired 调用:登记候选弹体,并立刻验证 node 是否有效
-function IrohaNoteWeaponFired(saveName, projectileNodeId)
-	if not IROHA_PROBE then
-		return
-	end
-	if saveName ~= "Iroha" and saveName ~= "Iroha2" then
-		return
-	end
-	if not projectileNodeId or projectileNodeId <= 0 then
-		Log(string.format("[IrohaFired] weapon=%s nodeId=%s (invalid)",
-		                  tostring(saveName), tostring(projectileNodeId)))
-		return
-	end
-
-	local exists = NodeExists(projectileNodeId)
-	local pos = exists and NodePosition(projectileNodeId) or nil
-	local vel = exists and NodeVelocity(projectileNodeId) or nil
-	local speed = 0
-	local elevDeg = 0
-	if vel then
-		speed = math.sqrt(vel.x * vel.x + vel.y * vel.y)
-		-- 出膛仰角:y 增大为下,故 vy 为负表示朝上 => 仰角 = atan2(-vy, |vx|)
-		if speed > 0.001 then
-			elevDeg = math.deg(math.atan(-vel.y, math.abs(vel.x)))
-		end
-	end
-
-	-- 带上"预览此刻算出的终点",这样日志里可以直接对比 预览终点 vs 实测命中点
-	local pv = data.IrohaPreviewEndpoint
-	local pvText = "nil"
-	if pv then
-		pvText = string.format("(%.0f,%.0f)", pv.x, pv.y)
-	end
-
-	Log(string.format(
-		"[IrohaFired] weapon=%s nodeId=%d exists=%s pos=%s vel=%s |v|=%.1f elev=%.1fdeg previewEnd=%s",
-		tostring(saveName), projectileNodeId, tostring(exists),
-		pos and string.format("(%.0f,%.0f)", pos.x, pos.y) or "nil",
-		vel and string.format("(%.1f,%.1f)", vel.x, vel.y) or "nil", speed,
-		elevDeg, pvText))
-
-	if not exists then
-		return
-	end
-
-	local rec = { nodeId = projectileNodeId, saveName = saveName, n = 0 }
-	rec.trackId = IrohaRecord(rec)
-end
-
--- 由具名函数 Update 调用:每个物理帧采样一次
-function IrohaShellTrackUpdate(timeDelta)
-	if not IROHA_PROBE then
-		return
-	end
-	local list = data.IrohaProbeList
-	if not list then
-		return
-	end
-	for i = #list, 1, -1 do
-		local rec = list[i]
-		if not NodeExists(rec.nodeId) then
-			if rec.n > 0 then
-				IrohaProbeFlush(rec, "destroyed")
-			else
-				list[i] = list[#list]
-				list[#list] = nil
-			end
-		elseif rec.n >= IROHA_PROBE_MAX_FRAMES then
-			IrohaProbeFlush(rec, "timeout")
-		else
-			local pos = NodePosition(rec.nodeId)
-			local vel = NodeVelocity(rec.nodeId)
-			if pos and vel then
-				local n = rec.n + 1
-				rec.n = n
-				rec.x[n] = pos.x
-				rec.y[n] = pos.y
-				rec.vx[n] = vel.x
-				rec.vy[n] = vel.y
-				rec.sp[n] = math.sqrt(vel.x * vel.x + vel.y * vel.y)
-				if n == 1 then
-					rec.x1 = pos.x
-					rec.y1 = pos.y
-				end
-			end
-		end
-	end
-end
-
 function IrohaPreviewTrajectory(deviceId, deviceTeamId, aimVel, hardpointPos)
 	if not hardpointPos then
 		ClearTrajectory()
@@ -510,18 +318,6 @@ function IrohaPreviewTrajectory(deviceId, deviceTeamId, aimVel, hardpointPos)
 		steps = maxSteps,
 		speed = math.sqrt(aimVel.x * aimVel.x + aimVel.y * aimVel.y)
 	}
-
-	-- 限频日志:每 120 次预览打印一行,进游戏瞄一下即可看到实际参数。
-	-- 排查完把 IROHA_PREVIEW_LOGGING 改成 false 即可关闭。
-	if IROHA_PREVIEW_LOGGING then
-		data.IrohaPreviewLogCount = (data.IrohaPreviewLogCount or 0) + 1
-		if data.IrohaPreviewLogCount % 120 == 1 then
-			Log(string.format(
-				"[IrohaPreview] ammo=%s g=%.1f drag=%.3f maxAge=%.2f steps=%d dt=%.4f speed=%.1f viewScale=%s",
-				tostring(projectileSaveName), gravity, drag, maxAge, maxSteps, dt,
-				data.IrohaPreviewDebug.speed, tostring(IROHA_PREVIEW_SPEED_MULT)))
-		end
-	end
 
 	local px, py = hardpointPos.x, hardpointPos.y
 	local vx = aimVel.x * IROHA_PREVIEW_SPEED_MULT

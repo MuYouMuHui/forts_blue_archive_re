@@ -172,34 +172,148 @@ end
 
 EMPDURATION_MULTIPLIER = 1.5
 
+-- 盾/盾门交互白名单：只作用于本模组弹体（BA_ 前缀 + DFL），原版弹保持原样。
+-- 未登记的 BA 弹体一律三项 false —— 不给盾弹开、不炸盾、不破盾，直接按伤害结算。
+-- 以后新增武器必须在这里登记，否则打盾门只会伤血。
+BA_SHIELD_FLAGS = {
+    -- 反弹（被弹开，不给盾造成伤害）
+    BA_Azusa = { Deflect = true },
+    BA_Azusa2 = { Deflect = true },
+    BA_Azusa3 = { Deflect = true },
+    BA_Azusa_a = { Deflect = true },
+    BA_Azusa_b = { Deflect = true },
+    BA_Hanako_1 = { Deflect = true },
+    BA_Nagisa = { Deflect = true },
+    BA_AliceA_Laser = { Deflect = true },
+    BA_AliceA_LaserImpact = { Deflect = true },
+    BA_AliceA_LaserExp = { Deflect = true },
+    BA_AliceA_LaserExp2 = { Deflect = true },
+    BA_Karin = { Deflect = true },
+    BA_Junko2 = { Deflect = true },
+    BA_Mutsuki3 = { Deflect = true },
+    BA_Mutsuki3R = { Deflect = true },
+    BA_Mutsuki3Y = { Deflect = true },
+    BA_Mutsuki3B = { Deflect = true },
+    BA_Mutsuki3G = { Deflect = true },
+    BA_Saki = { Deflect = true },
+    BA_Nozomi = { Deflect = true },
+    DFL = { Deflect = true },
+    BA_Hiyori = { Deflect = true },
+
+    -- 一换一炸掉
+    BA_Hinata2 = { Destroy = true },
+    BA_Hinata2a = { Destroy = true },
+    BA_Mika_s = { Destroy = true },
+    BA_Mika_l2 = { Destroy = true },
+    BA_Midori_s = { Destroy = true },
+    BA_MidoriM_s = { Destroy = true },
+    BA_Yuzu = { Destroy = true },
+    BA_YuzuM = { Destroy = true },
+    BA_Alice = { Destroy = true },
+    BA_AliceM = { Destroy = true },
+    BA_AliceA_Shot = { Destroy = true },
+    BA_Kayoko2 = { Destroy = true },
+    BA_Mutsuki = { Destroy = true },
+    BA_Rei = { Destroy = true },
+    BA_Hina2 = { Destroy = true },
+    BA_Otogi = { Destroy = true },
+    BA_Otogi2 = { Destroy = true },
+    BA_Otogi3 = { Destroy = true },
+    BA_Nozomi2 = { Destroy = true },
+    BA_NozomiTL1L = { Destroy = true },
+    BA_NozomiTL2L = { Destroy = true },
+    BA_NozomiTL3L = { Destroy = true },
+    BA_NozomiTL1R = { Destroy = true },
+    BA_NozomiTL2R = { Destroy = true },
+    BA_NozomiTL3R = { Destroy = true },
+
+    -- 破盾（关闭，等待重新充能）
+    BA_Koharu = { Disable = true },
+    BA_Nagisa2 = { Disable = true },
+    BA_Nagisa2a = { Disable = true },
+    BA_HareA = { Disable = true },
+    BA_HareC = { Disable = true },
+    BA_Hibiki_Shell = { Disable = true },
+    BA_Iroha = { Disable = true },
+    BA_Iroha2 = { Disable = true },
+    BA_Iroha3 = { Disable = true },
+    BA_Shiroko = { Disable = true },
+    BA_Shiroko2 = { Disable = true },
+    BA_Shiroko3 = { Disable = true },
+    BA_Hoshino2 = { Disable = true },
+    BA_Hoshino3 = { Disable = true },
+    BA_Hoshino3R = { Disable = true },
+    BA_HoshinoS_Shell = { Disable = true },
+    BA_HoshinoS_Water = { Disable = true },
+    BA_HoshinoA_Shell = { Disable = true },
+    BA_HoshinoA_BuckShot = { Disable = true },
+    BA_Miyako2 = { Disable = true },
+    BA_Miyako3 = { Disable = true },
+    BA_Niko2 = { Disable = true },
+    BA_Niko3 = { Disable = true },
+}
+
+-- 增益副本会把弹体复制成 BA_KEI_xxx / BA_MIYU_xxx / BA_HIKARI_xxx / BA_AzusaS_xxx（可能套多层），
+-- 复制弹按剥掉前缀后的原弹体继承同一套盾交互
+local BA_SHIELD_PREFIXES = { "BA_KEI_", "BA_MIYU_", "BA_HIKARI_", "BA_AzusaS_" }
+
+local function BA_ShieldRuleFor(name)
+	local probe = name
+	for _ = 1, 4 do
+		local rule = BA_SHIELD_FLAGS[probe]
+		if rule then return rule end
+		local stripped = nil
+		for i = 1, #BA_SHIELD_PREFIXES do
+			local prefix = BA_SHIELD_PREFIXES[i]
+			if string.sub(probe, 1, #prefix) == prefix then
+				stripped = string.sub(probe, #prefix + 1)
+				break
+			end
+		end
+		if not stripped then return nil end
+		probe = stripped
+	end
+	return nil
+end
+
 function BACU_ApplyShieldProjectileRules()
 	if type(Projectiles) ~= "table" then
 		return -1, -1
 	end
 
-	local destroyFixed, empScaled = 0, 0
+	local flagged, empScaled, missing = 0, 0, 0
 
 	for _, p in ipairs(Projectiles) do
-		if type(p) == "table" then
-
-			-- (1)(2) 取消一换一 + 改为临时破盾
-			if p.DestroyShields then
-				p.DestroyShields = false
-				p.DisableShields = true
-				destroyFixed = destroyFixed + 1
+		if type(p) == "table" and type(p.SaveName) == "string" then
+			local isBA = p.SaveName == "DFL" or string.sub(p.SaveName, 1, 3) == "BA_"
+			if isBA then
+				local rule = BA_ShieldRuleFor(p.SaveName)
+				p.DeflectedByShields = rule ~= nil and rule.Deflect == true
+				p.DestroyShields = rule ~= nil and rule.Destroy == true
+				p.DisableShields = rule ~= nil and rule.Disable == true
+				flagged = flagged + 1
 			end
 
-			-- (3) EMP 时长 x1.5 —— 对所有具备 EMP 能力的弹丸生效，
-			--     不限于上面那批，否则 EMP 火箭会被漏掉。
 			if type(p.EMPDuration) == "number" and p.EMPDuration > 0 then
 				p.EMPDuration = p.EMPDuration * EMPDURATION_MULTIPLIER
 				empScaled = empScaled + 1
 			end
-
 		end
 	end
 
-	return destroyFixed, empScaled
+	-- 表里写了但游戏里找不到同名的弹体：多半是弹体名打错，发布前必须清零
+	for name in pairs(BA_SHIELD_FLAGS) do
+		local found = false
+		for _, p in ipairs(Projectiles) do
+			if type(p) == "table" and p.SaveName == name then found = true break end
+		end
+		if not found then
+			missing = missing + 1
+			Log("BA shield flag: no projectile named " .. name)
+		end
+	end
+
+	return flagged, empScaled, missing
 end
 
 RegisterApplyMod(function()
@@ -268,6 +382,12 @@ function Mat_type(saveName, mode)
             {SaveName = "BA_door3", Direct = 1.5, Splash = 1.5},
             {SaveName = "BA_door4", Direct = 2, Splash = 2}
         }
+    end
+
+    if t then
+        local composite = (mode == 4 or mode == 5) and 0.5 or 1 -- 复合装甲：抗神秘 / 振动，其余普通
+        t[#t + 1] = { SaveName = "BA_composite", Direct = composite, Splash = composite }
+        t[#t + 1] = { SaveName = "BA_compositeDoor", Direct = composite, Splash = composite }
     end
     local projectile = FindProjectile(saveName)
     if projectile then
@@ -2416,7 +2536,7 @@ table.insert(Projectiles, {
     Impact = 0,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1000.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    ProjectileDamage = 2500.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
     PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
     ProjectileSplashDamage = 575.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
@@ -4585,6 +4705,7 @@ MiyuDetonation = {
 }
 table.insert(Projectiles, {
     SaveName = "BA_Miyu", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    AntiAirDamage = 0, -- 不消耗护盾/防空的耐久（否则一发就能打掉玛丽的盾）
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
@@ -8355,8 +8476,8 @@ table.insert(Projectiles, {
     ProjectileShootDownRadius = 15,
     Impact = 30000,
     ProjectileDamage = 90,
-    PenetrationDamage = 7600,
-    PenetrationSpeedMultiplier = 0.654,
+    PenetrationDamage = 6000,
+    PenetrationSpeedMultiplier = 0.526,
     WeaponDamageBonus = 400,
     DeviceDamageBonus = 200,
     SpeedIndicatorFactor = 0.05,

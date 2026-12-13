@@ -64,26 +64,27 @@ end
 -- end)
 
 
-local function buildSprites(name)
+local function buildSprites(name, ext)
+ext = ext or "dds"
     table.insert(Sprites, {
         Name = name,
         States = {
             Normal = {
                 Frames = {
                     {
-                        texture = path .. "/materials/"..name..".dds",
+                        texture = path .. "/materials/"..name.."."..ext,
                         duration = 0.05
                     },
                     {
-                        texture = path .. "/materials/"..name.."_damaged_1.dds",
+                        texture = path .. "/materials/"..name.."_damaged_1."..ext,
                         duration = 0.3
                     },
                     {
-                        texture = path .. "/materials/"..name.."_damaged_2.dds",
+                        texture = path .. "/materials/"..name.."_damaged_2."..ext,
                         duration = 0.3
                     },
                     {
-                        texture = path .. "/materials/"..name.."_damaged_3.dds",
+                        texture = path .. "/materials/"..name.."_damaged_3."..ext,
                         duration = 0.351
                     },
                     mipmap = true,
@@ -178,7 +179,7 @@ local DoorTemplate = {
 }
 -- 4 级钢板/门共 10 个图标名（B9）；BA_armor_b 单独处理
 local BA_ARMOR_NAMES = {"BA_armor", "BA_armor1", "BA_armor2", "BA_armor3", "BA_armor4"}
-local BA_DOOR_NAMES = {"BA_door", "BA_door1", "BA_door2", "BA_door3", "BA_door4"}
+local BA_DOOR_NAMES = {"BA_door", "BA_door1", "BA_door2", "BA_door3", "BA_door4", "BA_compositeDoor"}
 for index = 1, #BA_ARMOR_NAMES do
     buildSprites(BA_ARMOR_NAMES[index])
 end
@@ -188,6 +189,10 @@ end
 for index = 1, #BA_DOOR_NAMES do
     ButtonSpriteMaterials(BA_DOOR_NAMES[index])
 end
+
+-- 复合装甲材质纹理：未压缩 DDS + 完整 mip 链（精灵 mipmap=true，缺 mip 会花屏）
+buildSprites("BA_composite")
+ButtonSpriteMaterials("BA_composite")
 
 
 --背景
@@ -364,6 +369,45 @@ if not Materials then
 	return
 end
 
+-- 复合装甲（20 分钟解锁，军绿）：基准 = ArmorTemplate，带 * 的按系数放大
+local BA_COMPOSITE_SHAPE = {
+	Stiffness = 500000 * 1.4,
+	Mass = 0.5 * 1.2,
+	HitPoints = 1500 * 1.8,
+	MetalBuildCost = 1 * 2,
+	MetalRepairCost = 0.25 * 2,
+	MetalReclaim = 0.5 * 2,
+	EnergyBuildCost = 0.9 * 2,
+	EnergyRepairCost = 0.2 * 2,
+	BuildTime = 8 * 1.25,
+	ScrapTime = 4 * 1.25,
+}
+local BA_COMPOSITE_ARMOR = {
+	SaveName = "BA_composite",
+	Icon = "hud-BA_composite-icon",
+	Sprite = "BA_composite",
+	Detail = BA_MaterialDetail("BA_composite"),
+}
+for key, value in pairs(BA_COMPOSITE_SHAPE) do BA_COMPOSITE_ARMOR[key] = value end
+for key, value in pairs(BA_ARMOR_TIER_COMMON) do
+	if BA_COMPOSITE_ARMOR[key] == nil then BA_COMPOSITE_ARMOR[key] = value end
+end
+table.insert(Materials, IndexOfMaterial("shield"), InheritMaterial(ArmorTemplate, BA_COMPOSITE_ARMOR))
+
+local BA_COMPOSITE_DOOR = {
+	SaveName = "BA_compositeDoor",
+	Icon = "hud-BA_compositeDoor-icon",
+	SpriteDoor = "BA_composite",
+	Detail = BA_MaterialDetail("BA_compositeDoor"),
+}
+for key, value in pairs(BA_COMPOSITE_SHAPE) do BA_COMPOSITE_DOOR[key] = value end
+for key, value in pairs(BA_DOOR_TIER_COMMON) do
+	if BA_COMPOSITE_DOOR[key] == nil then BA_COMPOSITE_DOOR[key] = value end
+end
+table.insert(Materials, IndexOfMaterial("shield"), InheritMaterial(DoorTemplate, BA_COMPOSITE_DOOR))
+
+-- 复合装甲的显示开关在 script.lua 的 BA_HideCompositeMaterials() 里（运行时 EnableMaterial，20 分钟解锁）
+
 local SHIELDDOOR_SPEED = 87.5
 
 table.insert(Sprites,
@@ -484,12 +528,12 @@ local shielddoor =
 	CatchesFire                 = false,
 	SpeedLossFactor             = 0.85,
 	RicochetVariationFactor     = 0.01,
-	ReflectionMomentumThreshold = 1200,
+	ReflectionMomentumThreshold = 7000,
 	EnergyRunCost               = 0.25,
 	WarmUpTime                  = 1.5,
 	WarmUpTimeDisabled          = 1.5,    
 
-	HitPoints       = 1300,                    -- 你指定（原 800，本次加强）
+	HitPoints       = 750,
 	Stiffness       = 400000,                  -- 40W
 	Mass            = 0.1,
 	MetalBuildCost  = 0.8,

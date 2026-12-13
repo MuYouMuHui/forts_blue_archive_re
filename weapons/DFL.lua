@@ -83,7 +83,7 @@ end
 
 function BeamDamage(t)
 --	return 0
-	return InterpolateTable(BeamTable, t, 3)
+	return InterpolateTable(BeamTable, t, 3) * 0.545
 end
 
 

@@ -278,7 +278,7 @@ function Cost_InitializeShared(gameStart) -- 初始化新战斗共享COST状态�
     data.GameTimeFrames = data.GameTimeFrames or 0
     data.costUnlocks = data.costUnlocks or
                            {AzusaS = false, Kei = false, AliceU = false, LARGE = false,
-                            HEAVY = false}
+                            HEAVY = false, DEVUPG = false}
     data.costFreeze = data.costFreeze or {}
     data.costReloadPenalty = data.costReloadPenalty or {}
     data.orbitalProjectileTeams = data.orbitalProjectileTeams or {}
@@ -908,10 +908,40 @@ BA_HEAVY_WEAPONS = {"Otogi", "YuzuM", "Mika", "AliceA", "Hina", "Karin", "Hoshin
 local BA_UNLOCK_DEVICE_NAMES = {
     KeyStone = true
 }
-function BA_EnableWeaponGroup(saveNames) -- 把一组武器/装置对两个阵营同时放出
+-- 定时解锁表里若出现材料，必须走 EnableMaterial（材料不是武器也不是装置）
+local BA_UNLOCK_MATERIAL_NAMES = {
+    BA_composite = true,
+    BA_compositeDoor = true
+}
+-- 装置升级闸门用的三组升级（源装置 → 升级目标），只作用于 BA 自己的三组资源装置
+local BA_GATED_DEVICE_UPGRADES = {
+    {"BA_PX", "BA_PX2"},
+    {"BA_PXR", "BA_PXR2"},
+    {"BA_APbattery", "BA_APbatteryEX"}
+}
+-- 装置升级只能走运行时 EnableDeviceUpgrade(源, 目标, 阵营号, 是否可用)，数据表里的 Upgrades[].Enabled 在脚本环境够不到
+function BA_SetDeviceUpgradeGate(enabled) -- 对两个阵营同时开关三组装置升级
+    if type(EnableDeviceUpgrade) ~= "function" then return false end
+    for index = 1, #BA_GATED_DEVICE_UPGRADES do
+        local pair = BA_GATED_DEVICE_UPGRADES[index] -- 当前这一组升级的源装置与目标装置
+        EnableDeviceUpgrade(pair[1], pair[2], 1, enabled)
+        EnableDeviceUpgrade(pair[1], pair[2], 2, enabled)
+    end
+    return true
+end
+function BA_ApplyDeviceUpgradeGate() -- 按解锁进度同步升级开关（重开战斗后引擎会重置这个状态，必须重新下发）
+    local unlocked = data.costUnlocks and data.costUnlocks.DEVUPG == true
+    return BA_SetDeviceUpgradeGate(unlocked)
+end
+function BA_EnableWeaponGroup(saveNames) -- 把一组武器/装置/材料对两个阵营同时放出
     for index = 1, #saveNames do
         local name = saveNames[index] -- 当前要解锁的条目名
-        if BA_UNLOCK_DEVICE_NAMES[name] then
+        if BA_UNLOCK_MATERIAL_NAMES[name] then
+            if type(EnableMaterial) == "function" then
+                EnableMaterial(name, true, 1)
+                EnableMaterial(name, true, 2)
+            end
+        elseif BA_UNLOCK_DEVICE_NAMES[name] then
             if type(EnableDevice) == "function" then
                 EnableDevice(name, true, 1)
                 EnableDevice(name, true, 2)
@@ -924,7 +954,7 @@ function BA_EnableWeaponGroup(saveNames) -- 把一组武器/装置对两个阵�
 end
 -- ==================== [测试开关] 快速测试时间轴：默认关闭用正式时间；调试时可临时打开 ====================
 local BA_TEST_UNLOCK = false -- true = 用下面的测试秒数；false = 正式时间（600/720/1080/1200/1800/2400）
-local BA_TEST_SECONDS = {AzusaS = 15, LARGE = 30, HEAVY = 45, Kei = 60, AliceU = 75, KeyStone = 90}
+local BA_TEST_SECONDS = {AzusaS = 15, DEVUPG = 20, LARGE = 30, HEAVY = 45, COMPOSITE = 60, Kei = 60, AliceU = 75, KeyStone = 90}
 local function BA_UnlockSeconds(key, normalSeconds) -- 取解锁秒数（测试期用测试值）
     if BA_TEST_UNLOCK and BA_TEST_SECONDS[key] then return BA_TEST_SECONDS[key] end
     return normalSeconds
@@ -1007,12 +1037,17 @@ function BA_UpdateUnlockHints() -- 刷新右上角那一行倒计时：只显示
 end
 -- 解锁时间表（B12）：key 用于存档与测试开关；names 对两个阵营同时放出；popup 为可选弹窗
 local BA_UNLOCK_SCHEDULE = {
-    {key = "AzusaS", seconds = 600, names = {"AzusaS"},
+    {key = "AzusaS", seconds = 600,
+     names = {"AzusaS"},
      popup = {id = "AZUSA_UNLOCK", textKey = "BA_UNLOCK_AZUSA", seconds = 8,
               colour = Colour(230, 230, 230, 255)}},
+    {key = "DEVUPG", seconds = 600, names = {}, deviceUpgrades = true,
+     popup = {id = "DEVUPG_UNLOCK", textKey = "BA_UNLOCK_DEVUPG", seconds = 8,
+              colour = Colour(140, 220, 150, 255)}},
     {key = "LARGE", seconds = 720, names = BA_LARGE_WEAPONS},
     {key = "HEAVY", seconds = 1080, names = BA_HEAVY_WEAPONS},
-    {key = "Kei", seconds = 1200, names = {"Kei"},
+    {key = "COMPOSITE", seconds = 1200, names = {"BA_composite", "BA_compositeDoor"}},
+    {key = "Kei", seconds = 1440, names = {"Kei"},
      popup = {id = "KEI_UNLOCK", textKey = "BA_UNLOCK_KEI", seconds = 8,
               colour = Colour(230, 51, 230, 255)}},
     {key = "KeyStone", seconds = 1800, names = {"KeyStone"},
@@ -1029,6 +1064,7 @@ function Cost_UpdateUnlocks() -- 在物理帧中按帧计数推进共享解锁�
             frames >= BA_UnlockSeconds(entry.key, entry.seconds) * FrameRate then
             data.costUnlocks[entry.key] = true
             BA_EnableWeaponGroup(entry.names)
+            if entry.deviceUpgrades then BA_SetDeviceUpgradeGate(true) end
             if entry.popup then
                 DynamicUI_Show("HUD", entry.popup.id,
                                BA_STRINGS.Language[language].scripts[entry.popup.textKey],
@@ -1875,7 +1911,7 @@ function BA_RegisterMSFSettings()
         sourceId = "BlueArchive_Re",
         name = "BlueArchive_Re",
         display = { chinese = "碧蓝档案 Re", english = "Blue Archive Re" },
-        version = "v0.8.2",
+        version = "v0.9.6",
         order = 10,
         path = path .. "/script.lua",
     })
@@ -2134,6 +2170,16 @@ function BA_InstallDlc3BoltPatch() -- 把递归深度限制装进 dlc3 的脚本
     end
 end
 
+function BA_HideCompositeMaterials() -- 复合装甲在解锁前不出现（材料只能走运行时 EnableMaterial，且必须传 1/2，不能 TEAM_ANY）
+    if type(EnableMaterial) ~= "function" then return false end
+    local ok = true
+    for _, team in ipairs({ 1, 2 }) do
+        if not EnableMaterial("BA_composite", false, team) then ok = false end
+        if not EnableMaterial("BA_compositeDoor", false, team) then ok = false end
+    end
+    return ok
+end
+
 function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗或中途加入恢复共享状态
     BA_RegisterMSFSettings() -- 注册设置项到 _MSF 框架
     BA_RegisterModGuide()
@@ -2158,6 +2204,8 @@ function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗
 
     Cost_InitializeShared(gameStart)
     initialization()
+    BA_HideCompositeMaterials() -- 复合装甲 20 分钟前对两个阵营都不出现
+    BA_ApplyDeviceUpgradeGate() -- 三组装置升级开局锁死，到 10 分钟由解锁时间表放出
     if DEBUG_COST and gameStart then
         teamaaddbcostrate(1, 10)
         teamaaddbcostlimit(1, 10)
@@ -2177,6 +2225,7 @@ function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗
     ScheduleCall(0.3, BA_InstallDlc3BoltPatch) -- dlc3 脚本环境可能还没就绪，1 秒后再补一次
     ScheduleCall(1.3, BA_InstallDlc3BoltPatch)
 end
+
 dofile(path .. "/displayname.lua")
 dofile(path .. "/publishedfileid.lua")
 function BA_T()
@@ -2189,6 +2238,9 @@ function BA_MainRestart() -- 战斗真正重开时重置主COST共享状态并�
     BA_ResetUnlockHints()
     Cost_InitializeShared(true)
     initialization()
+    -- 重开战斗后引擎会把这些可用性开关恢复成数据表默认值，未到点的时间闸门要重新锁上
+    if not (data.costUnlocks and data.costUnlocks.COMPOSITE) then BA_HideCompositeMaterials() end
+    BA_ApplyDeviceUpgradeGate()
 end
 function BA_MainUpdate(frame) -- 在同步物理帧推进主COST恢复 装填惩罚 解锁和本地COST显示
     MSFClient.Pump(frame) -- 重试尚未就绪的 _MSF 设置注册
