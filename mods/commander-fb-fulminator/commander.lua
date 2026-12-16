@@ -86,6 +86,7 @@ local BA_ZAP_TIER_OF = {
     ["BA_Rei"] = 3,
     ["BA_Hiyori"] = 3,
     ["BA_HiyoriS"] = 3,
+    ["BA_Nonomi_Shell"] = 3,
     ["BA_Shiroko"] = 3,
     ["BA_Shiroko3"] = 3,
 
@@ -207,10 +208,31 @@ end
 
 -- 力场回血：原版按「最大 HP ÷ 主动时长」（15000 ÷ 24 ≈ 625/秒）回血，
 -- 现改成每秒回 √最大HP（9000 → 约 95/秒）。HP 从射弹参数读取，改 HP 会自动跟随。
+local BA_COST_MULTIPLIER_SCRIPT_PATHS = {
+    "mods/blue_archive_re/script.lua",
+    "blue_archive_re/script.lua",
+    "mods/3771869200/script.lua",
+    "3771869200/script.lua",
+}
+local function NotifyCommanderCostMultiplier()
+    for index = 1, #BA_COST_MULTIPLIER_SCRIPT_PATHS do
+        local ok, ret = pcall(CallScript, BA_COST_MULTIPLIER_SCRIPT_PATHS[index], TEAM_ANY, "BA_CommanderCostMultiplierSet", {teamId, "commander-fb-fulminator"}, -1)
+        if ok and ret == 1 then return true end
+    end
+    return false
+end
+
 local BA_vanillaLoad = Load
 function Load(...)
     if BA_vanillaLoad then BA_vanillaLoad(...) end
     if ForceFieldMaxHitpoints then
         ForceFieldRechargeHP = math.sqrt(ForceFieldMaxHitpoints)
     end
+    NotifyCommanderCostMultiplier()
+end
+
+local BA_vanillaOnRestart = OnRestart
+function OnRestart(...)
+    if BA_vanillaOnRestart then BA_vanillaOnRestart(...) end
+    NotifyCommanderCostMultiplier()
 end

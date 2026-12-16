@@ -74,6 +74,7 @@ if MarkDevicesOnActive then
 	"AliceA",
 	"Hiyori",
 	"HiyoriS",
+	"Nonomi",
 	}
 
 	MarkDevicesOnActive(WeaponsToMark, path .. "/effects/focus_icon.lua")
@@ -132,8 +133,47 @@ ScattershotPreviewChains =
 -- 强化与精准模式实现在集合 Mod 的 weapons/projectile_list.lua 与
 -- weapons/weapon_list.lua 里(被激活 Mod 的特殊文件,加载 pass 执行)。
 --------------------------------------------------------------------
-function Load(gameStart) end
-function OnActivation(active) end
+local SCATTERSHOT_SCRIPT_PATHS = {
+	"mods/blue_archive_re/script.lua",
+	"blue_archive_re/script.lua",
+	"mods/3771869200/script.lua",
+	"3771869200/script.lua",
+}
+local function NotifyScattershotMode()
+	for index = 1, #SCATTERSHOT_SCRIPT_PATHS do
+		local ok, ret = pcall(CallScript, SCATTERSHOT_SCRIPT_PATHS[index], TEAM_ANY, "BA_ScattershotModeSet", {teamId, 1}, -1)
+		if ok and ret == 1 then return true end
+	end
+	return false
+end
+local function NotifyScattershotActive(active)
+	local flag = active and 1 or 0
+	for index = 1, #SCATTERSHOT_SCRIPT_PATHS do
+		local ok, ret = pcall(CallScript, SCATTERSHOT_SCRIPT_PATHS[index], TEAM_ANY, "BA_ScattershotActiveSet", {teamId, flag}, -1)
+		if ok and ret == 1 then return true end
+	end
+	return false
+end
+local function NotifyCommanderCostMultiplier()
+	for index = 1, #SCATTERSHOT_SCRIPT_PATHS do
+		local ok, ret = pcall(CallScript, SCATTERSHOT_SCRIPT_PATHS[index], TEAM_ANY, "BA_CommanderCostMultiplierSet", {teamId, "commander-bpo-scattershot"}, -1)
+		if ok and ret == 1 then return true end
+	end
+	return false
+end
+function Load(gameStart)
+	NotifyScattershotMode()
+	NotifyCommanderCostMultiplier()
+end
+function OnActivation(active)
+	NotifyScattershotActive(active)
+end
+function OnRestart()
+	data.BA_ScattershotModeSent = nil
+	NotifyScattershotMode()
+	NotifyScattershotActive(false)
+	NotifyCommanderCostMultiplier()
+end
 function OnUpdate(timeDelta) end
 function OnDeviceTeamUpdated(oldTeamId, newTeamId, deviceId, saveName) end
 function OnDeviceCompleted(deviceTeamId, deviceId, saveName) end
@@ -159,6 +199,13 @@ function ReactorPositions(sideId)
 end
 
 function Update()
+	if not data.BA_ScattershotModeSent then
+		local tries = (data.BA_ScattershotModeTries or 0) + 1
+		data.BA_ScattershotModeTries = tries
+		if tries <= 100 then
+			data.BA_ScattershotModeSent = NotifyScattershotMode()
+		end
+	end
 	if not data.TrajectorySteps and teamId%MAX_SIDES == GetLocalTeamId()%MAX_SIDES then
 		local team1reactors = ReactorPositions(TEAM_1)
 		local team2reactors = ReactorPositions(TEAM_2)

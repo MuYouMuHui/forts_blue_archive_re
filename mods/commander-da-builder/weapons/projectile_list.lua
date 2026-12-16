@@ -91,6 +91,7 @@ ProjectilesToAffect =
 	"BA_Rei",
 	"BA_Hiyori",
 	"BA_HiyoriS",
+	"BA_Nonomi_Shell",
 }
 
 CommanderApplyModBase = function()

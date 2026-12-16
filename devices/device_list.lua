@@ -208,24 +208,24 @@ insertDevices{saveName = "BA_sensei", fileName = "sensei.lua", prereq = "BA_Z",
               buildTime = 20, scrap = 5, metal = 250, energy = 1500,
               metalRepair = 50, energyRepair = 1000, popCap = 20,
               igniteOnDestruct = true}
-insertDevices{saveName = "BA_Threeinone", fileName = "Threeinone.lua", prereq = "BA_Z",
-              buildTime = 30, scrap = 5, metal = 1000, energy = 10000,
+insertDevices{saveName = "BA_Millennium", fileName = "Millennium.lua", prereq = "BA_Z",
+              buildTime = 30, scrap = 5, metal = 800, energy = 8000,
               metalRepair = 280, energyRepair = 3000, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
-insertDevices{saveName = "BA_Millennium", fileName = "Millennium.lua", prereq = "BA_Z",
-              buildTime = 30, scrap = 5, metal = 1000, energy = 10000,
+insertDevices{saveName = "BA_Threeinone", fileName = "Threeinone.lua", prereq = "BA_Z",
+              buildTime = 30, scrap = 5, metal = 800, energy = 8000,
               metalRepair = 280, energyRepair = 3000, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
 insertDevices{saveName = "BA_Gehenna", fileName = "Gehenna.lua", prereq = "BA_Z",
-              buildTime = 30, scrap = 5, metal = 600, energy = 6000,
+              buildTime = 30, scrap = 5, metal = 800, energy = 8000,
               metalRepair = 280, energyRepair = 3000, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
 insertDevices{saveName = "BA_AbydosHighSchool", fileName = "AbydosHighSchool.lua", prereq = "BA_Z",
-              buildTime = 30, scrap = 5, metal = 500, energy = 5000,
+              buildTime = 30, scrap = 5, metal = 600, energy = 6000,
               metalRepair = 280, energyRepair = 3000, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
 insertDevices{saveName = "BA_SRTSchool", fileName = "SRTSchool.lua", prereq = "BA_Z",
-              buildTime = 30, scrap = 5, metal = 1000, energy = 10000,
+              buildTime = 30, scrap = 5, metal = 600, energy = 6000,
               metalRepair = 280, energyRepair = 3000, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
 insertDevices{saveName = "BA_HighlanderSchool", fileName = "HighlanderSchool.lua", prereq = "BA_Z",
@@ -233,7 +233,7 @@ insertDevices{saveName = "BA_HighlanderSchool", fileName = "HighlanderSchool.lua
               metalRepair = 280, energyRepair = 3000, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
 insertDevices{saveName = "BA_AriusSatelliteSchool", fileName = "AriusSatelliteSchool.lua", prereq = "BA_Z",
-              buildTime = 30, scrap = 5, metal = 100, energy = 1000,
+              buildTime = 30, scrap = 5, metal = 300, energy = 3000,
               metalRepair = 280, energyRepair = 3000, igniteOnDestruct = true,
               selectEffect = "ui/hud/technology/ui_technology", tech = true}
 

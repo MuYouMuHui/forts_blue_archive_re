@@ -108,6 +108,7 @@ local BA_ZAP_DAMAGE = {
     ["BA_Rei"] = 120,
     ["BA_Hiyori"] = 96,
     ["BA_HiyoriS"] = 72,
+    ["BA_Nonomi_Shell"] = 120,
     ["BA_Shiroko"] = 96,
     ["BA_Shiroko3"] = 96,
 

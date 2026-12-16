@@ -4,23 +4,23 @@ HeavyWeapons =
 }
 HeavyWeapons.Passive =
 {
-	BigAimingArc = L"All students and HeavyWeapons' aiming arcs are increased in size by 40%.",
-	ReducedReload = L"All students and HeavyWeapons' {Moonshot} {Firebird}  reload decreased by 10 percents.",
-	ReducedReloadMortar = L"Students' reload time decreased by 15%.",
-	BigAimingArc2 = L"All BA and HeavyWeapons' damage and splash-radius gain 10%.",
-	ReducedReload2 = L"",
+	BigAimingArc = L"This commander's cost growth rate +0%.",
+	ReducedReload = L"Aiming arcs of all heavy weapons and student weapons are increased in size by 40%.",
+	ReducedReloadMortar = L"Reload time of original heavy weapons {Moonshot} {Firebird} is reduced by 2 seconds.",
+	BigAimingArc2 = L"Reload time of student weapons is decreased by 15%.",
+	ReducedReload2 = L"Damage and splash radius of all BA and heavy weapons are increased by 10%.",
 	BigAimingArc3 = L"",
 	ReducedReload3 = L"",
-	ThrustIncrease = L"All missiles and rockets have 25% greater thrust.",
+	ThrustIncrease = L"",
 }
 HeavyWeapons.Active =
 {
-	IncreasedDirectDamage = L"All students and HeavyWeapons' damage increased by 40%.",
-	IncreasedSplashRadius = L"All students and HeavyWeapons' splash radius decreased by 5%.",
+	IncreasedDirectDamage = L"Direct damage of all heavy weapons and student weapons is increased by 40%.",
+	IncreasedSplashRadius = L"Splash radius of all heavy weapons and student weapons is decreased by 5%.",
 	IncreasedDirectDamage2 = L"",
 	IncreasedSplashRadius2 = L"",
 	IncreasedDirectDamage3 = L"",
 	IncreasedSplashRadius3 = L"",
-	SecondChanceShot = L"All students and HeavyWeapons reload instantly on miss.",
+	SecondChanceShot = L"All heavy and student weapons reload instantly on a miss.",
 
 }

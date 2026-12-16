@@ -306,6 +306,17 @@ local function scshotRefresh()
 	-- Age 多轮链:+1 轮 / ×1.1 平均分轮
 	local chains = 0
 	if type(Projectiles) == "table" then
+		-- 十六夜 野宫：主动期 5 轮 × 5 发齐射；被动期 55 发扫射
+		for _, proj in ipairs(Projectiles) do
+			if proj.SaveName == "BA_Nonomi_Shell" then
+				if active == true then
+					proj.NonomiScattershot = true
+				else
+					proj.NonomiScattershotPassive = true
+				end
+				break
+			end
+		end
 		for _, proj in ipairs(Projectiles) do
 			if type(proj.SaveName) == "string" and scshotIsBA(proj.SaveName)
 				and not scshotContainsAny(proj.SaveName, SCSHOT_SUPPORT_ROOTS)

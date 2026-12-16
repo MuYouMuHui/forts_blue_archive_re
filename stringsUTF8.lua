@@ -206,6 +206,10 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“不要！”",
                     "“啊！”",
                     "“哈！”"
+                }, {
+                    "“嗯嗯，准备好了！”",
+                    "“哎呀，轮到我了呀。”",
+                    "“野宫，出击！”"
                 }
             },
             scripts = {
@@ -213,12 +217,12 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                 BA_UNLOCK_KEI = "凯伊 已解锁！",
                 BA_UNLOCK_KEYSTONE = "拱心石 已解锁！",
                 BA_UNLOCK_DEVUPG = "装置升级 已解锁！",
-                BA_UNLOCK_AliceU = "天童 爱丽丝（王女） 已解锁！",
+                BA_UNLOCK_AliceU = "无名众神的王女 升级 已开放！",
                 BA_UNLOCK_LARGE = "大型武器 已解锁！",
                 BA_UNLOCK_HEAVY = "重型武器 已解锁！",
                 BA_HINT_LARGE = "大型武器 %s 后解锁",
                 BA_HINT_HEAVY = "重型武器 %s 后解锁",
-                BA_HINT_ALICEU = "王女爱丽丝 %s 后解锁",
+                BA_HINT_ALICEU = "无名众神的王女升级 %s 后开放",
                 BA_COST_OBSTEAM_SHOW = "显示BA队伍Cost信息",
                 BA_COST_OBSTEAM_HIDE = "隐藏BA队伍Cost信息",
                 BA_COST_OBSTEAM_TEAM = "队伍 ",
@@ -463,6 +467,10 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“No!”",
                     "“Ah!”",
                     "“Ha!”"
+                }, {
+                    "“Yeah yeah, all ready to go!”",
+                    "“Oh my, it's my turn already.”",
+                    "“Nonomi, moving out!”"
                 }
             },
             scripts = {
@@ -470,12 +478,12 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                 BA_UNLOCK_KEI = "Kei Unlocked!",
                 BA_UNLOCK_KEYSTONE = "KeyStone Unlocked!",
                 BA_UNLOCK_DEVUPG = "Device upgrades unlocked!",
-                BA_UNLOCK_AliceU = "Tendou Aris (Princess ver.) Unlocked!",
+                BA_UNLOCK_AliceU = "Princess of the Nameless Gods upgrade available!",
                 BA_UNLOCK_LARGE = "Large weapons unlocked!",
                 BA_UNLOCK_HEAVY = "Heavy weapons unlocked!",
                 BA_HINT_LARGE = "Large weapons unlock in %s",
                 BA_HINT_HEAVY = "Heavy weapons unlock in %s",
-                BA_HINT_ALICEU = "Princess Aris unlocks in %s",
+                BA_HINT_ALICEU = "Princess of the Nameless Gods upgrade available in %s",
                 BA_COST_OBSTEAM_SHOW = "Show BA Team Cost Info",
                 BA_COST_OBSTEAM_HIDE = "Hide BA Team Cost Info",
                 BA_COST_OBSTEAM_TEAM = "Team ",

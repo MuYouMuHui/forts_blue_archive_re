@@ -348,3 +348,11 @@ if alicea then
         t5901 = {Terminate = true}
     }
 end
+
+-- 十六夜 野宫：扫射间隔 0.08s -> 0.05s（脚本读取该字段）
+RegisterApplyMod(function()
+    local nonomiShell = FindProjectile("BA_Nonomi_Shell")
+    if nonomiShell then
+        nonomiShell.NonomiSweepInterval = 0.05
+    end
+end)

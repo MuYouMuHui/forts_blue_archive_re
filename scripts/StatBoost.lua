@@ -241,6 +241,33 @@ function FireChildProjectile(weaponId, teamId, targetPos, originalSaveName, conf
                           Vec3(velX, velY, 0), config.child_life or 1)
 end
 
+function StatBoost_MarkProjectileFromWeapon(projId, weaponId, teamId) -- 让脚本生成的射弹按开火武器位置补上强化标记
+    if not projId or projId <= 0 or not weaponId or not teamId then return end
+    if not DeviceExists(weaponId) then return end
+    local firePos = GetDevicePosition(weaponId)
+    if not firePos then return end
+    local saveName = GetDeviceType(weaponId)
+    for ownerId, tracker in pairs(data.statBoostTrackers) do
+        if tracker.active and tracker.config.mark_projectiles then
+            local filterList = tracker.config.filter_list
+            if not filterList or not filterList[saveName] then
+                local auraRadius = tracker.config.aura_radius
+                if auraRadius then
+                    local ownerPos = GetDevicePosition(ownerId)
+                    if ownerPos then
+                        local dx = firePos.x - ownerPos.x
+                        local dy = firePos.y - ownerPos.y
+                        if math.sqrt(dx * dx + dy * dy) <= auraRadius then
+                            MarkProjectile(projId, ownerId, teamId)
+                        end
+                    end
+                elseif tracker.teamId == teamId then
+                    MarkProjectile(projId, ownerId, teamId)
+                end
+            end
+        end
+    end
+end
 function MarkProjectile(projId, ownerDeviceId, teamId)
     local projSave = GetNodeProjectileSaveName(projId) -- 当前射弹SaveName
     if projSave and STATBOOST_BLOCKED_PROJECTILES[projSave] then return end

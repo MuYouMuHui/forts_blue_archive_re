@@ -4,7 +4,7 @@ Miser =
 }
 Miser.Passive =
 {
-	DeviceReclaim = L"100% of metal is reclaimed from devices and weapons.",
+	DeviceReclaim = L"This commander's cost growth rate +0%.",
 	StructureReclaim = L"75% of metal is reclaimed from structure.",
 	MineProduction = L"Mine and Super Mine productivity is increased by 5%.",
 	TurbineProduction = L"Turbine and Super Turbine productivity is increased by 5%.",

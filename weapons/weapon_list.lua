@@ -10,7 +10,7 @@ local BA_WEAPON_ICON_NAMES = {
     "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
     "Atsuko", "MomoiM", "MidoriM", "AliceM", "AliceA", "AliceU", "Yuzu",
     "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "Hibiki", "Rei",
-    "Hiyori", "HiyoriS"
+    "Hiyori", "HiyoriS", "Nonomi"
 }
 for index = 1, #BA_WEAPON_ICON_NAMES do
     local name = BA_WEAPON_ICON_NAMES[index]
@@ -23,7 +23,7 @@ end
 -- 编组按钮（GroupButton）：按学院分 7 组，贴图 ui/textures/groups/Group-BA-<School>-{A,D,R,S}.png
 -- 新增本学院角色只改下面 BA_GROUP_WEAPONS 对应那一行
 -- ============================================================================
-local BA_GROUP_SCHOOLS = { "Trinity", "Millennium", "Gehenna", "Abydos", "SRT",
+local BA_GROUP_SCHOOLS = { "Millennium", "Trinity", "Gehenna", "Abydos", "SRT",
                            "Highlander", "Arius" }
 local BA_GROUP_WEAPONS = {
     Trinity    = { "Suzumi", "Koharu", "Mari", "Hinata", "Azusa", "AzusaS", "Hanako",
@@ -34,7 +34,7 @@ local BA_GROUP_WEAPONS = {
     Gehenna     = { "Junko", "Iori", "Sena", "Kayoko", "Ibuki", "Iroha", "Iroha2",
                     "Mutsuki", "Hina", "Hina2" },
     Abydos      = { "Serika", "Serika2", "Ayane", "Shiroko", "Hoshino", "SerikaS",
-                    "HoshinoS", "HoshinoA" },
+                    "HoshinoS", "HoshinoA", "Nonomi" },
     SRT         = { "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi" },
     Arius       = { "Atsuko", "Hiyori", "HiyoriS" },
     Highlander  = { "Hikari", "Nozomi" },
@@ -45,6 +45,20 @@ for school, list in pairs(BA_GROUP_WEAPONS) do
         BA_GROUP_OF[list[index]] = school
     end
 end
+local BA_SCHOOL_PRIORITY = {}
+for index = 1, #BA_GROUP_SCHOOLS do
+    BA_SCHOOL_PRIORITY[BA_GROUP_SCHOOLS[index]] = index
+end
+local BA_SUPPORT_OTHER = { Ayane = true, Mari = true, Seia = true, BA_Ui = true, Atsuko = true, Sena = true, Yuuka = true }
+local BA_SUPPORT_BUFF = { Miyu = 1, Hikari = 2, AzusaS = 3, Kei = 4 }
+local BA_MAIN_SORT_TIER = {}
+local function BA_SetMainSortTier(tier, names)
+    for index = 1, #names do BA_MAIN_SORT_TIER[names[index]] = tier end
+end
+BA_SetMainSortTier(0, { "Serika2", "Serika", "Shiroko", "Hanako", "Reisa", "Hinata", "Junko", "Suzumi", "Kurumi", "Niko", "Koharu", "Miyako", "Hiyori", "HiyoriS",
+                        "Iori", "Nagisa", "Ibuki", "Maki", "SerikaS", "Hare", "Saki", "Momoi", "Azusa", "Midori", "Kayoko", "Mutsuki", "Alice", "Hoshino", "Hibiki", "Yuzu" })
+BA_SetMainSortTier(1, { "Iroha2", "Iroha", "MomoiM", "Nozomi", "MidoriM", "AliceM", "HoshinoS", "Rei", "Nonomi", "YuzuM" })
+BA_SetMainSortTier(2, { "Hina2", "Otogi", "Mika", "AliceA", "Hina", "AliceU", "Karin", "HoshinoA" })
 for index = 1, #BA_GROUP_SCHOOLS do
     local key = BA_GROUP_SCHOOLS[index]
     local function groupFrame(state)
@@ -91,6 +105,7 @@ function insertWeapons(cfg)
     end
     local weapon = {
         Enabled = (cfg.enabled ~= false),
+        BA_Weapon = true,
         SaveName = saveName,
         FileName = path .. "/weapons/" .. (cfg.fileName or (saveName .. ".lua")),
         Prerequisite = cfg.prereq,
@@ -149,12 +164,84 @@ function wUpgrade(eb, fw, uw, m, e, duration)
 end
 
 
+-- 禁用的原版武器白名单：只保留机枪手、狙击手、等离子激光束、磁力激光、火焰束、高射炮、霰弹枪、DLC3 闪电光束炮与 EMP 束
+local BA_ALLOWED_VANILLA_WEAPONS = {
+    machinegun = true,
+    sniper = true,
+    laser = true,
+    magnabeam = true,
+    firebeam = true,
+    flak = true,
+    shotgun = true,
+    lightningbeam = true,
+    emp_beam = true,
+}
+
 RegisterApplyMod(function()
     for k, v in ipairs(Weapons) do
         v.CanMove = false
+        if not v.BA_Weapon then
+            if not BA_ALLOWED_VANILLA_WEAPONS[v.SaveName] then
+                v.Enabled = false
+                v.ExcludeUnlockAll = true
+            end
+            if type(v.Upgrades) == "table" then
+                for _, upgrade in pairs(v.Upgrades) do
+                    if type(upgrade) == "table" and upgrade.SaveName and
+                        not BA_ALLOWED_VANILLA_WEAPONS[upgrade.SaveName] then
+                        upgrade.Enabled = false
+                    end
+                end
+            end
+        end
     end
     local w = FindWeapon("Yuuka")
     if w then w.CanMove = true end
+
+    -- 武器栏顺序：辅助（其他增益按学院 → 价格，4 名拐按强度 美游→光→梓→凯伊）在前，主战（学院 → 小中型/大型/重型 → 价格）在后；DFL 等无学院武器排最后
+    local baWeapons = {}
+    local baIndices = {}
+    for index = 1, #Weapons do
+        local weapon = Weapons[index]
+        if weapon and weapon.BA_Weapon then
+            local supportGroup = nil
+            if BA_SUPPORT_BUFF[weapon.SaveName] then
+                supportGroup = 1
+            elseif BA_SUPPORT_OTHER[weapon.SaveName] then
+                supportGroup = 0
+            end
+            local hasMainTier = BA_MAIN_SORT_TIER[weapon.SaveName] ~= nil
+            local sortClass = 2
+            if supportGroup then
+                sortClass = 0
+            elseif hasMainTier then
+                sortClass = 1
+            end
+            baWeapons[#baWeapons + 1] = {
+                weapon = weapon,
+                order = index,
+                sortClass = sortClass,
+                supportGroup = supportGroup or 0,
+                buffRank = BA_SUPPORT_BUFF[weapon.SaveName] or 0,
+                tier = BA_MAIN_SORT_TIER[weapon.SaveName] or 0,
+                school = BA_SCHOOL_PRIORITY[BA_GROUP_OF[weapon.SaveName]] or 99,
+                metal = weapon.MetalCost or 0
+            }
+            baIndices[#baIndices + 1] = index
+        end
+    end
+    table.sort(baWeapons, function(a, b)
+        if a.sortClass ~= b.sortClass then return a.sortClass < b.sortClass end
+        if a.sortClass == 0 and a.supportGroup ~= b.supportGroup then return a.supportGroup < b.supportGroup end
+        if a.sortClass == 0 and a.supportGroup == 1 and a.buffRank ~= b.buffRank then return a.buffRank < b.buffRank end
+        if a.school ~= b.school then return a.school < b.school end
+        if a.sortClass == 1 and a.tier ~= b.tier then return a.tier < b.tier end
+        if a.metal ~= b.metal then return a.metal < b.metal end
+        return a.order < b.order
+    end)
+    for index = 1, #baIndices do
+        Weapons[baIndices[index]] = baWeapons[index].weapon
+    end
 end)
 
 
@@ -228,12 +315,12 @@ insertWeapons{enabled = false, saveName = "MidoriM", prereq = "BA_Millennium",
 
 
 -- 柚子
-insertWeapons{enabled = false, saveName = "Yuzu", prereq = "BA_Millennium",
+insertWeapons{saveName = "Yuzu", prereq = "BA_Millennium",
               buildTime = 100, metal = 3500, energy = 40000}
               
 -- 柚子（女仆）
 insertWeapons{enabled = false, saveName = "YuzuM", prereq = "BA_Millennium",
-              buildTime = 200, metal = 6500, energy = 60000}
+              buildTime = 200, metal = 5200, energy = 48000}
               
 
 
@@ -247,9 +334,9 @@ insertWeapons{enabled = false, saveName = "AliceM", prereq = "BA_Millennium",
 insertWeapons{enabled = false, saveName = "AliceA", prereq = "BA_Millennium",
               buildTime = 240, metal = 10000, energy = 90000}
 
--- 天童 爱丽丝（王女）
-insertWeapons{enabled = false, saveName = "AliceU", prereq = "BA_Millennium",
-              scrap = 1, buildTime = 300, metal = 1000, energy = 9000}
+-- 天童 爱丽丝（王女）：仅由爱丽丝升级获得，40 分钟且前置装置齐备后开放升级按钮
+insertWeapons{enabled = false, saveName = "AliceU", prereq = "upgrade",
+              scrap = 1, buildTime = 200, metal = 1000, energy = 9000}
 
 -- 天童 柯伊
 insertWeapons{enabled = false, saveName = "Kei", prereq = "BA_Millennium",
@@ -330,6 +417,10 @@ insertWeapons{enabled = false, saveName = "HoshinoS", prereq = "BA_AbydosHighSch
 insertWeapons{enabled = false, saveName = "HoshinoA", prereq = "BA_AbydosHighSchool",
               scrap = 12, buildTime = 220, metal = 8000, energy = 88000}
 
+-- 十六夜 野宫
+insertWeapons{enabled = false, saveName = "Nonomi", prereq = "BA_AbydosHighSchool",
+              buildTime = 90, metal = 5200, energy = 48000}
+
 
 
 
@@ -393,6 +484,8 @@ wUpgrade(false, "Serika", "Serika2", 0, 0)
 wUpgrade(false, "Serika2", "Serika", 0, 0)
 
 wUpgrade(true, "Hiyori", "HiyoriS", 1200, 15000, 21.25)
+
+wUpgrade(false, "Alice", "AliceU", 1000, 9000, 200)
 
 -- 防御激光
 insertWeapons{saveName = "DFL", fileName = "DFL.lua", icon = "hud-beamlaser-icon",

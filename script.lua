@@ -73,28 +73,57 @@ STUData = {
     "Serika", "Ayane", "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi",
     "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
     "Atsuko", "Yuzu", "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "AliceA",
-    "AliceU","Hibiki","Rei"
+    "AliceU","Hibiki","Rei","Nonomi"
 } -- 全部角色武器SaveName列表
 costgeneratedevices = {
     BA_Z = 0.10,
-    BA_Threeinone = 0.03,
-    BA_Millennium = 0.03,
-    BA_Gehenna = 0.02,
-    BA_AbydosHighSchool = 0.03,
-    BA_SRTSchool = 0.02,
-    BA_HighlanderSchool = 0.02,
-    BA_AriusSatelliteSchool = 0.01,
-    UltimateSkillBook = 0.05,
-    MaterialBook = -0.12,
-    AliceU = -0.25,
     KeyStone = 0.3,
-} -- 各装置提供的COST每秒恢复量
+} -- 非学生类装置提供的固定COST每秒恢复量（学院科技改为学生倍率，奥秘之书改为总倍率，精通证书改为倍率扣减）
 coststoredevices = {
     BA_Z = 10,
-    MaterialBook = -1.2,
+    MaterialBook = -1,
     UltimateSkillBook = 0.2,
     KeyStone = 10,
  } -- 各装置提供的COST上限
+
+-- ==================== COST 恢复曲线（2026-12-16） ====================
+-- 学生武器基础 COST/s：小型 0.02 / 中型 0.04 / 大型 0.06 / 重型 0.08；辅助 0.02，4 个拐单独覆盖；DFL 不产出
+local BA_COST_WEAPON_CLASSES = {
+    { rate = 0.02, names = { "Serika2", "Serika", "Shiroko", "Hanako", "Reisa", "Hinata", "Junko", "Suzumi", "Kurumi", "Niko", "Koharu", "Miyako", "Hiyori", "HiyoriS" } },
+    { rate = 0.04, names = { "Iori", "Nagisa", "Ibuki", "Maki", "SerikaS", "Hare", "Saki", "Momoi", "Azusa", "Midori", "Kayoko", "Mutsuki", "Alice", "Hoshino", "Hibiki", "Yuzu" } },
+    { rate = 0.06, names = { "Iroha2", "Iroha", "MomoiM", "Nozomi", "MidoriM", "AliceM", "HoshinoS", "Rei", "Nonomi", "YuzuM" } },
+    { rate = 0.08, names = { "Hina2", "Otogi", "Mika", "AliceA", "Hina", "AliceU", "Karin", "HoshinoA" } },
+    { rate = 0.01, names = { "Ayane", "Mari", "Seia", "Miyu", "BA_Ui", "Atsuko", "Sena", "Yuuka", "Kei", "Hikari", "AzusaS" } },
+}
+local BA_COST_SUPPORT_OVERRIDES = { Miyu = 0.02, Kei = 0.05, Hikari = 0.04, AzusaS = 0.03 }
+local BA_COST_WEAPON_SCHOOLS = {
+    BA_Millennium = { "Maki", "Yuuka", "Hare", "Momoi", "Midori", "MomoiM", "MidoriM", "Yuzu", "YuzuM", "Alice", "AliceM", "AliceA", "AliceU", "Kei", "Hibiki", "Rei", "Karin" },
+    BA_Threeinone = { "Suzumi", "Koharu", "Mari", "Hinata", "Azusa", "AzusaS", "Hanako", "BA_Ui", "Reisa", "Seia", "Nagisa", "Mika" },
+    BA_Gehenna = { "Junko", "Iori", "Sena", "Kayoko", "Ibuki", "Iroha", "Iroha2", "Mutsuki", "Hina", "Hina2" },
+    BA_AbydosHighSchool = { "Serika", "Serika2", "Ayane", "Shiroko", "Hoshino", "SerikaS", "HoshinoS", "HoshinoA", "Nonomi" },
+    BA_SRTSchool = { "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi" },
+    BA_HighlanderSchool = { "Hikari", "Nozomi" },
+    BA_AriusSatelliteSchool = { "Atsuko", "Hiyori", "HiyoriS" },
+}
+local BA_COST_TECH_MULTIPLIER = {
+    BA_Millennium = 1.2,
+    BA_Threeinone = 1.2,
+    BA_Gehenna = 1.2,
+    BA_AbydosHighSchool = 1.1,
+    BA_SRTSchool = 1.1,
+    BA_HighlanderSchool = 1.0,
+    BA_AriusSatelliteSchool = 1.0,
+}
+local BA_WEAPON_COST_BASE = {}
+local BA_WEAPON_COST_SCHOOL = {}
+for index = 1, #BA_COST_WEAPON_CLASSES do
+    local group = BA_COST_WEAPON_CLASSES[index]
+    for _, name in ipairs(group.names) do BA_WEAPON_COST_BASE[name] = group.rate end
+end
+for name, rate in pairs(BA_COST_SUPPORT_OVERRIDES) do BA_WEAPON_COST_BASE[name] = rate end
+for school, names in pairs(BA_COST_WEAPON_SCHOOLS) do
+    for _, name in ipairs(names) do BA_WEAPON_COST_SCHOOL[name] = school end
+end
 costweapons = {
     Mika = 7,
     Azusa = 5,
@@ -151,6 +180,7 @@ costweapons = {
     Rei = 4,
     Hiyori = 0.5,
     HiyoriS = 1,
+    Nonomi = 5,
 
 } -- 各角色武器一次主开火需要消耗的COST
 local OrbitalProjectileSaveNames = {
@@ -222,35 +252,130 @@ function Cost_EnsureTeam(teamId) -- 确保指定队伍拥有完整COST共享状�
     if data.costrate[teamId] == nil then data.costrate[teamId] = 0 end
     if data.costlimit[teamId] == nil then data.costlimit[teamId] = 0 end
 end
-function Cost_DetachContributor(deviceId) -- 按设备ID幂等移除一个COST生产或存储贡献
-    local info = data.costContributors[deviceId] -- 已登记的COST贡献记录
-    if not info then return false end
-    teamaaddbcostrate(info.teamId, -(info.rate or 0))
-    teamaaddbcostlimit(info.teamId, -(info.limit or 0))
-    data.costContributors[deviceId] = nil
-    return true
+local BA_COMMANDER_COST_MULTIPLIERS = {
+    ["commander-bpo-scattershot"] = 0.8,
+    ["commander-cf-buster"] = 0.8,
+    ["commander-da-builder"] = 0.8,
+    ["commander-da-speed-demon"] = 0.8,
+    ["commander-fb-fulminator"] = 0.8,
+    ["commander-bpo-seep"] = 1,
+    ["commander-cf-moonshine"] = 1,
+    ["commander-da-overclocker"] = 1,
+    ["commander-iba-miser"] = 1,
+    ["commander-ee-fireman"] = 1,
+    ["commander-ee-heavy-weapons"] = 1,
+    ["commander-bpo-shockenaugh"] = 1.25,
+    ["commander-ee-marksman"] = 1.25,
+    ["commander-iba-spy"] = 1.25,
+    ["commander-iba-turtle"] = 1.25,
+    ["commander-cf-phantom"] = 1.5,
+} -- 各指挥官对全队 COST 恢复速度的倍率（只作用于恢复速度，不改上限）
+function BA_CommanderCostMultiplierSet(teamIdArg, commanderKeyArg) -- 供指挥官脚本通过 CallScript 上报当前指挥官
+    local targetTeam = tonumber(teamIdArg) or 0
+    if targetTeam <= 0 then return 0 end
+    local multiplier = BA_COMMANDER_COST_MULTIPLIERS[tostring(commanderKeyArg or "")]
+    if multiplier == nil then return 0 end
+    data.commanderCostMultiplier = data.commanderCostMultiplier or {}
+    data.commanderCostMultiplier[targetTeam % (MAX_SIDES or 100)] = multiplier
+    return 1
 end
-function Cost_AttachContributor(deviceId, teamId, saveName) -- 按当前真实设备ID登记一个COST生产或存储贡献并避免重复计算
+function Cost_ComputeTeamTotals() -- 按当前世界设备计算各队 COST 恢复速度与上限
+    local totals = {}
+    local teams = BA_GetActualTeamIds()
+    for index = 1, #teams do
+        totals[teams[index]] = {
+            rate = 0,
+            limit = 0,
+            staticPositive = 0,
+            staticNegative = 0,
+            weaponBaseBySchool = {},
+            techs = {},
+            books = 0,
+            materialBooks = 0
+        }
+    end
+    local deviceCount = GetTotalDeviceCount()
+    for index = 0, deviceCount - 1 do
+        local deviceId = GetTotalDeviceId(index)
+        if deviceId and deviceId > 0 and DeviceExists(deviceId) and not IsDummy(deviceId) then
+            local teamId = GetDeviceTeamIdActual(deviceId)
+            local total = totals[teamId]
+            if total then
+                local saveName = GetDeviceType(deviceId)
+                local limitValue = coststoredevices[saveName]
+                if limitValue then total.limit = total.limit + limitValue end
+                if BA_COST_TECH_MULTIPLIER[saveName] ~= nil then total.techs[saveName] = true end
+                if saveName == "UltimateSkillBook" then total.books = total.books + 1 end
+                if saveName == "MaterialBook" then total.materialBooks = total.materialBooks + 1 end
+                local baseRate = BA_WEAPON_COST_BASE[saveName]
+                if baseRate then
+                    local school = BA_WEAPON_COST_SCHOOL[saveName]
+                    total.weaponBaseBySchool[school] = (total.weaponBaseBySchool[school] or 0) + baseRate
+                end
+                local staticRate = costgeneratedevices[saveName]
+                if staticRate then
+                    if staticRate >= 0 then
+                        total.staticPositive = total.staticPositive + staticRate
+                    else
+                        total.staticNegative = total.staticNegative + staticRate
+                    end
+                end
+            end
+        end
+    end
+    for teamId, total in pairs(totals) do
+        local studentRate = 0
+        for school, base in pairs(total.weaponBaseBySchool) do
+            local multiplier = 1
+            if school and total.techs[school] then multiplier = BA_COST_TECH_MULTIPLIER[school] or 1 end
+            studentRate = studentRate + base * multiplier
+        end
+        local bookMultiplier = math.max(0, math.min(2.2, 1 + 0.08 * total.books - 0.15 * total.materialBooks))
+        local commanderMultiplier = 1
+        if data.commanderCostMultiplier then
+            commanderMultiplier = data.commanderCostMultiplier[teamId % (MAX_SIDES or 100)] or 1
+        end
+        total.rate = ((total.staticPositive + studentRate) * bookMultiplier + total.staticNegative) * commanderMultiplier
+    end
+    return totals
+end
+function Cost_RefreshAllTeams() -- 将最新计算值以差量同步到每队COST速率/上限（保留外部加成）
+    data.costComputedRate = data.costComputedRate or {}
+    data.costComputedLimit = data.costComputedLimit or {}
+    local totals = Cost_ComputeTeamTotals()
+    local teams = BA_GetActualTeamIds()
+    for index = 1, #teams do
+        local teamId = teams[index]
+        Cost_EnsureTeam(teamId)
+        local total = totals[teamId] or { rate = 0, limit = 0 }
+        local oldRate = data.costComputedRate[teamId] or 0
+        if total.rate ~= oldRate then
+            teamaaddbcostrate(teamId, total.rate - oldRate)
+            data.costComputedRate[teamId] = total.rate
+        end
+        local oldLimit = data.costComputedLimit[teamId] or 0
+        if total.limit ~= oldLimit then
+            teamaaddbcostlimit(teamId, total.limit - oldLimit)
+            data.costComputedLimit[teamId] = total.limit
+        end
+    end
+end
+function Cost_DetachContributor(deviceId) -- 按设备ID幂等移除一个COST生产或存储贡献
+    if not deviceId then return false end
+    if data.costContributors[deviceId] then
+        data.costContributors[deviceId] = nil
+        Cost_RefreshAllTeams()
+        return true
+    end
+    return false
+end
+function Cost_AttachContributor(deviceId, teamId, saveName) -- 按当前真实设备ID登记一个COST生产或存储贡献并立即刷新队伍曲线
     if not deviceId or deviceId <= 0 or not teamId or teamId <= 0 then
         return false
     end
-    local rate = costgeneratedevices[saveName] or 0 -- 当前设备提供的COST恢复速度
-    local limit = coststoredevices[saveName] or 0 -- 当前设备提供的COST上限
-    if rate == 0 and limit == 0 then return false end
     if DeviceExists(deviceId) and IsDummy(deviceId) then return false end
-    local oldInfo = data.costContributors[deviceId] -- 当前设备已经存在的贡献记录
-    if oldInfo and oldInfo.teamId == teamId and oldInfo.saveName == saveName and
-        oldInfo.rate == rate and oldInfo.limit == limit then return true end
-    if oldInfo then Cost_DetachContributor(deviceId) end
-    Cost_EnsureTeam(teamId)
-    data.costContributors[deviceId] = {
-        teamId = teamId,
-        saveName = saveName,
-        rate = rate,
-        limit = limit
-    }
-    teamaaddbcostrate(teamId, rate)
-    teamaaddbcostlimit(teamId, limit)
+    data.costContributors[deviceId] = { teamId = teamId, saveName = saveName }
+    Cost_RefreshAllTeams()
     return true
 end
 function Cost_RebuildContributors() -- 新战斗开始时从世界真实设备重新建立COST贡献表
@@ -258,23 +383,28 @@ function Cost_RebuildContributors() -- 新战斗开始时从世界真实设备�
     data.costrate = {} -- 重建后的各队伍COST恢复速度表
     data.costlimit = {} -- 重建后的各队伍COST上限表
     data.costContributors = {} -- 重建后的设备COST贡献表
+    data.costComputedRate = {}
+    data.costComputedLimit = {}
     local teams = BA_GetActualTeamIds() -- 当前战斗实际队伍列表
     for index = 1, #teams do Cost_EnsureTeam(teams[index]) end
     local deviceCount = GetTotalDeviceCount() -- 当前世界设备总数
     for index = 0, deviceCount - 1 do -- 循环变量用于按确定范围遍历当前数据
         local deviceId = GetTotalDeviceId(index) -- 当前世界设备ID
-        if deviceId and deviceId > 0 and DeviceExists(deviceId) then
+        if deviceId and deviceId > 0 and DeviceExists(deviceId) and not IsDummy(deviceId) then
             local teamId = GetDeviceTeamIdActual(deviceId) -- 当前设备完整队伍ID
             local saveName = GetDeviceType(deviceId) -- 当前设备SaveName
-            Cost_AttachContributor(deviceId, teamId, saveName)
+            data.costContributors[deviceId] = { teamId = teamId, saveName = saveName }
         end
     end
+    Cost_RefreshAllTeams()
 end
 function Cost_InitializeShared(gameStart) -- 初始化新战斗共享COST状态或恢复中途加入已有状态
     data.cost = data.cost or {}
     data.costrate = data.costrate or {}
     data.costlimit = data.costlimit or {}
     data.costContributors = data.costContributors or {}
+    data.costComputedRate = data.costComputedRate or {}
+    data.costComputedLimit = data.costComputedLimit or {}
     data.GameTimeFrames = data.GameTimeFrames or 0
     data.costUnlocks = data.costUnlocks or
                            {AzusaS = false, Kei = false, AliceU = false, LARGE = false,
@@ -754,6 +884,14 @@ BA_CHARACTER_CONFIG =
             voice = "Hiyori",
             cn = "日和（泳装）"
         },
+        -- 十六夜 野宫 Nonomi
+        ["Nonomi"] = {
+            index = 55,
+            image = path .. "/ui/textures/character/Nonomi.png",
+            size = Vec3(450, 750, 0),
+            offset = {200, 100},
+            cn = "野宫"
+        },
     }
 function getIndex(name) -- 根据角色SaveName获取角色文本索引
     local config = BA_CHARACTER_CONFIG[name] -- 当前角色动画配置
@@ -902,8 +1040,8 @@ function RemovePopup() -- 隐藏模组启动提示文本
     PopupHidden = true
 end
 -- 定时解锁武器分组（开局 Enabled=false 隐藏，到点由 EnableWeapon 放出）
-BA_LARGE_WEAPONS = {"Iroha", "HoshinoS", "Yuzu", "MomoiM", "Nozomi", "MidoriM", "AliceM", "Rei"} -- 大型武器（12 分钟）
-BA_HEAVY_WEAPONS = {"Otogi", "YuzuM", "Mika", "AliceA", "Hina", "Karin", "HoshinoA"} -- 重型武器（18 分钟，王女单独 40 分钟）
+BA_LARGE_WEAPONS = {"Iroha", "HoshinoS", "MomoiM", "Nozomi", "MidoriM", "AliceM", "Rei", "Nonomi", "YuzuM"} -- 大型武器（12 分钟）
+BA_HEAVY_WEAPONS = {"Otogi", "Mika", "AliceA", "Hina", "Karin", "HoshinoA"} -- 重型武器（18 分钟，王女单独 40 分钟）
 -- 定时解锁表里若出现装置，必须走 EnableDevice；这里显式登记，避免在 script 环境调用 FindWeapon/FindDevice
 local BA_UNLOCK_DEVICE_NAMES = {
     KeyStone = true
@@ -933,6 +1071,32 @@ function BA_ApplyDeviceUpgradeGate() -- 按解锁进度同步升级开关（重�
     local unlocked = data.costUnlocks and data.costUnlocks.DEVUPG == true
     return BA_SetDeviceUpgradeGate(unlocked)
 end
+local BA_ALICEU_UPGRADE_PREREQS = {"BA_Millennium", "BA_Z", "Kei"}
+function BA_AliceUPrereqsMet(teamId) -- 王女升级要求千禧年科技、什亭之匣与凯伊装置均已建成
+    for index = 1, #BA_ALICEU_UPGRADE_PREREQS do
+        if not HasDeviceInTeam(teamId, BA_ALICEU_UPGRADE_PREREQS[index]) then
+            return false
+        end
+    end
+    return true
+end
+function BA_ApplyAliceUUpgradeGate(force) -- 按 40 分钟解锁进度与前置装置同步 Alice→AliceU 升级按钮
+    if type(EnableWeaponUpgrade) ~= "function" then return false end
+    if force then data.aliceUUpgradeGate = nil end
+    data.aliceUUpgradeGate = data.aliceUUpgradeGate or {}
+    local unlocked = data.costUnlocks and data.costUnlocks.AliceU == true
+    local teams = BA_GetActualTeamIds()
+    for index = 1, #teams do
+        local teamId = teams[index]
+        local side = teamId % (MAX_SIDES or 100)
+        local enabled = unlocked and BA_AliceUPrereqsMet(teamId)
+        if data.aliceUUpgradeGate[side] ~= enabled then
+            EnableWeaponUpgrade("Alice", "AliceU", side, enabled)
+            data.aliceUUpgradeGate[side] = enabled
+        end
+    end
+    return true
+end
 function BA_EnableWeaponGroup(saveNames) -- 把一组武器/装置/材料对两个阵营同时放出
     for index = 1, #saveNames do
         local name = saveNames[index] -- 当前要解锁的条目名
@@ -954,7 +1118,7 @@ function BA_EnableWeaponGroup(saveNames) -- 把一组武器/装置/材料对两�
 end
 -- ==================== [测试开关] 快速测试时间轴：默认关闭用正式时间；调试时可临时打开 ====================
 local BA_TEST_UNLOCK = false -- true = 用下面的测试秒数；false = 正式时间（600/720/1080/1200/1800/2400）
-local BA_TEST_SECONDS = {AzusaS = 15, DEVUPG = 20, LARGE = 30, HEAVY = 45, COMPOSITE = 60, Kei = 60, AliceU = 75, KeyStone = 90}
+local BA_TEST_SECONDS = {AzusaS = 15, DEVUPG = 20, LARGE = 30, HEAVY = 45, COMPOSITE = 60, Kei = 60, AliceU = 45, KeyStone = 90}
 local function BA_UnlockSeconds(key, normalSeconds) -- 取解锁秒数（测试期用测试值）
     if BA_TEST_UNLOCK and BA_TEST_SECONDS[key] then return BA_TEST_SECONDS[key] end
     return normalSeconds
@@ -1053,7 +1217,7 @@ local BA_UNLOCK_SCHEDULE = {
     {key = "KeyStone", seconds = 1800, names = {"KeyStone"},
      popup = {id = "KEYSTONE_UNLOCK", textKey = "BA_UNLOCK_KEYSTONE", seconds = 8,
               colour = Colour(255, 190, 90, 255)}},
-    {key = "AliceU", seconds = 2400, names = {"AliceU"}}
+    {key = "AliceU", seconds = 2400, names = {}, weaponUpgrades = true}
 }
 
 function Cost_UpdateUnlocks() -- 在物理帧中按帧计数推进共享解锁状态
@@ -1065,6 +1229,7 @@ function Cost_UpdateUnlocks() -- 在物理帧中按帧计数推进共享解锁�
             data.costUnlocks[entry.key] = true
             BA_EnableWeaponGroup(entry.names)
             if entry.deviceUpgrades then BA_SetDeviceUpgradeGate(true) end
+            if entry.weaponUpgrades then BA_ApplyAliceUUpgradeGate() end
             if entry.popup then
                 DynamicUI_Show("HUD", entry.popup.id,
                                BA_STRINGS.Language[language].scripts[entry.popup.textKey],
@@ -1143,6 +1308,9 @@ function Cost_ActivateSuccessfulSkills(teamId, saveName, weaponId,
     end
     if saveName == "Alice" and Alice_Activate then
         Alice_Activate(weaponId, teamId, saveName, projectileNodeId)
+    end
+    if saveName == "Nonomi" and Nonomi_Activate then
+        Nonomi_Activate(weaponId, teamId, saveName, projectileNodeId)
     end
     if saveName == "Seia" and Seia_Activate then
         Seia_Activate(teamId, weaponId, projectileNodeId)
@@ -1911,7 +2079,7 @@ function BA_RegisterMSFSettings()
         sourceId = "BlueArchive_Re",
         name = "BlueArchive_Re",
         display = { chinese = "碧蓝档案 Re", english = "Blue Archive Re" },
-        version = "v0.9.6",
+        version = "v0.9.7",
         order = 10,
         path = path .. "/script.lua",
     })
@@ -2203,9 +2371,11 @@ function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗
     end
 
     Cost_InitializeShared(gameStart)
+    Cost_RefreshAllTeams()
     initialization()
     BA_HideCompositeMaterials() -- 复合装甲 20 分钟前对两个阵营都不出现
     BA_ApplyDeviceUpgradeGate() -- 三组装置升级开局锁死，到 10 分钟由解锁时间表放出
+    BA_ApplyAliceUUpgradeGate(true) -- 王女升级按钮开局锁死，40 分钟且前置装置齐备后开放
     if DEBUG_COST and gameStart then
         teamaaddbcostrate(1, 10)
         teamaaddbcostlimit(1, 10)
@@ -2237,16 +2407,22 @@ function BA_MainRestart() -- 战斗真正重开时重置主COST共享状态并�
     data.burstFireFrame = {}
     BA_ResetUnlockHints()
     Cost_InitializeShared(true)
+    Cost_RefreshAllTeams()
     initialization()
     -- 重开战斗后引擎会把这些可用性开关恢复成数据表默认值，未到点的时间闸门要重新锁上
     if not (data.costUnlocks and data.costUnlocks.COMPOSITE) then BA_HideCompositeMaterials() end
     BA_ApplyDeviceUpgradeGate()
+    BA_ApplyAliceUUpgradeGate(true)
 end
 function BA_MainUpdate(frame) -- 在同步物理帧推进主COST恢复 装填惩罚 解锁和本地COST显示
     MSFClient.Pump(frame) -- 重试尚未就绪的 _MSF 设置注册
     data.lastPhysicsFrame = frame
     data.GameTimeFrames = (data.GameTimeFrames or 0) + 1
     Cost_UpdateUnlocks()
+    if frame % FrameRate == 0 then
+        Cost_RefreshAllTeams() -- 每秒校正一次学生/科技/奥秘之书曲线
+        BA_ApplyAliceUUpgradeGate() -- 前置装置建成/摧毁后同步王女升级按钮
+    end
     BA_UpdateUnlockHints() -- 刷新/撤回右上角那一行解锁倒计时
     Cost_AccumulateOneSecond(frame)
     Cost_ProcessReloadPenalty(frame)

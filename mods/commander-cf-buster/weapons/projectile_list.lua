@@ -48,6 +48,7 @@ local BA_DAMAGE_CLASSES = {
         "BA_Hibiki_Shell",
         "BA_Rei",
         "BA_Hiyori", "BA_HiyoriS",
+        "BA_Nonomi_Shell",
     },
 
     -- 档4：重型（总伤害 ≥ 2000）

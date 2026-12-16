@@ -1,10 +1,10 @@
 ConstructEffect = "effects/device_construct.lua"
 CompleteEffect = "effects/device_complete.lua"
 
-Scale = 1.5
+Scale = 1.2
 SelectionWidth = 75
-SelectionHeight = 47
-SelectionOffset = { 0.0, -48}
+SelectionHeight = 50
+SelectionOffset = { 0.0, -51.0}
 Mass = 60.0
 HitPoints = 500.0 --生命值
 

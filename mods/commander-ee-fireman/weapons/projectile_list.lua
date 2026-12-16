@@ -137,6 +137,7 @@ CommanderApplyModBase = function()
 	"BA_AliceA_LaserImpact",
 	"BA_AliceA_LaserExp",
 	"BA_AliceA_LaserExp2",
+	"BA_Nonomi_Shell",
 	}
 
 	for k,inactive in ipairs(noactive) do
@@ -174,6 +175,15 @@ CommanderApplyModBase = function()
 			hiyoriShell.IncendiaryOffset = 75
 			hiyoriShell.AlwaysIncendiary = true
 		end
+	end
+
+	-- 十六夜 野宫：燃烧半径 240 / 加热 120
+	local nonomiShell = FindProjectile("BA_Nonomi_Shell")
+	if nonomiShell then
+		nonomiShell.IncendiaryRadius = 240
+		nonomiShell.IncendiaryRadiusHeated = 120
+		nonomiShell.IncendiaryOffset = 75
+		nonomiShell.AlwaysIncendiary = true
 	end
 
 	if active then
@@ -570,6 +580,7 @@ CommanderApplyModBase = function()
     		"BA_AliceA_LaserImpact",
     		"BA_AliceA_LaserExp",
     		"BA_AliceA_LaserExp2",
+    		"BA_Nonomi_Shell",
 		}
 
 		local extraSplashOverrides =

@@ -76,6 +76,132 @@ local ALICE_CONFIG = {
     text_color = Colour(51, 230, 230, 255),
     charge_duration = 1.5
 } -- Alice蓄力配置
+local NONOMI_CONFIG = {
+    trigger_save = "Nonomi",
+    bullet_type = "BA_Nonomi_Shell",
+    bullet_speed = 6000,
+    bullet_life = 5,
+    sweep_half_angle = 4,
+    sweep_start_delay = 3.6,
+    sweep_interval = 0.08,
+    sweep_count = 50,
+    scattershot_passive_count = 55,
+    spawn_forward = 100,
+    scattershot_rounds = 5,
+    scattershot_shots_per_round = 5,
+    scattershot_round_interval = 0.4
+} -- 野宫加特林扫射配置
+function BA_SpawnNonomiShell(weaponId, teamId, posX, posY, velX, velY, life) -- 生成一发野宫扫射炮弹
+    local projId = dlc2_CreateProjectile(NONOMI_CONFIG.bullet_type, "TANK_EXP", teamId,
+                                         Vec3(posX, posY, 0), Vec3(velX, velY, 0), life)
+    if projId and projId > 0 and StatBoost_MarkProjectileFromWeapon then
+        StatBoost_MarkProjectileFromWeapon(projId, weaponId, teamId)
+    end
+end
+local function Nonomi_QueryProjectileFlag(teamId, paramName) -- 读取指挥官补丁写在弹体表上的布尔标记（兼容完整队伍ID / side id）
+    if type(GetProjectileParamBool) ~= "function" then return false end
+    local ids = {teamId, teamId % (MAX_SIDES or 100)}
+    for index = 1, #ids do
+        local ok, value = pcall(GetProjectileParamBool, NONOMI_CONFIG.bullet_type, ids[index],
+                                paramName, false)
+        if ok and value == true then return true end
+    end
+    return false
+end
+local function Nonomi_QueryProjectileNumber(teamId, paramName, default) -- 读取指挥官补丁写在弹体表上的数值（兼容完整队伍ID / side id）
+    if type(GetProjectileParamFloat) ~= "function" then return default end
+    local ids = {teamId, teamId % (MAX_SIDES or 100)}
+    for index = 1, #ids do
+        local ok, value = pcall(GetProjectileParamFloat, NONOMI_CONFIG.bullet_type, ids[index],
+                                paramName, 0)
+        if ok and type(value) == "number" and value > 0 then return value end
+    end
+    return default
+end
+local function Nonomi_GetShotDirection(weaponId, projectileNodeId) -- 获取野宫开火时的同步方向
+    if projectileNodeId and NodeExists(projectileNodeId) then
+        local velocity = NodeVelocity(projectileNodeId) -- 野宫载体射弹速度
+        if velocity then
+            local length = math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y) -- 速度长度
+            if length > 0.001 then
+                return velocity.x / length, velocity.y / length
+            end
+        end
+    end
+    if DeviceExists(weaponId) then
+        local angle = math.rad(GetDeviceAngle(weaponId)) -- 野宫武器角度弧度
+        return math.cos(angle), math.sin(angle)
+    end
+    return 1, 0
+end
+function BA_ScattershotModeSet(teamIdArg, activeArg) -- 供散射大师指挥官脚本通过 CallScript 写入是否选中散射大师
+    local targetTeam = tonumber(teamIdArg) or 0
+    if targetTeam <= 0 then return 0 end
+    data.scattershotMode = data.scattershotMode or {}
+    local teamKey = targetTeam % (MAX_SIDES or 100)
+    data.scattershotMode[teamKey] = (tonumber(activeArg) == 1)
+    return 1
+end
+function BA_ScattershotActiveSet(teamIdArg, activeArg) -- 供散射大师指挥官脚本通过 CallScript 写入主动技能状态
+    local targetTeam = tonumber(teamIdArg) or 0
+    if targetTeam <= 0 then return 0 end
+    data.scattershotActive = data.scattershotActive or {}
+    local teamKey = targetTeam % (MAX_SIDES or 100)
+    data.scattershotActive[teamKey] = (tonumber(activeArg) == 1)
+    return 1
+end
+function Nonomi_Activate(weaponId, teamId, saveName, projectileNodeId) -- 野宫开火后延迟 3.6 秒启动 ±4° 正弦扫射
+    if saveName ~= NONOMI_CONFIG.trigger_save then return false end
+    if not DeviceExists(weaponId) then return false end
+    local origin = nil -- 扫射起点
+    if projectileNodeId and NodeExists(projectileNodeId) then
+        origin = NodePosition(projectileNodeId)
+    end
+    if not origin then origin = GetDevicePosition(weaponId) end
+    if not origin then return false end
+    local dirX, dirY = Nonomi_GetShotDirection(weaponId, projectileNodeId) -- 本次开火基准方向
+    local baseAngle = math.atan2(dirY, dirX) -- 本次开火基准角度
+    local teamKey = teamId % (MAX_SIDES or 100) -- 指挥官传的是 side id，这里统一成 side 键
+    local scattershotSelected = data.scattershotMode and data.scattershotMode[teamKey] == true -- 当前已选中散射大师（CallScript 通道）
+    local scattershotActive = scattershotSelected and data.scattershotActive and data.scattershotActive[teamKey] == true -- 散射主动技能期间
+    if not scattershotSelected and not scattershotActive then -- CallScript 未落地时退回弹体参数标记
+        scattershotActive = Nonomi_QueryProjectileFlag(teamId, "NonomiScattershot")
+        scattershotSelected = scattershotActive or Nonomi_QueryProjectileFlag(teamId, "NonomiScattershotPassive")
+    end
+    local sweepInterval = Nonomi_QueryProjectileNumber(teamId, "NonomiSweepInterval",
+                                                       NONOMI_CONFIG.sweep_interval) -- 实际单发间隔（飓风兼容会改为 0.05）
+    local function scheduleShot(delay, angle) -- 按指定延迟与发射角度排一发子弹
+        local dirShotX, dirShotY = math.cos(angle), math.sin(angle) -- 当前发射方向单位向量
+        local spawnX = origin.x + dirShotX * NONOMI_CONFIG.spawn_forward -- 子弹生成点向前偏移，避免打到自己
+        local spawnY = origin.y + dirShotY * NONOMI_CONFIG.spawn_forward
+        local velX = dirShotX * NONOMI_CONFIG.bullet_speed -- 当前射弹X速度
+        local velY = dirShotY * NONOMI_CONFIG.bullet_speed -- 当前射弹Y速度
+        ScheduleCall(delay, BA_SpawnNonomiShell, weaponId, teamId, spawnX, spawnY, velX, velY,
+                     NONOMI_CONFIG.bullet_life)
+    end
+    if scattershotActive then -- 散射主动：5 轮 × 每轮同时齐射 5 发，不摆动
+        for round = 0, NONOMI_CONFIG.scattershot_rounds - 1 do
+            local delay = NONOMI_CONFIG.sweep_start_delay
+                              + round * NONOMI_CONFIG.scattershot_round_interval
+            for shot = 0, NONOMI_CONFIG.scattershot_shots_per_round - 1 do
+                scheduleShot(delay, baseAngle)
+            end
+        end
+    else
+        local sweepCount = NONOMI_CONFIG.sweep_count -- 普通 50 发，散射被动 55 发
+        if scattershotSelected then
+            sweepCount = NONOMI_CONFIG.scattershot_passive_count
+        end
+        local sweepSign = dirX >= 0 and -1 or 1 -- 先向上偏转的旋转方向
+        for index = 0, sweepCount - 1 do
+            local phase = 2 * math.pi * index / (sweepCount - 1) -- 正弦第一个周期的相位
+            local offset = sweepSign * math.rad(NONOMI_CONFIG.sweep_half_angle) * math.sin(phase) -- 相对基准线的角度偏移
+            scheduleShot(NONOMI_CONFIG.sweep_start_delay + index * sweepInterval,
+                         baseAngle + offset)
+        end
+    end
+    return true
+end
 BA_CHARACTER_WHITELIST = {
     Alice = true,
     Sena = true,

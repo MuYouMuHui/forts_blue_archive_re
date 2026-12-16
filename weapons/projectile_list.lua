@@ -215,6 +215,7 @@ BA_SHIELD_FLAGS = {
     BA_Kayoko2 = { Destroy = true },
     BA_Mutsuki = { Destroy = true },
     BA_Rei = { Destroy = true },
+    BA_Nonomi_Shell = { Destroy = true },
     BA_Hina2 = { Destroy = true },
     BA_Otogi = { Destroy = true },
     BA_Otogi2 = { Destroy = true },
@@ -7974,6 +7975,88 @@ table.insert(Projectiles, {
         }
     }
 })
+-- 十六夜 野宫：加特林扫射载体（50 发由 scripts/BA_Characters.lua 按 ±10° 正弦逐发生成）
+NonomiAge = {
+    t7600 = {Terminate = true}
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_Nonomi",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20000,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 1,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 2500,
+    SpeedIndicatorFactor = 0.05,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
+        Age = NonomiAge,
+        Penetrate = {
+            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
+        }
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Nonomi_Shell",
+    ProjectileType = "mortar",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 16,
+    ProjectileDrag = 0,
+    Impact = 20000,
+    DisableShields = false,
+    DeflectedByShields = true,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 5.0,
+    ProjectileShootDownRadius = 60,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 240.0,
+    ProjectileSplashDamage = 50.0,
+    ProjectileSplashDamageMaxRadius = 75.0,
+    ProjectileSplashMaxForce = 10000,
+    AntiAirHitpoints = 40,
+    SpeedIndicatorFactor = 0.25,
+    ProjectileIncendiary = true,
+    IncendiaryRadius = 125,
+    IncendiaryRadiusHeated = 75,
+    TrailEffect = "mods/weapon_pack/effects/20mmcannon_trail.lua",
+    Effects = {
+        Impact = {
+            ["default"] = "effects/impact_medium.lua",
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua",
+        },
+    },
+    DamageMultiplier = {
+        { SaveName = "sandbags", Direct = 0.6, Splash = 0.6 },
+    },
+})
 -- 爱丽丝临战 AliceA
 AliceAshot = {
     Effect = path .. "/effects/Alice_fire.lua",
@@ -8614,6 +8697,9 @@ Mat_type("BA_HoshinoS_Water", 2)
 Mat_type("BA_HoshinoA", 4)
 Mat_type("BA_HoshinoA_Shell", 4)
 Mat_type("BA_HoshinoA_BuckShot", 4)
+-- 野宫 贯穿属性
+Mat_type("BA_Nonomi", 3)
+Mat_type("BA_Nonomi_Shell", 3)
 
 Mat_type("BA_Serika", 2)
 Mat_type("BA_Serika2", 2)

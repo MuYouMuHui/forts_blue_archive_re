@@ -35,6 +35,18 @@ CommanderApplyModBase = function()
 end
 RegisterApplyMod(CommanderApplyModBase)
 
+local function NotifyCommanderCostMultiplier()
+	for index = 1, #MISER_SCRIPT_PATHS do
+		local ok, ret = pcall(CallScript, MISER_SCRIPT_PATHS[index], TEAM_ANY, "BA_CommanderCostMultiplierSet", {teamId, "commander-iba-miser"}, -1)
+		if ok and ret == 1 then return true end
+	end
+	return false
+end
+
+function Load(gameStart)
+	NotifyCommanderCostMultiplier()
+end
+
 function OnRestart()
 	isActive = false
 	local flag = 0
@@ -42,6 +54,7 @@ function OnRestart()
 		local ok, ret = pcall(CallScript, MISER_SCRIPT_PATHS[index], TEAM_ANY, "BA_MiserDiscountSet", {teamId, flag}, -1)
 		if ok and ret == 1 then break end
 	end
+	NotifyCommanderCostMultiplier()
 end
 
 -- 跨脚本通道：指挥官脚本无法直接调用模组脚本全局函数，
