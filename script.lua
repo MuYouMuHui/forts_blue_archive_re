@@ -5,6 +5,12 @@ dofile(path .. "/stringsUTF16.lua")
 dofile(path .. "/scripts/EventHandler.lua")
 dofile(path .. "/scripts/DynamicUI.lua")
 dofile(path .. "/scripts/MSFClient.lua")
+
+dofile(path .. "/Gu.lua")
+dofile(path .. "/displayname.lua")
+dofile(path .. "/publishedfileid.lua")
+
+-- ==================== 二、全局开关、常量与共享状态 ====================
 local FORCE_OBSERVER_MODE = false -- 调试时强制使用观察者COST界面的开关
 local DEBUG_COST = false -- 调试时额外增加COST恢复和上限的开关
 local MAX_COST_BARS = 10 -- 本地COST充能条最大显示数量
@@ -13,15 +19,15 @@ local BAR_HEIGHT = 18 -- 单个COST充能条高度
 local BAR_GAP = 4 -- 相邻COST充能条间距
 local RELOAD_PENALTY_SECONDS = 1 -- COST不足或眩晕后的装填惩罚延迟秒数
 local BURST_FIRE_GAP_FRAMES = 50 -- 连发武器（RoundsEachBurst>1）：同一次开火后续发数在此帧窗口内视为同一发
+local BA_SHOCKENAUGH_COST_PENALTY = 0.3 -- 什克诺夫主动期间敌方COST恢复速度固定扣减
+local BA_SHOCKENAUGH_BOOK_MULTIPLIER_PENALTY = 0.2 -- 什克诺夫主动期间敌方COST恢复倍率扣减（与奥秘之书/精通证书同环节）
 local FireAnimationState = {} -- 本地角色立绘动画状态表
 local CostBarBgNames = {} -- 本地COST背景条控件名称表
 local CostBarFgNames = {} -- 本地COST前景条控件名称表
-local CostBarCurrentWidths = {} -- 本地COST条当前显示宽度表
 local ObsBarBgNames = {} -- 观察者各队伍COST背景条名称表
 local ObsBarFgNames = {} -- 观察者各队伍COST前景条名称表
 local ObsTeamIds = {} -- 当前战斗实际存在的观察者队伍列表
 local CostBarVisible = false -- 本地COST条当前是否可见
-local PopupHidden = false -- 本地启动提示是否已经隐藏
 local CharacterDeathShown = {} -- 本地防止同一设备删除和摧毁事件重复播放死亡特效的记录
 local displayCostLast = 0 -- 本地COST平滑显示值
 local LocalTeamIdBA = 0 -- 当前实例本地队伍ID缓存
@@ -37,44 +43,10 @@ BA_MSF_REGISTERED = false -- _MSF 设置注册幂等标记（本地）
 language = "Chinese" -- 当前实例界面语言
 obsUIvisible = true -- 观察者COST面板显示开关
 timerate = 1 -- COST每秒恢复倍率
-BA_MUSIC = {
-    enabled = false, -- 总开关：false 则完全不碰原版音乐
-    forceSwitch = false, -- true = 注入后立刻切到新曲（会砍掉原版 Intro）
-    silence = 0, -- 覆盖曲间静默秒数（原版 30）；0 = 一首接一首
-    fadeOut = 2, -- 状态切换时旧曲淡出秒数
-    fadeIn = 4, -- 状态切换时新曲淡入秒数
-    states = { -- 固定单曲状态
-        Intro = "", -- 留空 = 保留原版 Intro
-        ReactorLow = "mods/BlueArchive/effects/Music/ReactorLow_REAoharu",
-        Win = "mods/BlueArchive/effects/Music/Win_PartyTime",
-        Lose = "mods/BlueArchive/effects/Music/Lose_FadeOut",
-    },
-    pools = { -- 随机池：每次进该状态随机挑一首
-        Idle = {
-            "mods/BlueArchive/effects/Music/Idle_StepByStep",
-            "mods/BlueArchive/effects/Music/Idle_ConstantModerato",
-            "mods/BlueArchive/effects/Music/Idle_LovelyPicnic",
-            "mods/BlueArchive/effects/Music/Idle_FutureLab",
-        },
-        Intense = {
-            "mods/BlueArchive/effects/Music/Intense_MechanicalJungle",
-            "mods/BlueArchive/effects/Music/Intense_ARES",
-            "mods/BlueArchive/effects/Music/Intense_TechNTech",
-            "mods/BlueArchive/effects/Music/Intense_Accelerator",
-        },
-    },
-} -- 背景音乐替换配置
-BA_MUSIC_STATES = { "Intro", "ReactorLow", "Win", "Lose" } -- 固定单曲状态
-BA_MUSIC_POOLS = { "Idle", "Intense" } -- 随机池状态
-STUData = {
-    "Mika", "Azusa", "Suzumi", "Hanako", "Nagisa", "Yuuka", "Hare", "Momoi",
-    "Midori", "Hinata", "Karin", "Alice", "Kei", "Seia", "Kayoko", "Junko",
-    "Iori", "Mutsuki", "Hina", "Sena", "Iroha", "Ibuki", "Shiroko", "Hoshino",
-    "Serika", "Ayane", "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi",
-    "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
-    "Atsuko", "Yuzu", "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "AliceA",
-    "AliceU","Hibiki","Rei","Nonomi"
-} -- 全部角色武器SaveName列表
+
+-- ==================== 三、COST 系统 ====================
+
+-- ---------- 3.1 COST 配置数据 ----------
 costgeneratedevices = {
     BA_Z = 0.10,
     KeyStone = 0.3,
@@ -86,7 +58,7 @@ coststoredevices = {
     KeyStone = 10,
  } -- 各装置提供的COST上限
 
--- ==================== COST 恢复曲线（2026-12-16） ====================
+-- ==================== COST 恢复曲线 ====================
 -- 学生武器基础 COST/s：小型 0.02 / 中型 0.04 / 大型 0.06 / 重型 0.08；辅助 0.02，4 个拐单独覆盖；DFL 不产出
 local BA_COST_WEAPON_CLASSES = {
     { rate = 0.02, names = { "Serika2", "Serika", "Shiroko", "Hanako", "Reisa", "Hinata", "Junko", "Suzumi", "Kurumi", "Niko", "Koharu", "Miyako", "Hiyori", "HiyoriS" } },
@@ -124,6 +96,7 @@ for name, rate in pairs(BA_COST_SUPPORT_OVERRIDES) do BA_WEAPON_COST_BASE[name] 
 for school, names in pairs(BA_COST_WEAPON_SCHOOLS) do
     for _, name in ipairs(names) do BA_WEAPON_COST_SCHOOL[name] = school end
 end
+
 costweapons = {
     Mika = 7,
     Azusa = 5,
@@ -183,18 +156,8 @@ costweapons = {
     Nonomi = 5,
 
 } -- 各角色武器一次主开火需要消耗的COST
-local OrbitalProjectileSaveNames = {
-    BA_Ayane2 = true,
-    BA_Nagisa2 = true,
-    BA_Saki2 = true,
-    BA_Hinata2 = true,
-    BA_Nozomi2 = true,
-    BA_Momoi_s = true,
-    BA_Midori_s = true,
-    BA_Mutsuki = true,
-    BA_Yuuka2 = true
-} -- 需要记录完整队伍归属的轨道或命中特殊射弹集合
 
+-- ---------- 3.2 COST 对外 API ----------
 -- 对外 API（勿删）：局内被外部脚本/扩展调用，用于动态增删 COST 恢复/上限装置配置，
 -- 解决「局内删掉 COST 装置后出现状态残留」的问题。本模组内可能 0 引用，不能当死代码清理。
 function addCGD(saveName, value) -- 动态加入或覆盖一个COST恢复装置配置
@@ -209,9 +172,8 @@ end
 function remCSD(saveName) -- 动态移除一个COST上限装置配置
     coststoredevices[saveName] = nil
 end
-function startmusic() -- 播放进入战斗时的开场「Blue Archive」喊声（与 BA_MUSIC 的 BGM 开关无关）
-    StartStream("mods/BlueArchive/effects/StartMusic", 1)
-end
+
+-- ---------- 3.3 COST 基础运算 ----------
 function teamaaddbcost(teamId, delta) -- 按当前上限安全增加或扣减指定队伍COST
     local oldValue = data.cost[teamId] or 0 -- 修改前的队伍COST
     local limit = data.costlimit[teamId] or 0 -- 当前队伍COST上限
@@ -252,6 +214,8 @@ function Cost_EnsureTeam(teamId) -- 确保指定队伍拥有完整COST共享状�
     if data.costrate[teamId] == nil then data.costrate[teamId] = 0 end
     if data.costlimit[teamId] == nil then data.costlimit[teamId] = 0 end
 end
+
+-- ---------- 3.4 指挥官 COST 倍率 ----------
 local BA_COMMANDER_COST_MULTIPLIERS = {
     ["commander-bpo-scattershot"] = 0.8,
     ["commander-cf-buster"] = 0.8,
@@ -268,7 +232,7 @@ local BA_COMMANDER_COST_MULTIPLIERS = {
     ["commander-ee-marksman"] = 1.25,
     ["commander-iba-spy"] = 1.25,
     ["commander-iba-turtle"] = 1.25,
-    ["commander-cf-phantom"] = 1.5,
+    ["commander-cf-phantom"] = 1,
 } -- 各指挥官对全队 COST 恢复速度的倍率（只作用于恢复速度，不改上限）
 function BA_CommanderCostMultiplierSet(teamIdArg, commanderKeyArg) -- 供指挥官脚本通过 CallScript 上报当前指挥官
     local targetTeam = tonumber(teamIdArg) or 0
@@ -276,9 +240,13 @@ function BA_CommanderCostMultiplierSet(teamIdArg, commanderKeyArg) -- 供指挥�
     local multiplier = BA_COMMANDER_COST_MULTIPLIERS[tostring(commanderKeyArg or "")]
     if multiplier == nil then return 0 end
     data.commanderCostMultiplier = data.commanderCostMultiplier or {}
+    data.commanderKey = data.commanderKey or {}
     data.commanderCostMultiplier[targetTeam % (MAX_SIDES or 100)] = multiplier
+    data.commanderKey[targetTeam % (MAX_SIDES or 100)] = tostring(commanderKeyArg or "")
     return 1
 end
+
+-- ---------- 3.5 COST 曲线计算与刷新 ----------
 function Cost_ComputeTeamTotals() -- 按当前世界设备计算各队 COST 恢复速度与上限
     local totals = {}
     local teams = BA_GetActualTeamIds()
@@ -330,12 +298,24 @@ function Cost_ComputeTeamTotals() -- 按当前世界设备计算各队 COST 恢�
             if school and total.techs[school] then multiplier = BA_COST_TECH_MULTIPLIER[school] or 1 end
             studentRate = studentRate + base * multiplier
         end
-        local bookMultiplier = math.max(0, math.min(2.2, 1 + 0.08 * total.books - 0.15 * total.materialBooks))
+        local shockenaughPenalty = data.shockenaughCostPenalty and
+                                       data.shockenaughCostPenalty[teamId % (MAX_SIDES or 100)]
+        local shockenaughPenaltyActive = shockenaughPenalty and
+                                             (shockenaughPenalty.expiresFrame or 0) > (data.lastPhysicsFrame or 0)
+        local bookMultiplierValue = 1 + 0.08 * total.books - 0.15 * total.materialBooks
+        if shockenaughPenaltyActive then
+            bookMultiplierValue = bookMultiplierValue - BA_SHOCKENAUGH_BOOK_MULTIPLIER_PENALTY
+        end
+        local bookMultiplier = math.max(0, math.min(2.2, bookMultiplierValue))
+        local staticNegative = total.staticNegative
+        if shockenaughPenaltyActive then
+            staticNegative = staticNegative - BA_SHOCKENAUGH_COST_PENALTY
+        end
         local commanderMultiplier = 1
         if data.commanderCostMultiplier then
             commanderMultiplier = data.commanderCostMultiplier[teamId % (MAX_SIDES or 100)] or 1
         end
-        total.rate = ((total.staticPositive + studentRate) * bookMultiplier + total.staticNegative) * commanderMultiplier
+        total.rate = ((total.staticPositive + studentRate) * bookMultiplier + staticNegative) * commanderMultiplier
     end
     return totals
 end
@@ -360,6 +340,8 @@ function Cost_RefreshAllTeams() -- 将最新计算值以差量同步到每队COS
         end
     end
 end
+
+-- ---------- 3.6 COST 贡献者登记与初始化 ----------
 function Cost_DetachContributor(deviceId) -- 按设备ID幂等移除一个COST生产或存储贡献
     if not deviceId then return false end
     if data.costContributors[deviceId] then
@@ -378,26 +360,6 @@ function Cost_AttachContributor(deviceId, teamId, saveName) -- 按当前真实�
     Cost_RefreshAllTeams()
     return true
 end
-function Cost_RebuildContributors() -- 新战斗开始时从世界真实设备重新建立COST贡献表
-    data.cost = {} -- 重建后的各队伍当前COST表
-    data.costrate = {} -- 重建后的各队伍COST恢复速度表
-    data.costlimit = {} -- 重建后的各队伍COST上限表
-    data.costContributors = {} -- 重建后的设备COST贡献表
-    data.costComputedRate = {}
-    data.costComputedLimit = {}
-    local teams = BA_GetActualTeamIds() -- 当前战斗实际队伍列表
-    for index = 1, #teams do Cost_EnsureTeam(teams[index]) end
-    local deviceCount = GetTotalDeviceCount() -- 当前世界设备总数
-    for index = 0, deviceCount - 1 do -- 循环变量用于按确定范围遍历当前数据
-        local deviceId = GetTotalDeviceId(index) -- 当前世界设备ID
-        if deviceId and deviceId > 0 and DeviceExists(deviceId) and not IsDummy(deviceId) then
-            local teamId = GetDeviceTeamIdActual(deviceId) -- 当前设备完整队伍ID
-            local saveName = GetDeviceType(deviceId) -- 当前设备SaveName
-            data.costContributors[deviceId] = { teamId = teamId, saveName = saveName }
-        end
-    end
-    Cost_RefreshAllTeams()
-end
 function Cost_InitializeShared(gameStart) -- 初始化新战斗共享COST状态或恢复中途加入已有状态
     data.cost = data.cost or {}
     data.costrate = data.costrate or {}
@@ -405,6 +367,12 @@ function Cost_InitializeShared(gameStart) -- 初始化新战斗共享COST状态�
     data.costContributors = data.costContributors or {}
     data.costComputedRate = data.costComputedRate or {}
     data.costComputedLimit = data.costComputedLimit or {}
+    if gameStart then
+        data.shockenaughCostPenalty = {}
+        data.shockenaughActive = {}
+    end
+    data.shockenaughCostPenalty = data.shockenaughCostPenalty or {}
+    data.shockenaughActive = data.shockenaughActive or {}
     data.GameTimeFrames = data.GameTimeFrames or 0
     data.costUnlocks = data.costUnlocks or
                            {AzusaS = false, Kei = false, AliceU = false, LARGE = false,
@@ -412,25 +380,467 @@ function Cost_InitializeShared(gameStart) -- 初始化新战斗共享COST状态�
     data.costFreeze = data.costFreeze or {}
     data.costReloadPenalty = data.costReloadPenalty or {}
     data.orbitalProjectileTeams = data.orbitalProjectileTeams or {}
+    data.phantomMoveOrigins = data.phantomMoveOrigins or {}
+    data.phantomRevertSources = data.phantomRevertSources or {}
+    data.phantomRevertTemps = data.phantomRevertTemps or {}
     data.lastPhysicsFrame = data.lastPhysicsFrame or 0
     data.World = GetWorldExtents()
     local teams = BA_GetActualTeamIds() -- 当前实例进入时重新发现的实际队伍列表
     for index = 1, #teams do Cost_EnsureTeam(teams[index]) end
 end
+
+-- ---------- 3.7 COST 扣费、技能触发与装填惩罚 ----------
+function Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame) -- 把失败开火的装填惩罚登记为同步物理帧延迟任务
+    data.costReloadPenalty[weaponId] = {
+        teamId = teamId,
+        saveName = saveName,
+        readyFrame = frame +
+            math.max(1, math.floor(FrameRate * RELOAD_PENALTY_SECONDS + 0.5))
+    }
+end
+function Cost_ProcessReloadPenalty(frame) -- 按设备ID稳定顺序执行已经到期的装填惩罚
+    if not data.costReloadPenalty or next(data.costReloadPenalty) == nil then
+        return -- 没有待处理惩罚时直接返回，避免每帧新建排序表
+    end
+    local ids = BA_SortedNumericKeys(data.costReloadPenalty) -- 按设备ID排序的装填惩罚列表
+    for index = 1, #ids do -- 循环变量用于按确定范围遍历当前数据
+        local weaponId = ids[index] -- 当前待处理武器ID
+        local info = data.costReloadPenalty[weaponId] -- 当前装填惩罚记录
+        if info and frame >= info.readyFrame then
+            if DeviceExists(weaponId) then
+                local period = GetWeaponReloadPeriodById(weaponId) -- 当前武器真实装填周期
+                SetWeaponReloadTime(weaponId, math.max(0, period -
+                                                           RELOAD_PENALTY_SECONDS))
+            end
+            data.costReloadPenalty[weaponId] = nil
+        end
+    end
+end
+function Cost_MigrateDeviceState(oldId, newId) -- 在升级或移动改变设备ID时迁移仍应延续的主COST延迟任务引用
+    if not oldId or oldId <= 0 or not newId or newId <= 0 or oldId == newId then
+        return
+    end
+    if data.costReloadPenalty[oldId] then
+        data.costReloadPenalty[newId] = data.costReloadPenalty[oldId];
+        data.costReloadPenalty[oldId] = nil
+    end
+end
+local BA_SHOCKENAUGH_COST_SWAPS = {
+    Momoi = "MomoiM",
+    Midori = "MidoriM",
+    Alice = "AliceM",
+    AliceM = "AliceA",
+    Hoshino = "HoshinoS",
+    HoshinoS = "HoshinoA",
+}
+function Cost_GetActualWeaponCost(teamId, saveName) -- 计算折扣系统（多来源乘算）与Seia状态共同作用后的本次真实COST
+    local costSaveName = saveName
+    local shockenaughKey = teamId % (MAX_SIDES or 100)
+    if data.shockenaughActive and data.shockenaughActive[shockenaughKey] and
+        data.shockenaughActive[shockenaughKey] > (data.lastPhysicsFrame or 0) then
+        local swappedSaveName = BA_SHOCKENAUGH_COST_SWAPS[saveName]
+        if swappedSaveName and costweapons[swappedSaveName] then
+            costSaveName = swappedSaveName
+        end
+    end
+    local originalCost = costweapons[costSaveName] -- 武器基础COST
+    if not originalCost then return nil, nil end
+    local discountMultiplier, discountSources = 1, {} -- 乘算后的系数与生效来源
+    if DiscountSystem_GetCombinedMultiplier then
+        discountMultiplier, discountSources = DiscountSystem_GetCombinedMultiplier(teamId)
+    else
+        local discountInfo = DiscountSystem_GetBestDiscount and
+                                 DiscountSystem_GetBestDiscount(teamId, saveName) or
+                                 nil -- 兼容旧接口
+        if discountInfo and discountInfo.discount and discountInfo.discount > 0 then
+            discountMultiplier = 1 - discountInfo.discount
+            discountSources = {discountInfo.weaponSave}
+        end
+    end
+    local actualCost = originalCost * (discountMultiplier or 1) -- 折扣后真实COST
+    -- 守财奴主动：本方 BA 武器 COST 再乘 0.5（标记由指挥官脚本经 CallScript 写入，键为 side id）
+    local miserKey = teamId % (MAX_SIDES or 100)
+    local miserFlag = (data.miserDiscount and data.miserDiscount[miserKey]) or (BA_MISER_ACTIVE and BA_MISER_ACTIVE[miserKey])
+    if miserFlag then
+        actualCost = actualCost * 0.5
+    end
+    if saveName ~= "Seia" and BA_IsSeiaActive and BA_IsSeiaActive(teamId) then
+        actualCost = actualCost * (SEIA_CONFIG.EX or 1)
+    end
+    return actualCost, discountSources
+end
+function Cost_ActivateSuccessfulSkills(teamId, saveName, weaponId,
+                                       projectileNodeId) -- 在主COST确认支付成功后统一激活角色共享技能
+    if Generic_EnterStage then Generic_EnterStage(weaponId, teamId, saveName) end
+    if saveName == "Sena" and Sena_Activate then
+        Sena_Activate(weaponId, teamId, saveName)
+    end
+    if saveName == "Alice" and Alice_Activate then
+        Alice_Activate(weaponId, teamId, saveName, projectileNodeId)
+    end
+    if saveName == "Nonomi" and Nonomi_Activate then
+        Nonomi_Activate(weaponId, teamId, saveName, projectileNodeId)
+    end
+    if saveName == "Seia" and Seia_Activate then
+        Seia_Activate(teamId, weaponId, projectileNodeId)
+    end
+    if saveName == "Atsuko" and ActivateDamageReduction then
+        local atsukoPosition = DeviceExists(weaponId) and
+                                   GetDevicePosition(weaponId) or nil -- Atsuko成功开火时用于烟雾表现的同步武器位置
+        if atsukoPosition then
+            SpawnEffect("mods/BlueArchive/effects/SmokeBomb", atsukoPosition)
+        end
+        ActivateDamageReduction(teamId, saveName)
+    end
+    if StatBoost_OnWeaponFiredSuccess then
+        StatBoost_OnWeaponFiredSuccess(teamId, saveName, weaponId,
+                                       projectileNodeId, 0)
+    end
+end
+function Cost_HandlePrimaryWeaponFired(teamId, saveName, weaponId,
+                                       projectileNodeId, projectileNodeIdFrom) -- 对角色武器主射弹执行眩晕校验 COST支付和成功技能激活
+    if projectileNodeIdFrom and projectileNodeIdFrom ~= 0 then return end
+    if not costweapons[saveName] then return end
+    Cost_EnsureTeam(teamId)
+    local frame = data.lastPhysicsFrame or 0 -- 当前同步物理帧
+    local weaponPos = DeviceExists(weaponId) and GetDevicePosition(weaponId) or
+                          Vec3(0, 0, 0) -- 当前武器同步位置
+    -- 连发武器每一发都会触发本函数：同一次开火的后续发数直接返回，
+    -- 避免重复扣 COST、重复播语音/文本/立绘（响 5 连发就是这个坑）
+    local burstKey = weaponId or 0 -- 当前武器ID（作为连发去重键）
+    data.burstFireFrame = data.burstFireFrame or {}
+    if frame - (data.burstFireFrame[burstKey] or -100000) < BURST_FIRE_GAP_FRAMES then
+        return
+    end
+    data.burstFireFrame[burstKey] = frame
+    if BA_IsWeaponStunned and BA_IsWeaponStunned(weaponId) then
+        warning("STUNNED", teamId, weaponPos)
+        if DeviceExists(weaponId) then
+            EMPDevice(weaponId, RELOAD_PENALTY_SECONDS)
+        end
+        if projectileNodeId and IsNodeProjectile(projectileNodeId) then
+            DestroyProjectile(projectileNodeId)
+        end
+        Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame)
+        return
+    end
+    local actualCost, discountSources = Cost_GetActualWeaponCost(teamId, saveName) -- 本次真实COST与折扣来源列表
+    if (data.cost[teamId] or 0) < (actualCost or math.huge) then
+        warning("ERROR", teamId, weaponPos)
+        if DeviceExists(weaponId) then
+            EMPDevice(weaponId, RELOAD_PENALTY_SECONDS)
+        end
+        if projectileNodeId and IsNodeProjectile(projectileNodeId) then
+            DestroyProjectile(projectileNodeId)
+        end
+        Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame)
+        return
+    end
+    teamaaddbcost(teamId, -actualCost)
+    if discountSources and DiscountSystem_NotifyUsed then
+        for index = 1, #discountSources do
+            DiscountSystem_NotifyUsed(teamId, discountSources[index])
+        end
+    end
+    if DiscountSystem_Success then DiscountSystem_Success(teamId, saveName) end
+    if saveName == "Junko" and DeviceExists(weaponId) and
+        GetDeviceHealth(weaponId) > 0.3 then
+        ApplyDamageToDevice(weaponId, 150)
+    end
+    Cost_ActivateSuccessfulSkills(teamId, saveName, weaponId, projectileNodeId)
+    warning(saveName, teamId, weaponPos)
+end
+function Cost_AccumulateOneSecond(frame) -- 在物理帧中按同步帧间隔为全部实际队伍结算一次COST恢复
+    local interval = math.max(1, math.floor(FrameRate * timerate + 0.5)) -- COST恢复结算物理帧间隔
+    if frame % interval ~= 0 then return end
+    local teams = BA_GetActualTeamIds() -- 当前战斗实际队伍列表
+    for index = 1, #teams do -- 循环变量用于按确定范围遍历当前数据
+        local teamId = teams[index] -- 当前结算队伍ID
+        Cost_EnsureTeam(teamId)
+        local frozen = data.costFreeze and data.costFreeze[teamId] -- 当前队伍COST冻结记录
+        local isFrozen = frozen == true or
+                             (type(frozen) == "number" and frozen > frame) or
+                             (type(frozen) == "table" and
+                                 (frozen.expireFrame or frozen.untilFrame or 0) >
+                                 frame) -- 当前队伍是否仍在冻结
+        if not isFrozen then
+            teamaaddbcost(teamId, data.costrate[teamId] or 0)
+        end
+    end
+end
+
+-- ---------- 3.8 COST 界面（本地 / 观察者） ----------
+function CreateCostBars() -- 创建或重建本地玩家十格COST充能条
+    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
+        local bgName = "CostBarBg" .. tostring(index) -- 当前背景条控件名
+        local fgName = "CostBarFg" .. tostring(index) -- 当前前景条控件名
+        if ControlExists("HUD", bgName) then DeleteControl("HUD", bgName) end
+        if ControlExists("HUD", fgName) then DeleteControl("HUD", fgName) end
+        local x = BA_COST_POSITION.x + (index - 1) * (BAR_WIDTH + BAR_GAP) -- 当前充能条X坐标
+        AddSpriteControl("HUD", bgName, "BA_P", ANCHOR_TOP_LEFT,
+                         Vec3(BAR_WIDTH, BAR_HEIGHT, 0),
+                         Vec3(x, BA_COST_POSITION.y, 0), false)
+        AddSpriteControl("HUD", fgName, "BA_R", ANCHOR_TOP_LEFT,
+                         Vec3(0, BAR_HEIGHT, 0), Vec3(x, BA_COST_POSITION.y, 0),
+                         false)
+        CostBarBgNames[index] = bgName
+        CostBarFgNames[index] = fgName
+    end
+    CostBarVisible = true
+    ApplyCostPosition()
+end
+function SetCostBarsVisible(visible) -- 统一显示或隐藏本地玩家全部COST条
+    CostBarVisible = visible == true
+    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
+        if CostBarBgNames[index] and ControlExists("HUD", CostBarBgNames[index]) then
+            ShowControl("HUD", CostBarBgNames[index], CostBarVisible)
+        end
+        if CostBarFgNames[index] and ControlExists("HUD", CostBarFgNames[index]) then
+            ShowControl("HUD", CostBarFgNames[index], CostBarVisible)
+        end
+    end
+end
+function ApplyCostPosition() -- 把当前本地COST位置配置应用到文字和全部充能条
+    local startX = BA_COST_POSITION.x -- 当前COST左上X坐标
+    local startY = BA_COST_POSITION.y -- 当前COST左上Y坐标
+    if ControlExists("HUD", "cost") then
+        SetControlAbsolutePos("HUD", "cost", Vec3(startX, startY - 20, 0))
+    end
+    if ControlExists("HUD", "cost_weapons") then
+        SetControlAbsolutePos("HUD", "cost_weapons",
+                              Vec3(startX, startY - 40, 0))
+    end
+    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
+        local x = startX + (index - 1) * (BAR_WIDTH + BAR_GAP) -- 当前充能条X坐标
+        if CostBarBgNames[index] and ControlExists("HUD", CostBarBgNames[index]) then
+            SetControlAbsolutePos("HUD", CostBarBgNames[index],
+                                  Vec3(x, startY, 0))
+        end
+        if CostBarFgNames[index] and ControlExists("HUD", CostBarFgNames[index]) then
+            SetControlAbsolutePos("HUD", CostBarFgNames[index],
+                                  Vec3(x, startY, 0))
+        end
+    end
+end
+function UpdateCostBars(displayOverride) -- 按共享COST或纯本地显示覆盖值刷新本地十格充能条且不写回data
+    local teamId = GetLocalTeamId() -- 当前本地队伍ID
+    if teamId <= 0 then
+        SetCostBarsVisible(false)
+        return
+    end
+    if not CostBarVisible then SetCostBarsVisible(true) end
+    local costValue = type(displayOverride) == "number" and displayOverride or
+                          (data.cost[teamId] or 0) -- 当前仅用于HUD绘制的COST值
+    local limitValue = math.min(MAX_COST_BARS,
+                                math.max(0, data.costlimit[teamId] or 0)) -- 当前本地显示上限
+    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
+        local fill = 0 -- 当前格填充比例
+        if index <= limitValue then
+            if costValue >= index then
+                fill = 1
+            elseif costValue > index - 1 then
+                fill = costValue - (index - 1)
+            end
+        end
+        local width = fill * BAR_WIDTH -- 当前格前景宽度
+        if CostBarFgNames[index] and ControlExists("HUD", CostBarFgNames[index]) then
+            SetControlSize("HUD", CostBarFgNames[index],
+                           Vec3(width, BAR_HEIGHT, 0))
+        end
+    end
+end
+function UpdateCostBarsQuality() -- 使用本地平滑值刷新高质量COST充能条动画且不改写共享COST
+    local teamId = GetLocalTeamId() -- 当前本地队伍ID
+    if teamId <= 0 then
+        SetCostBarsVisible(false)
+        return
+    end
+    local target = data.cost[teamId] or 0 -- 当前共享COST目标值
+    displayCostLast = math.abs(target - displayCostLast) > 0.01 and
+                          displayCostLast + (target - displayCostLast) * 0.1 or
+                          target
+    UpdateCostBars(displayCostLast)
+end
+function CreateObsCostBars() -- 根据当前战斗实际队伍动态创建观察者COST界面
+    ObsTeamIds = BA_GetActualTeamIds()
+    for row = 1, #ObsTeamIds do -- 循环变量用于按确定范围遍历当前数据
+        local teamId = ObsTeamIds[row] -- 当前观察队伍ID
+        local textName = "Obs_Text_" .. tostring(teamId) -- 当前观察队伍文字控件名
+        local baseY = 70 + (row - 1) * 38 -- 当前观察队伍行Y坐标
+        AddTextControl("HUD", textName, "Team " .. tostring(teamId),
+                       ANCHOR_TOP_LEFT, Vec3(10, baseY - 18, 0), false, "Normal")
+        ObsBarBgNames[teamId] = {}
+        ObsBarFgNames[teamId] = {}
+        for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
+            local bgName = "Obs_Bg_" .. tostring(teamId) .. "_" ..
+                               tostring(index) -- 当前观察背景条名称
+            local fgName = "Obs_Fg_" .. tostring(teamId) .. "_" ..
+                               tostring(index) -- 当前观察前景条名称
+            local x = 10 + (index - 1) * (BAR_WIDTH + BAR_GAP) -- 当前观察充能条X坐标
+            AddSpriteControl("HUD", bgName, "BA_P", ANCHOR_TOP_LEFT,
+                             Vec3(BAR_WIDTH, BAR_HEIGHT, 0), Vec3(x, baseY, 0),
+                             false)
+            AddSpriteControl("HUD", fgName, "BA_R", ANCHOR_TOP_LEFT,
+                             Vec3(0, BAR_HEIGHT, 0), Vec3(x, baseY, 0), false)
+            ObsBarBgNames[teamId][index] = bgName
+            ObsBarFgNames[teamId][index] = fgName
+        end
+    end
+end
+function CreateObsToggleBtn() -- 创建观察者COST界面显示隐藏按钮
+    if ControlExists("HUD", "ObsToggleBtn") then return end
+    AddTextButtonControl("HUD", "ObsToggleBtn", BA_STRINGS.Language[language]
+                             .scripts.BA_COST_OBSTEAM_HIDE, ANCHOR_TOP_LEFT,
+                         Vec3(450, 10, 0), false, "Normal")
+end
+function UpdateObsCostBars() -- 刷新观察者看到的全部实际队伍COST条和数值
+    for row = 1, #ObsTeamIds do -- 循环变量用于按确定范围遍历当前数据
+        local teamId = ObsTeamIds[row] -- 当前观察队伍ID
+        local visible = obsUIvisible == true and BA_ANIMATION_ENABLED ~= false -- 当前观察界面显示状态（COST动画关闭时一并隐藏）
+        if ControlExists("HUD", "Obs_Text_" .. tostring(teamId)) then
+            ShowControl("HUD", "Obs_Text_" .. tostring(teamId), visible)
+        end
+        for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
+            if ObsBarBgNames[teamId] and ObsBarBgNames[teamId][index] and
+                ControlExists("HUD", ObsBarBgNames[teamId][index]) then
+                ShowControl("HUD", ObsBarBgNames[teamId][index], visible)
+            end
+            if ObsBarFgNames[teamId] and ObsBarFgNames[teamId][index] and
+                ControlExists("HUD", ObsBarFgNames[teamId][index]) then
+                ShowControl("HUD", ObsBarFgNames[teamId][index], visible)
+            end
+        end
+        if visible then
+            local costValue = data.cost[teamId] or 0 -- 当前观察队伍COST
+            local limitValue = math.min(MAX_COST_BARS, math.max(0,
+                                                                data.costlimit[teamId] or
+                                                                    0)) -- 当前观察队伍显示上限
+            local rateValue = data.costrate[teamId] or 0 -- 当前观察队伍恢复速度
+            SetControlText("HUD", "Obs_Text_" .. tostring(teamId),
+                           BA_STRINGS.Language[language].scripts
+                               .BA_COST_OBSTEAM_TEAM .. tostring(teamId) ..
+                               " : " .. string.format("%.2f", limitValue) .. "/" ..
+                               string.format("%.2f", costValue) .. "  " ..
+                               string.format("%+.2f", rateValue))
+            for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
+                local fill = 0 -- 当前观察格填充比例
+                if index <= limitValue then
+                    if costValue >= index then
+                        fill = 1
+                    elseif costValue > index - 1 then
+                        fill = costValue - (index - 1)
+                    end
+                end
+                if ObsBarFgNames[teamId] and ObsBarFgNames[teamId][index] then
+                    SetControlSize("HUD", ObsBarFgNames[teamId][index],
+                                   Vec3(fill * BAR_WIDTH, BAR_HEIGHT, 0))
+                end
+            end
+        end
+    end
+end
+function Cost_UpdateLocalUI(frame) -- 在物理帧中仅刷新本地HUD而不改变共享战斗状态
+    local updateRate = BA_UPDATE_RATE or 5 -- 当前本地UI刷新间隔帧数
+    if frame % updateRate ~= 0 then return end
+    if BA_ANIMATION_ENABLED == false then
+        -- COST动画关闭：不再刷新充能条，并把已经创建的控件隐藏（等同旧版禁用行为）
+        if IsObserver then
+            UpdateObsCostBars()
+        else
+            SetCostBarsVisible(false)
+        end
+    elseif IsObserver then
+        UpdateObsCostBars()
+    elseif BA_PERFORMANCE_MODE == "fast" then
+        UpdateCostBars()
+    else
+        UpdateCostBarsQuality()
+    end
+    local teamId = GetLocalTeamId() -- 当前本地队伍ID
+    if teamId > 0 and ControlExists("HUD", "cost") then
+        SetControlText("HUD", "cost",
+                       string.format("%.2f", data.costlimit[teamId] or 0) .. "/" ..
+                           string.format("%.2f", data.cost[teamId] or 0) .. "  " ..
+                           string.format("%+.2f", data.costrate[teamId] or 0))
+    end
+end
+function Cost_UpdateSelectedWeaponText(deviceId) -- 根据本地选中角色武器显示折扣后的实时COST需求
+    if not deviceId or deviceId <= 0 or not DeviceExists(deviceId) then
+        return
+    end
+    local saveName = GetDeviceType(deviceId) -- 当前本地选中武器SaveName
+    if not costweapons[saveName] then
+        if ControlExists("HUD", "cost_weapons") then
+            DeleteControl("HUD", "cost_weapons")
+        end
+        data.costSelectedWeaponText = nil -- 清掉文本缓存，换选其他武器时重新计算
+        return
+    end
+    local teamId = GetDeviceTeamIdActual(deviceId) -- 当前选中武器完整队伍ID
+    local displayCost, discountInfo = Cost_GetActualWeaponCost(teamId, saveName) -- 当前显示COST和折扣来源
+    local extraText = "" -- 当前附加折扣说明
+    if discountInfo and discountInfo.discount and discountInfo.discount > 0 then
+        extraText = extraText .. " (-" ..
+                        string.format("%.0f%%", discountInfo.discount * 100) ..
+                        ")"
+    end
+    if saveName ~= "Seia" and BA_IsSeiaActive and BA_IsSeiaActive(teamId) then
+        if language == "Chinese" then
+            extraText = extraText .. " (圣娅 EX)"
+        else
+            extraText = extraText .. " (Seia EX)"
+        end
+    end
+    local miserKeyForText = teamId % (MAX_SIDES or 100)
+    if (data.miserDiscount and data.miserDiscount[miserKeyForText]) or (BA_MISER_ACTIVE and BA_MISER_ACTIVE[miserKeyForText]) then
+        if language == "Chinese" then
+            extraText = extraText .. " (守财奴 EX)"
+        else
+            extraText = extraText .. " (Miser EX)"
+        end
+    end
+    local text = BA_STRINGS.Language[language].scripts.BA_COST_FIRE_WEAPONS_TIP ..
+                     string.format("%.1f", displayCost or 0) .. extraText -- 本次要显示的文本
+    if data.costSelectedWeaponText == text and ControlExists("HUD", "cost_weapons") then
+        return -- 文本没变就不重设控件，省掉每帧的 SetControlText
+    end
+    data.costSelectedWeaponText = text
+    if not ControlExists("HUD", "cost_weapons") then
+        AddTextControl("HUD", "cost_weapons", "", ANCHOR_TOP_LEFT,
+                       Vec3(BA_COST_POSITION.x, BA_COST_POSITION.y - 40, 0),
+                       false, "Normal")
+    end
+    SetControlText("HUD", "cost_weapons", text)
+end
+function initialization() -- 兼容旧接口并初始化当前实例COST界面状态而不清空已恢复的共享data
+    LocalTeamIdBA = GetLocalTeamId()
+    IsObserver = LocalTeamIdBA == TEAM_OBS or FORCE_OBSERVER_MODE
+    displayCostLast = LocalTeamIdBA > 0 and (data.cost[LocalTeamIdBA] or 0) or 0
+    if not ControlExists("HUD", "cost") then
+        AddTextControl("HUD", "cost", "", ANCHOR_TOP_LEFT,
+                       Vec3(BA_COST_POSITION.x, BA_COST_POSITION.y - 20, 0),
+                       false, "Normal")
+    end
+end
+
+-- ==================== 四、角色与开火表现 ====================
+STUData = {
+    "Mika", "Azusa", "Suzumi", "Hanako", "Nagisa", "Yuuka", "Hare", "Momoi",
+    "Midori", "Hinata", "Karin", "Alice", "Kei", "Seia", "Kayoko", "Junko",
+    "Iori", "Mutsuki", "Hina", "Sena", "Iroha", "Ibuki", "Shiroko", "Hoshino",
+    "Serika", "Ayane", "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi",
+    "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
+    "Atsuko", "Yuzu", "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "AliceA",
+    "AliceU","Hibiki","Rei","Nonomi"
+} -- 全部角色武器SaveName列表
+
 function HasDeviceInTeam(teamId, deviceName) -- 检查完整队伍中是否存在一个已经完成的指定设备
     if not teamId or teamId <= 0 or not deviceName or deviceName == "" then
         return false
     end
     return FindDeviceInstance(deviceName, teamId, false, 0) ~= -1
 end
-function GetProjectileAngle(projectileNodeId) -- 根据同步射弹速度计算当前飞行角度
-    if not projectileNodeId or not IsNodeProjectile(projectileNodeId) then
-        return nil
-    end
-    local velocity = NodeVelocity(projectileNodeId) -- 当前射弹速度向量
-    local angleRad = math.atan2(velocity.y, velocity.x) -- 当前射弹方向弧度
-    return math.deg(angleRad)
-end
+
 function Characters_die(pos) -- 在同步设备死亡事件路径生成角色死亡特效
     if pos then SpawnEffect(path .. "/effects/Characters_die.lua", pos) end
 end
@@ -447,6 +857,7 @@ function Music_play(name, pos) -- 在同步成功开火或失败路径生成对�
                 nameParts[2], pos)
     end
 end
+
 BA_CHARACTER_CONFIG =
     { -- 变量BA_CHARACTER_CONFIG用于保存当前模块配置或状态
         -- 未花 Mika
@@ -923,15 +1334,6 @@ function BAFireEffect(name, teamId, pos, suffix, offsetOverride) -- 为本地所
         duration = 4.0
     }
 end
-function BAFireEffect_end(teamId, suffix) -- 立即结束指定本地角色立绘动画并清理控件
-    local actualSuffix = suffix or "" -- 当前动画后缀
-    local stateKey = tostring(teamId) .. ":" .. actualSuffix -- 当前动画本地唯一键
-    local info = FireAnimationState[stateKey] -- 当前动画状态
-    if info and ControlExists("HUD", info.name) then
-        DeleteControl("HUD", info.name)
-    end
-    FireAnimationState[stateKey] = nil
-end
 function BAFireEffect_control(suffix, offset) -- 兼容旧接口并由OnUpdate动画器统一接管角色立绘移动
     return
 end
@@ -1027,18 +1429,8 @@ function BA_UpdateFireAnimations(timeDelta) -- 在非同步显示帧中仅更新
         FireAnimationState[stateKey] = nil
     end
 end
-function RemovePopup() -- 隐藏模组启动提示文本
-    local names = {
-        "Modname", "Author", "Text0", "Text1", "Text2", "Text3", "Text4",
-        "Text5", "Text6"
-    } -- 需要隐藏的启动提示控件列表
-    for index = 1, #names do
-        if ControlExists("HUD", names[index]) then
-            ShowControl("HUD", names[index], false)
-        end
-    end
-    PopupHidden = true
-end
+
+-- ==================== 五、解锁与升级闸门 ====================
 -- 定时解锁武器分组（开局 Enabled=false 隐藏，到点由 EnableWeapon 放出）
 BA_LARGE_WEAPONS = {"Iroha", "HoshinoS", "MomoiM", "Nozomi", "MidoriM", "AliceM", "Rei", "Nonomi", "YuzuM"} -- 大型武器（12 分钟）
 BA_HEAVY_WEAPONS = {"Otogi", "Mika", "AliceA", "Hina", "Karin", "HoshinoA"} -- 重型武器（18 分钟，王女单独 40 分钟）
@@ -1238,421 +1630,22 @@ function Cost_UpdateUnlocks() -- 在物理帧中按帧计数推进共享解锁�
         end
     end
 end
-function Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame) -- 把失败开火的装填惩罚登记为同步物理帧延迟任务
-    data.costReloadPenalty[weaponId] = {
-        teamId = teamId,
-        saveName = saveName,
-        readyFrame = frame +
-            math.max(1, math.floor(FrameRate * RELOAD_PENALTY_SECONDS + 0.5))
-    }
-end
-function Cost_ProcessReloadPenalty(frame) -- 按设备ID稳定顺序执行已经到期的装填惩罚
-    if not data.costReloadPenalty or next(data.costReloadPenalty) == nil then
-        return -- 没有待处理惩罚时直接返回，避免每帧新建排序表
-    end
-    local ids = BA_SortedNumericKeys(data.costReloadPenalty) -- 按设备ID排序的装填惩罚列表
-    for index = 1, #ids do -- 循环变量用于按确定范围遍历当前数据
-        local weaponId = ids[index] -- 当前待处理武器ID
-        local info = data.costReloadPenalty[weaponId] -- 当前装填惩罚记录
-        if info and frame >= info.readyFrame then
-            if DeviceExists(weaponId) then
-                local period = GetWeaponReloadPeriodById(weaponId) -- 当前武器真实装填周期
-                SetWeaponReloadTime(weaponId, math.max(0, period -
-                                                           RELOAD_PENALTY_SECONDS))
-            end
-            data.costReloadPenalty[weaponId] = nil
-        end
-    end
-end
-function Cost_MigrateDeviceState(oldId, newId) -- 在升级或移动改变设备ID时迁移仍应延续的主COST延迟任务引用
-    if not oldId or oldId <= 0 or not newId or newId <= 0 or oldId == newId then
-        return
-    end
-    if data.costReloadPenalty[oldId] then
-        data.costReloadPenalty[newId] = data.costReloadPenalty[oldId];
-        data.costReloadPenalty[oldId] = nil
-    end
-end
-function Cost_GetActualWeaponCost(teamId, saveName) -- 计算折扣系统（多来源乘算）与Seia状态共同作用后的本次真实COST
-    local originalCost = costweapons[saveName] -- 武器基础COST
-    if not originalCost then return nil, nil end
-    local discountMultiplier, discountSources = 1, {} -- 乘算后的系数与生效来源
-    if DiscountSystem_GetCombinedMultiplier then
-        discountMultiplier, discountSources = DiscountSystem_GetCombinedMultiplier(teamId)
-    else
-        local discountInfo = DiscountSystem_GetBestDiscount and
-                                 DiscountSystem_GetBestDiscount(teamId, saveName) or
-                                 nil -- 兼容旧接口
-        if discountInfo and discountInfo.discount and discountInfo.discount > 0 then
-            discountMultiplier = 1 - discountInfo.discount
-            discountSources = {discountInfo.weaponSave}
-        end
-    end
-    local actualCost = originalCost * (discountMultiplier or 1) -- 折扣后真实COST
-    -- 守财奴主动：本方 BA 武器 COST 再乘 0.5（标记由指挥官脚本经 CallScript 写入，键为 side id）
-    local miserKey = teamId % (MAX_SIDES or 100)
-    local miserFlag = (data.miserDiscount and data.miserDiscount[miserKey]) or (BA_MISER_ACTIVE and BA_MISER_ACTIVE[miserKey])
-    if miserFlag then
-        actualCost = actualCost * 0.5
-    end
-    if saveName ~= "Seia" and BA_IsSeiaActive and BA_IsSeiaActive(teamId) then
-        actualCost = actualCost * (SEIA_CONFIG.EX or 1)
-    end
-    return actualCost, discountSources
-end
-function Cost_ActivateSuccessfulSkills(teamId, saveName, weaponId,
-                                       projectileNodeId) -- 在主COST确认支付成功后统一激活角色共享技能
-    if Generic_EnterStage then Generic_EnterStage(weaponId, teamId, saveName) end
-    if saveName == "Sena" and Sena_Activate then
-        Sena_Activate(weaponId, teamId, saveName)
-    end
-    if saveName == "Alice" and Alice_Activate then
-        Alice_Activate(weaponId, teamId, saveName, projectileNodeId)
-    end
-    if saveName == "Nonomi" and Nonomi_Activate then
-        Nonomi_Activate(weaponId, teamId, saveName, projectileNodeId)
-    end
-    if saveName == "Seia" and Seia_Activate then
-        Seia_Activate(teamId, weaponId, projectileNodeId)
-    end
-    if saveName == "Atsuko" and ActivateDamageReduction then
-        local atsukoPosition = DeviceExists(weaponId) and
-                                   GetDevicePosition(weaponId) or nil -- Atsuko成功开火时用于烟雾表现的同步武器位置
-        if atsukoPosition then
-            SpawnEffect("mods/BlueArchive/effects/SmokeBomb", atsukoPosition)
-        end
-        ActivateDamageReduction(teamId, saveName)
-    end
-    if StatBoost_OnWeaponFiredSuccess then
-        StatBoost_OnWeaponFiredSuccess(teamId, saveName, weaponId,
-                                       projectileNodeId, 0)
-    end
-end
-function Cost_HandlePrimaryWeaponFired(teamId, saveName, weaponId,
-                                       projectileNodeId, projectileNodeIdFrom) -- 对角色武器主射弹执行眩晕校验 COST支付和成功技能激活
-    if projectileNodeIdFrom and projectileNodeIdFrom ~= 0 then return end
-    if not costweapons[saveName] then return end
-    Cost_EnsureTeam(teamId)
-    local frame = data.lastPhysicsFrame or 0 -- 当前同步物理帧
-    local weaponPos = DeviceExists(weaponId) and GetDevicePosition(weaponId) or
-                          Vec3(0, 0, 0) -- 当前武器同步位置
-    -- 连发武器每一发都会触发本函数：同一次开火的后续发数直接返回，
-    -- 避免重复扣 COST、重复播语音/文本/立绘（响 5 连发就是这个坑）
-    local burstKey = weaponId or 0 -- 当前武器ID（作为连发去重键）
-    data.burstFireFrame = data.burstFireFrame or {}
-    if frame - (data.burstFireFrame[burstKey] or -100000) < BURST_FIRE_GAP_FRAMES then
-        return
-    end
-    data.burstFireFrame[burstKey] = frame
-    if BA_IsWeaponStunned and BA_IsWeaponStunned(weaponId) then
-        warning("STUNNED", teamId, weaponPos)
-        if DeviceExists(weaponId) then
-            EMPDevice(weaponId, RELOAD_PENALTY_SECONDS)
-        end
-        if projectileNodeId and IsNodeProjectile(projectileNodeId) then
-            DestroyProjectile(projectileNodeId)
-        end
-        Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame)
-        return
-    end
-    local actualCost, discountSources = Cost_GetActualWeaponCost(teamId, saveName) -- 本次真实COST与折扣来源列表
-    if (data.cost[teamId] or 0) < (actualCost or math.huge) then
-        warning("ERROR", teamId, weaponPos)
-        if DeviceExists(weaponId) then
-            EMPDevice(weaponId, RELOAD_PENALTY_SECONDS)
-        end
-        if projectileNodeId and IsNodeProjectile(projectileNodeId) then
-            DestroyProjectile(projectileNodeId)
-        end
-        Cost_QueueReloadPenalty(weaponId, teamId, saveName, frame)
-        return
-    end
-    teamaaddbcost(teamId, -actualCost)
-    if discountSources and DiscountSystem_NotifyUsed then
-        for index = 1, #discountSources do
-            DiscountSystem_NotifyUsed(teamId, discountSources[index])
-        end
-    end
-    if DiscountSystem_Success then DiscountSystem_Success(teamId, saveName) end
-    if saveName == "Junko" and DeviceExists(weaponId) and
-        GetDeviceHealth(weaponId) > 0.3 then
-        ApplyDamageToDevice(weaponId, 150)
-    end
-    Cost_ActivateSuccessfulSkills(teamId, saveName, weaponId, projectileNodeId)
-    warning(saveName, teamId, weaponPos)
-end
-function Cost_AccumulateOneSecond(frame) -- 在物理帧中按同步帧间隔为全部实际队伍结算一次COST恢复
-    local interval = math.max(1, math.floor(FrameRate * timerate + 0.5)) -- COST恢复结算物理帧间隔
-    if frame % interval ~= 0 then return end
-    local teams = BA_GetActualTeamIds() -- 当前战斗实际队伍列表
-    for index = 1, #teams do -- 循环变量用于按确定范围遍历当前数据
-        local teamId = teams[index] -- 当前结算队伍ID
-        Cost_EnsureTeam(teamId)
-        local frozen = data.costFreeze and data.costFreeze[teamId] -- 当前队伍COST冻结记录
-        local isFrozen = frozen == true or
-                             (type(frozen) == "number" and frozen > frame) or
-                             (type(frozen) == "table" and
-                                 (frozen.expireFrame or frozen.untilFrame or 0) >
-                                 frame) -- 当前队伍是否仍在冻结
-        if not isFrozen then
-            teamaaddbcost(teamId, data.costrate[teamId] or 0)
-        end
-    end
-end
-function CreateCostBars() -- 创建或重建本地玩家十格COST充能条
-    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
-        local bgName = "CostBarBg" .. tostring(index) -- 当前背景条控件名
-        local fgName = "CostBarFg" .. tostring(index) -- 当前前景条控件名
-        if ControlExists("HUD", bgName) then DeleteControl("HUD", bgName) end
-        if ControlExists("HUD", fgName) then DeleteControl("HUD", fgName) end
-        local x = BA_COST_POSITION.x + (index - 1) * (BAR_WIDTH + BAR_GAP) -- 当前充能条X坐标
-        AddSpriteControl("HUD", bgName, "BA_P", ANCHOR_TOP_LEFT,
-                         Vec3(BAR_WIDTH, BAR_HEIGHT, 0),
-                         Vec3(x, BA_COST_POSITION.y, 0), false)
-        AddSpriteControl("HUD", fgName, "BA_R", ANCHOR_TOP_LEFT,
-                         Vec3(0, BAR_HEIGHT, 0), Vec3(x, BA_COST_POSITION.y, 0),
-                         false)
-        CostBarBgNames[index] = bgName
-        CostBarFgNames[index] = fgName
-        CostBarCurrentWidths[index] = 0
-    end
-    CostBarVisible = true
-    ApplyCostPosition()
-end
-function SetCostBarsVisible(visible) -- 统一显示或隐藏本地玩家全部COST条
-    CostBarVisible = visible == true
-    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
-        if CostBarBgNames[index] and ControlExists("HUD", CostBarBgNames[index]) then
-            ShowControl("HUD", CostBarBgNames[index], CostBarVisible)
-        end
-        if CostBarFgNames[index] and ControlExists("HUD", CostBarFgNames[index]) then
-            ShowControl("HUD", CostBarFgNames[index], CostBarVisible)
-        end
-    end
-end
-function ApplyCostPosition() -- 把当前本地COST位置配置应用到文字和全部充能条
-    local startX = BA_COST_POSITION.x -- 当前COST左上X坐标
-    local startY = BA_COST_POSITION.y -- 当前COST左上Y坐标
-    if ControlExists("HUD", "cost") then
-        SetControlAbsolutePos("HUD", "cost", Vec3(startX, startY - 20, 0))
-    end
-    if ControlExists("HUD", "cost_weapons") then
-        SetControlAbsolutePos("HUD", "cost_weapons",
-                              Vec3(startX, startY - 40, 0))
-    end
-    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
-        local x = startX + (index - 1) * (BAR_WIDTH + BAR_GAP) -- 当前充能条X坐标
-        if CostBarBgNames[index] and ControlExists("HUD", CostBarBgNames[index]) then
-            SetControlAbsolutePos("HUD", CostBarBgNames[index],
-                                  Vec3(x, startY, 0))
-        end
-        if CostBarFgNames[index] and ControlExists("HUD", CostBarFgNames[index]) then
-            SetControlAbsolutePos("HUD", CostBarFgNames[index],
-                                  Vec3(x, startY, 0))
-        end
-    end
-end
-function UpdateCostBars(displayOverride) -- 按共享COST或纯本地显示覆盖值刷新本地十格充能条且不写回data
-    local teamId = GetLocalTeamId() -- 当前本地队伍ID
-    if teamId <= 0 then
-        SetCostBarsVisible(false)
-        return
-    end
-    if not CostBarVisible then SetCostBarsVisible(true) end
-    local costValue = type(displayOverride) == "number" and displayOverride or
-                          (data.cost[teamId] or 0) -- 当前仅用于HUD绘制的COST值
-    local limitValue = math.min(MAX_COST_BARS,
-                                math.max(0, data.costlimit[teamId] or 0)) -- 当前本地显示上限
-    for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
-        local fill = 0 -- 当前格填充比例
-        if index <= limitValue then
-            if costValue >= index then
-                fill = 1
-            elseif costValue > index - 1 then
-                fill = costValue - (index - 1)
-            end
-        end
-        local width = fill * BAR_WIDTH -- 当前格前景宽度
-        CostBarCurrentWidths[index] = width
-        if CostBarFgNames[index] and ControlExists("HUD", CostBarFgNames[index]) then
-            SetControlSize("HUD", CostBarFgNames[index],
-                           Vec3(width, BAR_HEIGHT, 0))
-        end
-    end
-end
-function UpdateCostBarsQuality() -- 使用本地平滑值刷新高质量COST充能条动画且不改写共享COST
-    local teamId = GetLocalTeamId() -- 当前本地队伍ID
-    if teamId <= 0 then
-        SetCostBarsVisible(false)
-        return
-    end
-    local target = data.cost[teamId] or 0 -- 当前共享COST目标值
-    displayCostLast = math.abs(target - displayCostLast) > 0.01 and
-                          displayCostLast + (target - displayCostLast) * 0.1 or
-                          target
-    UpdateCostBars(displayCostLast)
-end
-function CreateObsCostBars() -- 根据当前战斗实际队伍动态创建观察者COST界面
-    ObsTeamIds = BA_GetActualTeamIds()
-    for row = 1, #ObsTeamIds do -- 循环变量用于按确定范围遍历当前数据
-        local teamId = ObsTeamIds[row] -- 当前观察队伍ID
-        local textName = "Obs_Text_" .. tostring(teamId) -- 当前观察队伍文字控件名
-        local baseY = 70 + (row - 1) * 38 -- 当前观察队伍行Y坐标
-        AddTextControl("HUD", textName, "Team " .. tostring(teamId),
-                       ANCHOR_TOP_LEFT, Vec3(10, baseY - 18, 0), false, "Normal")
-        ObsBarBgNames[teamId] = {}
-        ObsBarFgNames[teamId] = {}
-        for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
-            local bgName = "Obs_Bg_" .. tostring(teamId) .. "_" ..
-                               tostring(index) -- 当前观察背景条名称
-            local fgName = "Obs_Fg_" .. tostring(teamId) .. "_" ..
-                               tostring(index) -- 当前观察前景条名称
-            local x = 10 + (index - 1) * (BAR_WIDTH + BAR_GAP) -- 当前观察充能条X坐标
-            AddSpriteControl("HUD", bgName, "BA_P", ANCHOR_TOP_LEFT,
-                             Vec3(BAR_WIDTH, BAR_HEIGHT, 0), Vec3(x, baseY, 0),
-                             false)
-            AddSpriteControl("HUD", fgName, "BA_R", ANCHOR_TOP_LEFT,
-                             Vec3(0, BAR_HEIGHT, 0), Vec3(x, baseY, 0), false)
-            ObsBarBgNames[teamId][index] = bgName
-            ObsBarFgNames[teamId][index] = fgName
-        end
-    end
-end
-function CreateObsToggleBtn() -- 创建观察者COST界面显示隐藏按钮
-    if ControlExists("HUD", "ObsToggleBtn") then return end
-    AddTextButtonControl("HUD", "ObsToggleBtn", BA_STRINGS.Language[language]
-                             .scripts.BA_COST_OBSTEAM_HIDE, ANCHOR_TOP_LEFT,
-                         Vec3(450, 10, 0), false, "Normal")
-end
-function UpdateObsCostBars() -- 刷新观察者看到的全部实际队伍COST条和数值
-    for row = 1, #ObsTeamIds do -- 循环变量用于按确定范围遍历当前数据
-        local teamId = ObsTeamIds[row] -- 当前观察队伍ID
-        local visible = obsUIvisible == true and BA_ANIMATION_ENABLED ~= false -- 当前观察界面显示状态（COST动画关闭时一并隐藏）
-        if ControlExists("HUD", "Obs_Text_" .. tostring(teamId)) then
-            ShowControl("HUD", "Obs_Text_" .. tostring(teamId), visible)
-        end
-        for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
-            if ObsBarBgNames[teamId] and ObsBarBgNames[teamId][index] and
-                ControlExists("HUD", ObsBarBgNames[teamId][index]) then
-                ShowControl("HUD", ObsBarBgNames[teamId][index], visible)
-            end
-            if ObsBarFgNames[teamId] and ObsBarFgNames[teamId][index] and
-                ControlExists("HUD", ObsBarFgNames[teamId][index]) then
-                ShowControl("HUD", ObsBarFgNames[teamId][index], visible)
-            end
-        end
-        if visible then
-            local costValue = data.cost[teamId] or 0 -- 当前观察队伍COST
-            local limitValue = math.min(MAX_COST_BARS, math.max(0,
-                                                                data.costlimit[teamId] or
-                                                                    0)) -- 当前观察队伍显示上限
-            local rateValue = data.costrate[teamId] or 0 -- 当前观察队伍恢复速度
-            SetControlText("HUD", "Obs_Text_" .. tostring(teamId),
-                           BA_STRINGS.Language[language].scripts
-                               .BA_COST_OBSTEAM_TEAM .. tostring(teamId) ..
-                               " : " .. string.format("%.2f", limitValue) .. "/" ..
-                               string.format("%.2f", costValue) .. "  " ..
-                               string.format("%+.2f", rateValue))
-            for index = 1, MAX_COST_BARS do -- 循环变量用于按确定范围遍历当前数据
-                local fill = 0 -- 当前观察格填充比例
-                if index <= limitValue then
-                    if costValue >= index then
-                        fill = 1
-                    elseif costValue > index - 1 then
-                        fill = costValue - (index - 1)
-                    end
-                end
-                if ObsBarFgNames[teamId] and ObsBarFgNames[teamId][index] then
-                    SetControlSize("HUD", ObsBarFgNames[teamId][index],
-                                   Vec3(fill * BAR_WIDTH, BAR_HEIGHT, 0))
-                end
-            end
-        end
-    end
-end
-function Cost_UpdateLocalUI(frame) -- 在物理帧中仅刷新本地HUD而不改变共享战斗状态
-    local updateRate = BA_UPDATE_RATE or 5 -- 当前本地UI刷新间隔帧数
-    if frame % updateRate ~= 0 then return end
-    if BA_ANIMATION_ENABLED == false then
-        -- COST动画关闭：不再刷新充能条，并把已经创建的控件隐藏（等同旧版禁用行为）
-        if IsObserver then
-            UpdateObsCostBars()
-        else
-            SetCostBarsVisible(false)
-        end
-    elseif IsObserver then
-        UpdateObsCostBars()
-    elseif BA_PERFORMANCE_MODE == "fast" then
-        UpdateCostBars()
-    else
-        UpdateCostBarsQuality()
-    end
-    local teamId = GetLocalTeamId() -- 当前本地队伍ID
-    if teamId > 0 and ControlExists("HUD", "cost") then
-        SetControlText("HUD", "cost",
-                       string.format("%.2f", data.costlimit[teamId] or 0) .. "/" ..
-                           string.format("%.2f", data.cost[teamId] or 0) .. "  " ..
-                           string.format("%+.2f", data.costrate[teamId] or 0))
-    end
-end
-function Cost_UpdateSelectedWeaponText(deviceId) -- 根据本地选中角色武器显示折扣后的实时COST需求
-    if not deviceId or deviceId <= 0 or not DeviceExists(deviceId) then
-        return
-    end
-    local saveName = GetDeviceType(deviceId) -- 当前本地选中武器SaveName
-    if not costweapons[saveName] then
-        if ControlExists("HUD", "cost_weapons") then
-            DeleteControl("HUD", "cost_weapons")
-        end
-        data.costSelectedWeaponText = nil -- 清掉文本缓存，换选其他武器时重新计算
-        return
-    end
-    local teamId = GetDeviceTeamIdActual(deviceId) -- 当前选中武器完整队伍ID
-    local displayCost, discountInfo = Cost_GetActualWeaponCost(teamId, saveName) -- 当前显示COST和折扣来源
-    local extraText = "" -- 当前附加折扣说明
-    if discountInfo and discountInfo.discount and discountInfo.discount > 0 then
-        extraText = extraText .. " (-" ..
-                        string.format("%.0f%%", discountInfo.discount * 100) ..
-                        ")"
-    end
-    if saveName ~= "Seia" and BA_IsSeiaActive and BA_IsSeiaActive(teamId) then
-        if language == "Chinese" then
-            extraText = extraText .. " (圣娅 EX)"
-        else
-            extraText = extraText .. " (Seia EX)"
-        end
-    end
-    local miserKeyForText = teamId % (MAX_SIDES or 100)
-    if (data.miserDiscount and data.miserDiscount[miserKeyForText]) or (BA_MISER_ACTIVE and BA_MISER_ACTIVE[miserKeyForText]) then
-        if language == "Chinese" then
-            extraText = extraText .. " (守财奴 EX)"
-        else
-            extraText = extraText .. " (Miser EX)"
-        end
-    end
-    local text = BA_STRINGS.Language[language].scripts.BA_COST_FIRE_WEAPONS_TIP ..
-                     string.format("%.1f", displayCost or 0) .. extraText -- 本次要显示的文本
-    if data.costSelectedWeaponText == text and ControlExists("HUD", "cost_weapons") then
-        return -- 文本没变就不重设控件，省掉每帧的 SetControlText
-    end
-    data.costSelectedWeaponText = text
-    if not ControlExists("HUD", "cost_weapons") then
-        AddTextControl("HUD", "cost_weapons", "", ANCHOR_TOP_LEFT,
-                       Vec3(BA_COST_POSITION.x, BA_COST_POSITION.y - 40, 0),
-                       false, "Normal")
-    end
-    SetControlText("HUD", "cost_weapons", text)
-end
-function initialization() -- 兼容旧接口并初始化当前实例COST界面状态而不清空已恢复的共享data
-    LocalTeamIdBA = GetLocalTeamId()
-    IsObserver = LocalTeamIdBA == TEAM_OBS or FORCE_OBSERVER_MODE
-    displayCostLast = LocalTeamIdBA > 0 and (data.cost[LocalTeamIdBA] or 0) or 0
-    if not ControlExists("HUD", "cost") then
-        AddTextControl("HUD", "cost", "", ANCHOR_TOP_LEFT,
-                       Vec3(BA_COST_POSITION.x, BA_COST_POSITION.y - 20, 0),
-                       false, "Normal")
-    end
-end
+
+-- ==================== 六、轨道射弹与特效生成 ====================
+local OrbitalProjectileSaveNames = {
+    BA_Ayane2 = true,
+    BA_Nagisa2 = true,
+    BA_Saki2 = true,
+    BA_Hinata2 = true,
+    BA_Nozomi2 = true,
+    BA_Momoi_s = true,
+    BA_Midori_s = true,
+    BA_Mutsuki = true,
+    BA_Yuuka2 = true
+} -- 需要记录完整队伍归属的轨道或命中特殊射弹集合
+
+orbital_Config = {} -- 外部脚本可扩展的通用轨道射弹配置列表
+
 function BA_IsTrackedOrbitalProjectile(projectileNodeId) -- 判断当前射弹是否需要保存轨道特殊逻辑完整队伍归属
     if not projectileNodeId or projectileNodeId <= 0 or
         not IsNodeProjectile(projectileNodeId) then return false end
@@ -1668,80 +1661,7 @@ function BA_GetTrackedProjectileTeam(projectileNodeId, fallbackTeamId) -- 获取
     if info and info.teamId then return info.teamId end
     return fallbackTeamId or 0
 end
-orbital_Config = {} -- 外部脚本可扩展的通用轨道射弹配置列表
-function GodRay_FireSingle(rayTips, target, team, proj, speed, life, offX, offY) -- 函数作用：执行GodRay_FireSingle对应的模块逻辑
-    local tip = rayTips[GetRandomInteger(1, #rayTips, "12345")] -- 变量tip用于当前函数的状态保存或计算
-    local pos =
-        Vec3(tip.x + GetRandomFloat(-offX, offX, "gx"), -- 变量pos用于当前函数的状态保存或计算
-             tip.y + GetRandomFloat(-offY, offY, "gy"), 0)
-    local dx, dy = target.x - pos.x, target.y - pos.y -- 变量dx、 dy用于当前函数的状态保存或计算
-    local d = math.sqrt(dx * dx + dy * dy) -- 变量d用于当前函数的状态保存或计算
-    if d > 0.001 then dx, dy = dx / d * speed, dy / d * speed end
-    dlc2_CreateProjectile(proj, "TANK_EXP", team, pos, Vec3(dx, dy, 0), life)
-end
-function SpawnGodRays(pos, team, cfg) -- 函数作用：执行SpawnGodRays对应的模块逻辑
-    local baseY = pos.y + cfg.baseOffY -- 变量baseY用于当前函数的状态保存或计算
-    local halfLen = cfg.rayLen / 2 -- 变量halfLen用于当前函数的状态保存或计算
-    local step = cfg.count > 1 and math.rad(cfg.spread) / (cfg.count - 1) or 0 -- 神光束角度步进
-    local start = -math.rad(cfg.spread / 2) -- 变量start用于当前函数的状态保存或计算
-    local tips = {} -- 变量tips用于当前函数的状态保存或计算
-    for i = 0, cfg.count - 1 do -- 循环变量用于按确定范围遍历当前数据
-        local ang = start + step * i -- 变量ang用于当前函数的状态保存或计算
-        local bx = pos.x + (i - (cfg.count - 1) / 2) * cfg.xSpace -- 变量bx用于当前函数的状态保存或计算
-        local dx, dy = math.sin(ang), -math.cos(ang) -- 变量dx、 dy用于当前函数的状态保存或计算
-        table.insert(tips,
-                     Vec3(bx + dx * cfg.rayLen, baseY + dy * cfg.rayLen, 0))
-        local center = Vec3(bx + dx * halfLen, baseY + dy * halfLen, 0) -- 变量center用于当前函数的状态保存或计算
-        dlc2_CreateProjectile("GodRays_UI_L", "TANK_EXP", team, center,
-                              Vec3(dx * 0.1, dy * 0.1, 0), cfg.life)
-        dlc2_CreateProjectile("GodRays_UI_G", "TANK_EXP", team, center,
-                              Vec3(dx * 0.1, dy * 0.1, 0), cfg.life)
-    end
-    for i = 1, cfg.projCount do -- 循环变量用于按确定范围遍历当前数据
-        ScheduleCall((i - 1) * cfg.interval, GodRay_FireSingle, tips, pos, team,
-                     cfg.proj, cfg.projSpeed, cfg.projLife, cfg.offX, cfg.offY)
-    end
-end
-function SpawnSolarEclipse(center, team, proj, radius, speed, life) -- 函数作用：执行SpawnSolarEclipse对应的模块逻辑
-    local step = math.rad(15) -- 变量step用于当前函数的状态保存或计算
-    for i = 0, 23 do -- 循环变量用于按确定范围遍历当前数据
-        local ang = step * i -- 变量ang用于当前函数的状态保存或计算
-        local sx, sy = center.x + math.cos(ang) * radius, -- 变量sx、 sy用于当前函数的状态保存或计算
-                       center.y + math.sin(ang) * radius
-        local dx, dy = center.x - sx, center.y - sy -- 变量dx、 dy用于当前函数的状态保存或计算
-        local d = math.sqrt(dx * dx + dy * dy) -- 变量d用于当前函数的状态保存或计算
-        if d > 0.001 then dx, dy = dx / d * speed, dy / d * speed end
-        dlc2_CreateProjectile(proj, "TANK_EXP", team, Vec3(sx, sy, 0),
-                              Vec3(dx, dy, 0), life)
-    end
-end
-function SpawnRadialBurst(center, team, proj, speed, life, count) -- 函数作用：执行SpawnRadialBurst对应的模块逻辑
-    count = count or 24
-    local step = math.rad(360 / count) -- 变量step用于当前函数的状态保存或计算
-    for i = 0, count - 1 do -- 循环变量用于按确定范围遍历当前数据
-        local ang = step * i -- 变量ang用于当前函数的状态保存或计算
-        local dx, dy = math.cos(ang), math.sin(ang) -- 变量dx、 dy用于当前函数的状态保存或计算
-        dlc2_CreateProjectile(proj, "TANK_EXP", team, center,
-                              Vec3(dx * speed, dy * speed, 0), life)
-    end
-end
-function SpawnProbShot(center, team, p1, p2, chance, count, speed, life) -- 函数作用：执行SpawnProbShot对应的模块逻辑
-    if GetRandomInteger(1, 100, "ps") <= chance then
-        StartStream("mods/ShellShockLive/effects/Explosion/Explosion", 1.5)
-        for i = 1, count do -- 循环变量用于按确定范围遍历当前数据
-            local a = GetRandomFloat(0, math.pi * 2, "ps_a") -- 变量a用于当前函数的状态保存或计算
-            dlc2_CreateProjectile(p2, "TANK_EXP", team, center, Vec3(
-                                      math.cos(a) * speed, math.sin(a) * speed,
-                                      0), life)
-        end
-    else
-        StartStream("mods/ShellShockLive/effects/fart", 1.5)
-        local a = GetRandomFloat(0, math.pi * 2, "ps_a") -- 变量a用于当前函数的状态保存或计算
-        dlc2_CreateProjectile(p1, "TANK_EXP", team, center, Vec3(
-                                  math.cos(a) * speed, math.sin(a) * speed, 0),
-                              life)
-    end
-end
+
 function SpawnFanBurst(center, team, proj, spread, count, interval, aim, speed, -- 函数作用：执行SpawnFanBurst对应的模块逻辑
                        life, isRandom)
     aim = aim or -90
@@ -1790,87 +1710,7 @@ function SpawnFanBurst2(center, team, proj, spread, count, minDelay, maxDelay, -
                      Vec3(math.cos(ang) * speed, math.sin(ang) * speed, 0), life)
     end
 end
-function SpawnSkyRain(center, team, proj, count, speed, life) -- 函数作用：执行SpawnSkyRain对应的模块逻辑
-    local minX, maxX, y = data.World.MinX, data.World.MaxX, data.World.MinY -- 变量minX、 maxX、 y用于当前函数的状态保存或计算
-    for i = 1, count do -- 循环变量用于按确定范围遍历当前数据
-        local sx = GetRandomFloat(minX, maxX, "sky_rain") -- 变量sx用于当前函数的状态保存或计算
-        local dx, dy = center.x - sx, center.y - y -- 变量dx、 dy用于当前函数的状态保存或计算
-        local d = math.sqrt(dx * dx + dy * dy) -- 变量d用于当前函数的状态保存或计算
-        if d > 0.001 then dx, dy = dx / d * speed, dy / d * speed end
-        dlc2_CreateProjectile(proj, "TANK_EXP", team, Vec3(sx, y, 0),
-                              Vec3(dx, dy, 0), life)
-    end
-end
-function SpawnSkyRainEx(center, team, proj, count, speed, life, targetXRange) -- 函数作用：执行SpawnSkyRainEx对应的模块逻辑
-    targetXRange = targetXRange or 0
-    local minX, maxX, y = data.World.MinX, data.World.MaxX, data.World.MinY -- 变量minX、 maxX、 y用于当前函数的状态保存或计算
-    for i = 1, count do -- 循环变量用于按确定范围遍历当前数据
-        local sx = GetRandomFloat(minX, maxX, "sky_rain") -- 变量sx用于当前函数的状态保存或计算
-        local targetX =
-            center.x + -- 变量targetX用于当前函数的状态保存或计算
-                GetRandomFloat(-targetXRange, targetXRange, "target_x_rand")
-        local dx, dy = targetX - sx, center.y - y -- 变量dx、 dy用于当前函数的状态保存或计算
-        local d = math.sqrt(dx * dx + dy * dy) -- 变量d用于当前函数的状态保存或计算
-        if d > 0.001 then dx, dy = dx / d * speed, dy / d * speed end
-        dlc2_CreateProjectile(proj, "TANK_EXP", team, Vec3(sx, y, 0),
-                              Vec3(dx, dy, 0), life)
-    end
-end
-function SpawnSkyRainEx2(center, team, proj, count, speed, life, targetXRange, -- 函数作用：执行SpawnSkyRainEx2对应的模块逻辑
-                         yRange, minDelay, maxDelay)
-    targetXRange = targetXRange or 0
-    yRange = yRange or 0
-    minDelay = minDelay or 0
-    maxDelay = maxDelay or 0
-    local minX, maxX, baseY = data.World.MinX, data.World.MaxX, data.World.MinY -- 变量minX、 maxX、 baseY用于当前函数的状态保存或计算
-    for i = 1, count do -- 循环变量用于按确定范围遍历当前数据
-        local sx = GetRandomFloat(minX, maxX, "sky_rain") -- 变量sx用于当前函数的状态保存或计算
-        local sy = baseY + GetRandomFloat(-yRange, yRange, "sky_rain_y_offset") -- 变量sy用于当前函数的状态保存或计算
-        local targetX =
-            center.x + -- 变量targetX用于当前函数的状态保存或计算
-                GetRandomFloat(-targetXRange, targetXRange, "target_x_rand")
-        local dx, dy = targetX - sx, center.y - sy -- 变量dx、 dy用于当前函数的状态保存或计算
-        local d = math.sqrt(dx * dx + dy * dy) -- 变量d用于当前函数的状态保存或计算
-        if d > 0.001 then dx, dy = dx / d * speed, dy / d * speed end
-        local pos = Vec3(sx, sy, 0) -- 变量pos用于当前函数的状态保存或计算
-        local vel = Vec3(dx, dy, 0) -- 变量vel用于当前函数的状态保存或计算
-        local delay = 0 -- 变量delay用于当前函数的状态保存或计算
-        if maxDelay > minDelay then
-            delay = GetRandomFloat(minDelay, maxDelay, "sky_rain_delay")
-        else
-            delay = minDelay
-        end
-        ScheduleCall(delay, dlc2_CreateProjectile, proj, "TANK_EXP", team, pos,
-                     vel, life)
-    end
-end
-function SpawnSkyRainEx3(center, team, proj, count, speed, life, targetXRange, -- 函数作用：执行SpawnSkyRainEx3对应的模块逻辑
-                         yRange, minDelay, maxDelay)
-    targetXRange = targetXRange or 0
-    yRange = yRange or 0
-    minDelay = minDelay or 0
-    maxDelay = maxDelay or 0
-    local baseY = data.World.MinY -- 变量baseY用于当前函数的状态保存或计算
-    for i = 1, count do -- 循环变量用于按确定范围遍历当前数据
-        local sx =
-            center.x + -- 变量sx用于当前函数的状态保存或计算
-            GetRandomFloat(-targetXRange, targetXRange, "sky_rain_x")
-        local sy = baseY + GetRandomFloat(-yRange, yRange, "sky_rain_y") -- 变量sy用于当前函数的状态保存或计算
-        local dx, dy = center.x - sx, center.y - sy -- 变量dx、 dy用于当前函数的状态保存或计算
-        local d = math.sqrt(dx * dx + dy * dy) -- 变量d用于当前函数的状态保存或计算
-        if d > 0.001 then dx, dy = dx / d * speed, dy / d * speed end
-        local pos = Vec3(sx, sy, 0) -- 变量pos用于当前函数的状态保存或计算
-        local vel = Vec3(dx, dy, 0) -- 变量vel用于当前函数的状态保存或计算
-        local delay = 0 -- 变量delay用于当前函数的状态保存或计算
-        if maxDelay > minDelay then
-            delay = GetRandomFloat(minDelay, maxDelay, "sky_rain_delay")
-        else
-            delay = minDelay
-        end
-        ScheduleCall(delay, dlc2_CreateProjectile, proj, "TANK_EXP", team, pos,
-                     vel, life)
-    end
-end
+
 function SpawnSkyRainEx4(center, team, proj, count, speed, life, targetXRange, -- 函数作用：执行SpawnSkyRainEx4对应的模块逻辑
                          yRange, minDelay, maxDelay, aimXRange)
     aimXRange = aimXRange or 0
@@ -2000,6 +1840,7 @@ function SpawnSkyRainEx6(center, team, projLeft, projRight, count, speed, life, 
                      vel, life)
     end
 end
+
 function ORBITAL(NID, POS, TID, EID) -- 函数作用：执行ORBITAL对应的模块逻辑
     if not NID or NID <= 0 or not IsNodeProjectile(NID) then return end
     local name = GetNodeProjectileSaveName(NID) -- 变量name用于当前函数的状态保存或计算
@@ -2068,111 +1909,40 @@ function CreateProj(v, NID, POS, TID) -- 函数作用：执行CreateProj对应�
                      Vec3(0, v[5], 0), 60)
     end
 end
-dofile(path .. "/Gu.lua")
 
--- ===================== _MSF 设置框架接入 =====================
-function BA_RegisterMSFSettings()
-    if BA_MSF_REGISTERED then return end
-    BA_MSF_REGISTERED = true
-    -- 设置目标路径（本地 _MSF 目录名），幂等；发布到工坊后需改成对应 PublishedFileId
-    MSFClient.RegisterMod({
-        sourceId = "BlueArchive_Re",
-        name = "BlueArchive_Re",
-        display = { chinese = "碧蓝档案 Re", english = "Blue Archive Re" },
-        version = "v0.9.7",
-        order = 10,
-        path = path .. "/script.lua",
-    })
-    -- 性能模式：3 档，level 的 value 必须严格递增
-    MSFClient.AddSetting({
-        modId = "BlueArchive_Re", key = "performance", type = "level",
-        label = { chinese = "性能模式", english = "Performance mode" },
-        hint = { chinese = "影响立绘动画更新频率，fast最流畅", english = "Animation update rate" },
-        levels = {
-            { value = 1, label = { chinese = "流畅 fast", english = "Fast" } },
-            { value = 2, label = { chinese = "普通 normal", english = "Normal" } },
-            { value = 3, label = { chinese = "高质 quality", english = "Quality" } },
+-- ==================== 七、背景音乐 ====================
+BA_MUSIC = {
+    enabled = false, -- 总开关：false 则完全不碰原版音乐
+    forceSwitch = false, -- true = 注入后立刻切到新曲（会砍掉原版 Intro）
+    silence = 0, -- 覆盖曲间静默秒数（原版 30）；0 = 一首接一首
+    fadeOut = 2, -- 状态切换时旧曲淡出秒数
+    fadeIn = 4, -- 状态切换时新曲淡入秒数
+    states = { -- 固定单曲状态
+        Intro = "", -- 留空 = 保留原版 Intro
+        ReactorLow = "mods/BlueArchive/effects/Music/ReactorLow_REAoharu",
+        Win = "mods/BlueArchive/effects/Music/Win_PartyTime",
+        Lose = "mods/BlueArchive/effects/Music/Lose_FadeOut",
+    },
+    pools = { -- 随机池：每次进该状态随机挑一首
+        Idle = {
+            "mods/BlueArchive/effects/Music/Idle_StepByStep",
+            "mods/BlueArchive/effects/Music/Idle_ConstantModerato",
+            "mods/BlueArchive/effects/Music/Idle_LovelyPicnic",
+            "mods/BlueArchive/effects/Music/Idle_FutureLab",
         },
-        default = 2,
-    })
-    -- COST 动画开关
-    MSFClient.AddSetting({
-        modId = "BlueArchive_Re", key = "costAnimation", type = "level",
-        label = { chinese = "COST动画", english = "COST animation" },
-        levels = {
-            { value = 1, label = { chinese = "关闭", english = "Off" } },
-            { value = 2, label = { chinese = "开启", english = "On" } },
+        Intense = {
+            "mods/BlueArchive/effects/Music/Intense_MechanicalJungle",
+            "mods/BlueArchive/effects/Music/Intense_ARES",
+            "mods/BlueArchive/effects/Music/Intense_TechNTech",
+            "mods/BlueArchive/effects/Music/Intense_Accelerator",
         },
-        default = 2,
-    })
-    -- 人物立绘动画开关
-    MSFClient.AddSetting({
-        modId = "BlueArchive_Re", key = "characterAnimation", type = "level",
-        label = { chinese = "人物动画", english = "Character animation" },
-        levels = {
-            { value = 1, label = { chinese = "关闭", english = "Off" } },
-            { value = 2, label = { chinese = "开启", english = "On" } },
-        },
-        default = 2,
-    })
-    -- 主播模式（隐藏角色名）
-    MSFClient.AddSetting({
-        modId = "BlueArchive_Re", key = "streamerMode", type = "level",
-        label = { chinese = "主播模式", english = "Streamer mode" },
-        levels = {
-            { value = 1, label = { chinese = "关闭", english = "Off" } },
-            { value = 2, label = { chinese = "开启", english = "On" } },
-        },
-        default = 1,
-    })
-    -- COST 条位置 X / Y（替代旧版鼠标拖拽定位）
-    MSFClient.AddSetting({
-        modId = "BlueArchive_Re", key = "costPosX", type = "int",
-        label = { chinese = "COST条位置 X", english = "COST bar X" },
-        min = 0, max = 1920, step = 10, default = 670,
-    })
-    MSFClient.AddSetting({
-        modId = "BlueArchive_Re", key = "costPosY", type = "int",
-        label = { chinese = "COST条位置 Y", english = "COST bar Y" },
-        min = 0, max = 1080, step = 10, default = 460,
-    })
-    -- 统一监听回调（回调名必须是本模组根 script.lua 的全局函数）
-    MSFClient.RegisterListener({
-        modId = "BlueArchive_Re", key = "*", event = "commit",
-        callback = "BA_OnMSFSetting",
-    })
-end
+    },
+} -- 背景音乐替换配置
+BA_MUSIC_STATES = { "Intro", "ReactorLow", "Win", "Lose" } -- 固定单曲状态
+BA_MUSIC_POOLS = { "Idle", "Intense" } -- 随机池状态
 
--- MSF 设置变更回调（框架通过 CallScript 调用）
-function BA_OnMSFSetting(payload)
-    if type(payload) ~= "table" then return { ok = true } end
-    local key, value = payload.key, payload.value
-    if key == "performance" then
-        local mode = ({ [1] = "fast", [2] = "normal", [3] = "quality" })[value] or "normal"
-        BA_PERFORMANCE_MODE = mode
-        BA_UPDATE_RATE = ({ fast = 10, normal = 5, quality = 2 })[mode] or 5
-    elseif key == "costAnimation" then
-        BA_ANIMATION_ENABLED = (value == 2) -- 1=关闭, 2=开启
-        -- 旧版 SettingsUI 在关闭时会删除十格充能条；迁移到 _MSF 后只改了标志位，
-        -- 导致开关关闭后已创建的控件仍然留在屏幕上，表现为"关不掉"。
-        -- 这里补上立即生效的显隐/重建处理。
-        if BA_ANIMATION_ENABLED then
-            if not IsObserver then CreateCostBars() end
-        else
-            SetCostBarsVisible(false)
-        end
-        if IsObserver then UpdateObsCostBars() end
-    elseif key == "characterAnimation" then
-        Disable_ANIMATION = (value == 1) -- 1=关闭动画(true), 2=开启动画(false)
-    elseif key == "streamerMode" then
-        BA_STREAMER_MODE = (value == 2)
-    elseif key == "costPosX" or key == "costPosY" then
-        BA_COST_POSITION = Vec3(
-            key == "costPosX" and (tonumber(value) or 670) or BA_COST_POSITION.x,
-            key == "costPosY" and (tonumber(value) or 460) or BA_COST_POSITION.y, 0)
-        if ApplyCostPosition then ApplyCostPosition() end
-    end
-    return { ok = true }
+function startmusic() -- 播放进入战斗时的开场「Blue Archive」喊声（与 BA_MUSIC 的 BGM 开关无关）
+    StartStream("mods/BlueArchive/effects/StartMusic", 1)
 end
 
 -- ==================== 背景音乐替换（2026-12-06） ====================
@@ -2288,6 +2058,113 @@ function BA_MusicApplyRetry()
     BA_MusicApply(2)
 end
 
+-- ==================== 八、设置框架（MSF） ====================
+-- ===================== _MSF 设置框架接入 =====================
+function BA_RegisterMSFSettings()
+    if BA_MSF_REGISTERED then return end
+    BA_MSF_REGISTERED = true
+    -- 设置目标路径（本地 _MSF 目录名），幂等；发布到工坊后需改成对应 PublishedFileId
+    MSFClient.RegisterMod({
+        sourceId = "BlueArchive_Re",
+        name = "BlueArchive_Re",
+        display = { chinese = "碧蓝档案：基沃托斯攻防战", english = "Blue Archive: Kivotos Siege" },
+        version = "v1.0",
+        order = 10,
+        path = path .. "/script.lua",
+    })
+    -- 性能模式：3 档，level 的 value 必须严格递增
+    MSFClient.AddSetting({
+        modId = "BlueArchive_Re", key = "performance", type = "level",
+        label = { chinese = "性能模式", english = "Performance mode" },
+        hint = { chinese = "影响立绘动画更新频率，fast最流畅", english = "Animation update rate" },
+        levels = {
+            { value = 1, label = { chinese = "流畅 fast", english = "Fast" } },
+            { value = 2, label = { chinese = "普通 normal", english = "Normal" } },
+            { value = 3, label = { chinese = "高质 quality", english = "Quality" } },
+        },
+        default = 2,
+    })
+    -- COST 动画开关
+    MSFClient.AddSetting({
+        modId = "BlueArchive_Re", key = "costAnimation", type = "level",
+        label = { chinese = "COST动画", english = "COST animation" },
+        levels = {
+            { value = 1, label = { chinese = "关闭", english = "Off" } },
+            { value = 2, label = { chinese = "开启", english = "On" } },
+        },
+        default = 2,
+    })
+    -- 人物立绘动画开关
+    MSFClient.AddSetting({
+        modId = "BlueArchive_Re", key = "characterAnimation", type = "level",
+        label = { chinese = "人物动画", english = "Character animation" },
+        levels = {
+            { value = 1, label = { chinese = "关闭", english = "Off" } },
+            { value = 2, label = { chinese = "开启", english = "On" } },
+        },
+        default = 2,
+    })
+    -- 主播模式（隐藏角色名）
+    MSFClient.AddSetting({
+        modId = "BlueArchive_Re", key = "streamerMode", type = "level",
+        label = { chinese = "主播模式", english = "Streamer mode" },
+        levels = {
+            { value = 1, label = { chinese = "关闭", english = "Off" } },
+            { value = 2, label = { chinese = "开启", english = "On" } },
+        },
+        default = 1,
+    })
+    -- COST 条位置 X / Y（替代旧版鼠标拖拽定位）
+    MSFClient.AddSetting({
+        modId = "BlueArchive_Re", key = "costPosX", type = "int",
+        label = { chinese = "COST条位置 X", english = "COST bar X" },
+        min = 0, max = 1920, step = 10, default = 670,
+    })
+    MSFClient.AddSetting({
+        modId = "BlueArchive_Re", key = "costPosY", type = "int",
+        label = { chinese = "COST条位置 Y", english = "COST bar Y" },
+        min = 0, max = 1080, step = 10, default = 460,
+    })
+    -- 统一监听回调（回调名必须是本模组根 script.lua 的全局函数）
+    MSFClient.RegisterListener({
+        modId = "BlueArchive_Re", key = "*", event = "commit",
+        callback = "BA_OnMSFSetting",
+    })
+end
+
+-- MSF 设置变更回调（框架通过 CallScript 调用）
+function BA_OnMSFSetting(payload)
+    if type(payload) ~= "table" then return { ok = true } end
+    local key, value = payload.key, payload.value
+    if key == "performance" then
+        local mode = ({ [1] = "fast", [2] = "normal", [3] = "quality" })[value] or "normal"
+        BA_PERFORMANCE_MODE = mode
+        BA_UPDATE_RATE = ({ fast = 10, normal = 5, quality = 2 })[mode] or 5
+    elseif key == "costAnimation" then
+        BA_ANIMATION_ENABLED = (value == 2) -- 1=关闭, 2=开启
+        -- 旧版 SettingsUI 在关闭时会删除十格充能条；迁移到 _MSF 后只改了标志位，
+        -- 导致开关关闭后已创建的控件仍然留在屏幕上，表现为"关不掉"。
+        -- 这里补上立即生效的显隐/重建处理。
+        if BA_ANIMATION_ENABLED then
+            if not IsObserver then CreateCostBars() end
+        else
+            SetCostBarsVisible(false)
+        end
+        if IsObserver then UpdateObsCostBars() end
+    elseif key == "characterAnimation" then
+        Disable_ANIMATION = (value == 1) -- 1=关闭动画(true), 2=开启动画(false)
+    elseif key == "streamerMode" then
+        BA_STREAMER_MODE = (value == 2)
+    elseif key == "costPosX" or key == "costPosY" then
+        BA_COST_POSITION = Vec3(
+            key == "costPosX" and (tonumber(value) or 670) or BA_COST_POSITION.x,
+            key == "costPosY" and (tonumber(value) or 460) or BA_COST_POSITION.y, 0)
+        if ApplyCostPosition then ApplyCostPosition() end
+    end
+    return { ok = true }
+end
+
+-- ==================== 九、补丁注入（DLC3 闪电 / 复合装甲） ====================
 -- ==================== DLC3 闪电光束 × BA 炮弹：递归深度限制 ====================
 -- 走 ExecuteInScript 装进 dlc3 的脚本环境，而不是只写 mods/dlc3/lightningbeam.lua 补丁：
 -- DLC3 是 dlc3.pack，实测那个补丁文件根本没被执行（日志里没有安装标记、stack overflow 照旧）。
@@ -2348,6 +2225,24 @@ function BA_HideCompositeMaterials() -- 复合装甲在解锁前不出现（材�
     return ok
 end
 
+-- ==================== 十、主生命周期与事件处理 ====================
+function RemovePopup() -- 隐藏模组启动提示文本
+    local names = {
+        "Modname", "Author", "Text0", "Text1", "Text2", "Text3", "Text4",
+        "Text5", "Text6"
+    } -- 需要隐藏的启动提示控件列表
+    for index = 1, #names do
+        if ControlExists("HUD", names[index]) then
+            ShowControl("HUD", names[index], false)
+        end
+    end
+end
+
+function BA_T()
+    DynamicUI_ShowW("HUD", "BA_TITLE_VERSION", DisplayName[language], 10, Colour(200, 200, 200, 255))
+    DynamicUI_Show("HUD", "BA_STEAMID_VERSION", "BA STEAM ID:"..PublishedFileId, 10, Colour(200, 200, 200, 255))
+end
+
 function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗或中途加入恢复共享状态
     BA_RegisterMSFSettings() -- 注册设置项到 _MSF 框架
     BA_RegisterModGuide()
@@ -2396,15 +2291,12 @@ function BA_MainLoad(gameStart) -- 初始化主脚本本地界面并按新战斗
     ScheduleCall(1.3, BA_InstallDlc3BoltPatch)
 end
 
-dofile(path .. "/displayname.lua")
-dofile(path .. "/publishedfileid.lua")
-function BA_T()
-    DynamicUI_ShowW("HUD", "BA_TITLE_VERSION", DisplayName[language], 10, Colour(200, 200, 200, 255))
-    DynamicUI_Show("HUD", "BA_STEAMID_VERSION", "BA STEAM ID:"..PublishedFileId, 10, Colour(200, 200, 200, 255))
-end
 function BA_MainRestart() -- 战斗真正重开时重置主COST共享状态并重建本地界面
     CharacterDeathShown = {}
     data.burstFireFrame = {}
+    data.phantomMoveOrigins = {}
+    data.phantomRevertSources = {}
+    data.phantomRevertTemps = {}
     BA_ResetUnlockHints()
     Cost_InitializeShared(true)
     Cost_RefreshAllTeams()
@@ -2441,6 +2333,10 @@ function BA_MainOnDeviceCreated(teamId, deviceId, saveName, nodeA, nodeB, t,
     end
     Cost_AttachContributor(deviceId, teamId, saveName)
     CharacterDeathShown[deviceId] = nil
+    if type(GetDeviceMovingId) == "function" then
+        local sourceId = GetDeviceMovingId(deviceId) -- 移动事务创建临时装置时的源武器ID
+        if sourceId and sourceId > 0 then BA_PhantomOnMoveCreated(teamId, deviceId, sourceId) end
+    end
 end
 function BA_MainOnGroundDeviceCreated(teamId, deviceId, saveName, pos,
                                       upgradedId) -- 地面装置创建或升级后重新绑定COST贡献和主系统设备引用
@@ -2450,6 +2346,117 @@ function BA_MainOnGroundDeviceCreated(teamId, deviceId, saveName, pos,
     end
     Cost_AttachContributor(deviceId, teamId, saveName)
     CharacterDeathShown[deviceId] = nil
+    if type(GetDeviceMovingId) == "function" then
+        local sourceId = GetDeviceMovingId(deviceId) -- 移动事务创建临时地面装置时的源装置ID
+        if sourceId and sourceId > 0 then BA_PhantomOnMoveCreated(teamId, deviceId, sourceId) end
+    end
+end
+function BA_IsWeaponStateLockedForMove(deviceId) -- 查询武器是否处于眩晕或混乱状态（幻影移动规则第四条）
+    if not deviceId or deviceId <= 0 then return false end
+    if BA_IsWeaponStunned and BA_IsWeaponStunned(deviceId) then return true end
+    local chaosInfo = data.chaosWeapons and data.chaosWeapons[deviceId] -- 当前武器混乱记录
+    return chaosInfo ~= nil and (chaosInfo.expireFrame or 0) > (data.lastPhysicsFrame or 0)
+end
+function BA_PhantomIsCommander(teamId) -- 判断指定队伍当前指挥官是否为幻影
+    local sideKey = (teamId or 0) % (MAX_SIDES or 100) -- 当前移动武器所属阵营键
+    return data.commanderKey ~= nil and data.commanderKey[sideKey] == "commander-cf-phantom"
+end
+local function BA_PhantomCaptureMoveOrigin(teamId, movedId, sourceId) -- 移动事务开始时记录源武器原始位置与开移时的锁定状态
+    if not sourceId or sourceId <= 0 or not DeviceExists(sourceId) then return nil end
+    local record = {teamId = teamId, sourceId = sourceId}
+    local nodeA = GetDevicePlatformA and GetDevicePlatformA(sourceId) or nil
+    local nodeB = GetDevicePlatformB and GetDevicePlatformB(sourceId) or nil
+    local linkT = GetDeviceLinkPosition and GetDeviceLinkPosition(sourceId) or nil
+    if nodeA and nodeA > 0 and nodeB and nodeB > 0 and linkT ~= nil then
+        record.nodeA = nodeA
+        record.nodeB = nodeB
+        record.linkT = linkT
+    else
+        local pos = GetDevicePosition(sourceId)
+        if not pos then return nil end
+        record.ground = true
+        record.posX = pos.x
+        record.posY = pos.y
+        record.posZ = pos.z or 0
+        record.angle = math.deg(GetDeviceAngle(sourceId) or 0)
+    end
+    record.lockedAtStart = BA_IsWeaponStateLockedForMove(sourceId) or
+                               BA_IsWeaponStateLockedForMove(movedId)
+    return record
+end
+function BA_PhantomOnMoveCreated(teamId, deviceId, sourceId) -- 移动事务创建临时装置时记录原位并识别本模组的归位移动
+    data.phantomMoveOrigins = data.phantomMoveOrigins or {}
+    data.phantomRevertTemps = data.phantomRevertTemps or {}
+    if data.phantomRevertSources and data.phantomRevertSources[sourceId] then
+        data.phantomRevertTemps[deviceId] = sourceId
+        return
+    end
+    local record = BA_PhantomCaptureMoveOrigin(teamId, deviceId, sourceId)
+    if record then data.phantomMoveOrigins[deviceId] = record end
+end
+function BA_PhantomRevertPlatformMove(deviceId, nodeA, nodeB, linkT) -- 把被错误移动的眩晕/混乱武器移回原平台位置
+    if not DeviceExists(deviceId) or type(MoveDevice) ~= "function" then return end
+    data.phantomRevertSources = data.phantomRevertSources or {}
+    data.phantomRevertSources[deviceId] = true
+    local result = MoveDevice(deviceId, nodeA, nodeB, linkT)
+    if not result or result < 0 then
+        data.phantomRevertSources[deviceId] = nil
+        BALog("幻影移回原位失败 MoveDevice=" .. tostring(result))
+    end
+end
+function BA_PhantomRevertGroundMove(deviceId, posX, posY, posZ, angle) -- 把被错误移动的眩晕/混乱地面武器移回原位置
+    if not DeviceExists(deviceId) or type(MoveGroundDevice) ~= "function" then return end
+    data.phantomRevertSources = data.phantomRevertSources or {}
+    data.phantomRevertSources[deviceId] = true
+    local result = MoveGroundDevice(deviceId, Vec3(posX, posY, posZ), angle)
+    if not result or result < 0 then
+        data.phantomRevertSources[deviceId] = nil
+        BALog("幻影移回原位失败 MoveGroundDevice=" .. tostring(result))
+    end
+end
+function BA_PhantomOnMoveCompleted(teamId, deviceId, temporaryDeviceId) -- 移动完成后校验眩晕/混乱状态，违规移动改为移回原位而不再销毁
+    local tempId = temporaryDeviceId or 0 -- 以防事件参数为空导致表索引报错
+    data.phantomMoveOrigins = data.phantomMoveOrigins or {}
+    data.phantomRevertTemps = data.phantomRevertTemps or {}
+    local revertSource = data.phantomRevertTemps[tempId] or data.phantomRevertTemps[deviceId]
+    if not revertSource and data.phantomRevertSources then
+        if data.phantomRevertSources[tempId] then
+            revertSource = tempId
+        elseif data.phantomRevertSources[deviceId] then
+            revertSource = deviceId
+        end
+    end
+    if revertSource then
+        data.phantomRevertTemps[tempId] = nil
+        data.phantomRevertTemps[deviceId] = nil
+        if data.phantomRevertSources then
+            data.phantomRevertSources[revertSource] = nil
+            data.phantomRevertSources[tempId] = nil
+            data.phantomRevertSources[deviceId] = nil
+        end
+        data.phantomMoveOrigins[tempId] = nil
+        data.phantomMoveOrigins[deviceId] = nil
+        BALog("幻影已将禁止移动的武器移回原位")
+        return
+    end
+    local record = data.phantomMoveOrigins[tempId] or data.phantomMoveOrigins[deviceId]
+    data.phantomMoveOrigins[tempId] = nil
+    data.phantomMoveOrigins[deviceId] = nil
+    if not BA_PhantomIsCommander(teamId) then return end
+    local locked = (record and record.lockedAtStart) or BA_IsWeaponStateLockedForMove(deviceId) or
+                       BA_IsWeaponStateLockedForMove(tempId)
+    if not locked then return end
+    if not record then
+        BALog("幻影移动拦截缺少原位置记录，未销毁武器 deviceId=" .. tostring(deviceId))
+        return
+    end
+    LogW(BA_STRINGS_UTF16.Language[language].scripts.BA_DS_MOVE_WEAPONS)
+    if record.ground then
+        ScheduleCall(0, BA_PhantomRevertGroundMove, deviceId, record.posX, record.posY, record.posZ, record.angle)
+    else
+        ScheduleCall(0, BA_PhantomRevertPlatformMove, deviceId, record.nodeA, record.nodeB, record.linkT)
+    end
+    BALog("幻影移动拦截: 眩晕/混乱武器已安排移回原位 deviceId=" .. tostring(deviceId))
 end
 function BA_MainOnDeviceMoved(teamId, deviceId, temporaryDeviceId, saveName) -- 在设备移动完成后把COST贡献和延迟任务迁移到最终设备ID
     if temporaryDeviceId and temporaryDeviceId > 0 then
@@ -2457,6 +2464,7 @@ function BA_MainOnDeviceMoved(teamId, deviceId, temporaryDeviceId, saveName) -- 
         Cost_DetachContributor(temporaryDeviceId)
     end
     Cost_AttachContributor(deviceId, teamId, saveName)
+    BA_PhantomOnMoveCompleted(teamId, deviceId, temporaryDeviceId)
 end
 function BA_MainOnDeviceRemoved(teamId, deviceId, saveName, showDeath) -- 对设备删除或摧毁进行幂等COST贡献清理并仅在设备仍有效时播放死亡表现
     if showDeath and costweapons[saveName] and not CharacterDeathShown[deviceId] then
@@ -2516,6 +2524,7 @@ function BA_MainOnGroupDeselected(deviceId) -- 本地取消选中武器时清理
         DeleteControl("HUD", "cost_weapons")
     end
 end
+
 RegisterEventHandler("Load", BA_MainLoad)
 RegisterEventHandler("OnRestart", BA_MainRestart)
 RegisterEventHandler("Update", BA_MainUpdate)
@@ -2568,6 +2577,8 @@ RegisterEventHandler("OnExecuteProjectileAction",
         end
     end
 end)
+
+-- ==================== 十一、护盾 HUD ====================
 -- 护盾 HUD：优香 / 玛丽开火后实时显示盾的剩余 HP 与剩余时间（DynamicUI，同 buff 提示口径）
 local BA_SHIELD_MIN_ALPHA = 0.5 -- 护盾残血时的最低不透明度（0 HP 才降到 0）
 local BA_SHIELD_HUD_CONFIG = {
@@ -2701,6 +2712,8 @@ RegisterEventHandler("OnRestart", function() -- 重开战斗清掉所有护盾 H
         BA_ShieldHudClear(weaponId)
     end
 end)
+
+-- ==================== 十二、子模块加载 ====================
 Log("Blue Archive:RegisterScript")
 dofile(path .. "/scripts/BA_Characters.lua")
 dofile(path .. "/scripts/StatBoost.lua")

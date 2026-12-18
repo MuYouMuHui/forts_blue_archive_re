@@ -80,6 +80,34 @@ function BA_MiserDiscountSet(teamIdArg, activeArg) -- 供指挥官脚本通过 C
     end
     return 1
 end
+function BA_ShockenaughCostPenaltySet(casterTeamIdArg, activeArg, durationArg) -- 什克诺夫主动：敌方COST产出固定 -0.3/s（指挥官脚本经 CallScript 调用）
+    local casterSide = tonumber(casterTeamIdArg) or 0
+    if casterSide <= 0 then return 0 end
+    casterSide = casterSide % (MAX_SIDES or 100)
+    local enemySide = 3 - casterSide
+    if enemySide < 1 or enemySide > 2 then return 0 end
+    data.shockenaughCostPenalty = data.shockenaughCostPenalty or {}
+    data.shockenaughActive = data.shockenaughActive or {}
+    if tonumber(activeArg) == 1 then
+        local duration = tonumber(durationArg) or 10
+        local expiresFrame = (data.lastPhysicsFrame or 0) + math.max(1, math.floor(duration * FrameRate + 0.5))
+        data.shockenaughCostPenalty[enemySide] = {
+            casterSide = casterSide,
+            expiresFrame = expiresFrame
+        }
+        data.shockenaughActive[casterSide] = expiresFrame
+    else
+        local info = data.shockenaughCostPenalty[enemySide]
+        if info and info.casterSide == casterSide then
+            data.shockenaughCostPenalty[enemySide] = nil
+        end
+        data.shockenaughActive[casterSide] = nil
+    end
+    if Cost_RefreshAllTeams and data.cost and data.costrate and data.costlimit then
+        Cost_RefreshAllTeams()
+    end
+    return 1
+end
 function DiscountSystem_GetBestDiscount(teamId, weaponSave) -- 返回指定队伍当前有效的最高折扣
     if not teamId or teamId <= 0 then return nil end
     local teamState = data.discountState[teamId] -- 当前队伍折扣状态表
@@ -150,6 +178,22 @@ function DiscountSystem_UpdateUI(frame) -- 更新本地队伍全部折扣来源�
 end
 local function DiscountSystem_Update(frame) -- 在同步物理帧中处理折扣到期并更新本地显示
     data.lastPhysicsFrame = frame
+    local shockPenalty = data.shockenaughCostPenalty
+    if shockPenalty then
+        local expired = false
+        for sideKey, info in pairs(shockPenalty) do
+            if frame >= (info.expiresFrame or 0) then
+                if data.shockenaughActive and data.shockenaughActive[info.casterSide] == info.expiresFrame then
+                    data.shockenaughActive[info.casterSide] = nil
+                end
+                shockPenalty[sideKey] = nil
+                expired = true
+            end
+        end
+        if expired and Cost_RefreshAllTeams and data.cost and data.costrate and data.costlimit then
+            Cost_RefreshAllTeams()
+        end
+    end
     for teamId, teamState in pairs(data.discountState) do -- 循环变量用于按确定范围遍历当前数据
         for weaponSave, state in pairs(teamState) do -- 循环变量用于按确定范围遍历当前数据
             if state and state.active and frame >= (state.expiresFrame or 0) then state.active = false end
@@ -170,6 +214,31 @@ local function DiscountSystem_Update(frame) -- 在同步物理帧中处理折扣
     else
         data.__miserUIId = BA_HintClear(data.__miserUIId)
     end
+    local shockText = nil
+    local shockColour = Colour(220, 80, 80, 255)
+    if localTeam > 0 and shockPenalty then
+        local info = shockPenalty[localKey]
+        if info and frame < (info.expiresFrame or 0) then
+            local remainSec = math.max(0, math.ceil((info.expiresFrame - frame) / FrameRate))
+            local template = BA_STRINGS.Language[language or "Chinese"].scripts.BA_SHOCKENAUGH_COST_UI_SELF
+            shockText = string.format(template or "Shockenaugh: own COST production -0.3/s, Remaining: %d s", remainSec)
+        else
+            for sideKey, entry in pairs(shockPenalty) do
+                if entry.casterSide == localKey and frame < (entry.expiresFrame or 0) then
+                    local remainSec = math.max(0, math.ceil((entry.expiresFrame - frame) / FrameRate))
+                    local template = BA_STRINGS.Language[language or "Chinese"].scripts.BA_SHOCKENAUGH_COST_UI_ENEMY
+                    shockText = string.format(template or "Shockenaugh: enemy COST production -0.3/s, Remaining: %d s", remainSec)
+                    shockColour = Colour(220, 160, 60, 255)
+                    break
+                end
+            end
+        end
+    end
+    if shockText then
+        data.__shockenaughCostUIId = BA_HintSet(data.__shockenaughCostUIId, "ShockenaughCostUI", shockText, shockColour)
+    else
+        data.__shockenaughCostUIId = BA_HintClear(data.__shockenaughCostUIId)
+    end
     if frame % (BA_UPDATE_RATE or 3) == 0 then DiscountSystem_UpdateUI(frame) end
 end
 local function DiscountSystem_ResetSharedState() -- 清空全部共享折扣状态
@@ -183,7 +252,10 @@ RegisterEventHandler("Load", function(gameStart) -- 初始化或恢复折扣系�
     if gameStart then DiscountSystem_ResetSharedState() end
     data.discountState = data.discountState or {}
     data.miserDiscount = data.miserDiscount or {}
+    data.shockenaughCostPenalty = data.shockenaughCostPenalty or {}
+    data.shockenaughActive = data.shockenaughActive or {}
     data.__miserUIId = nil
+    data.__shockenaughCostUIId = nil
     DiscountSystem_ResetLocalState()
     local currentLanguage = language or "Chinese" -- 当前本地语言
     if currentLanguage ~= "Chinese" then currentLanguage = "English" end
@@ -201,9 +273,14 @@ RegisterEventHandler("OnRestart", function() -- 战斗重开时重置折扣系�
     DiscountSystem_ResetLocalState()
     DiscountSystem_ResetSharedState()
     data.miserDiscount = {}
+    data.shockenaughCostPenalty = {}
+    data.shockenaughActive = {}
     if data.__miserUIId then
         DynamicUI_Kill(data.__miserUIId)
         data.__miserUIId = nil
+    end
+    if data.__shockenaughCostUIId then
+        data.__shockenaughCostUIId = BA_HintClear(data.__shockenaughCostUIId)
     end
 end)
 RegisterEventHandler("Update", DiscountSystem_Update)

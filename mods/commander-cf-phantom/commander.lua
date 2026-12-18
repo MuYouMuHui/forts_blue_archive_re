@@ -1,3 +1,7 @@
+GaugeDamageHitpoints = 32000
+GaugeAttackHitpoints = 64000
+CommanderActivationDuration = 22
+
 local BA_COST_MULTIPLIER_SCRIPT_PATHS = {
 	"mods/blue_archive_re/script.lua",
 	"blue_archive_re/script.lua",

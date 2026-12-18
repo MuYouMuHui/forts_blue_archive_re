@@ -1,10 +1,27 @@
 dofile(path .. "/Utils.lua")
 
+-- ==================== 一、工具函数 ====================
 local PROJECTILE_SPLASH_DAMAGE_LIMIT = 1000000 -- 引擎对 ProjectileSplashDamage 的上下限，超出会被夹断并写 out of bounds 警告
 local function BA_ClampSplashDamage(value) -- 把增强倍率后的溅射伤害夹回引擎允许范围，避免每次加载都刷警告
     return clamp(value, -PROJECTILE_SPLASH_DAMAGE_LIMIT, PROJECTILE_SPLASH_DAMAGE_LIMIT)
 end
 
+function split(str, sep)
+    local res = {}
+    local start = 1
+    while true do
+        local pos = string.find(str, sep, start)
+        if not pos then
+            table.insert(res, string.sub(str, start))
+            break
+        end
+        table.insert(res, string.sub(str, start, pos - 1))
+        start = pos + #sep
+    end
+    return res
+end
+
+-- ==================== 二、强化变体生成（凯伊 / 美游 / 光 / 梓泳装） ====================
 -- 柯伊增强射弹批量生成 KEI
 function KeiVersion(object)
     local projectile = object
@@ -91,52 +108,7 @@ function AzusaSVersion(object)
     return t
 end
 
--- 去除护盾相互冲突
-function BA_Shield(saveName)
-    local t = {
-        {SaveName = "BA_Yuuka", AntiAir = 0},
-        {SaveName = "BA_Yuuka2", AntiAir = 0},
-        {SaveName = "BA_Mari", AntiAir = 0},
-        {SaveName = "BA_MARIR2", AntiAir = 0},
-        {SaveName = "BA_Kurumi2", AntiAir = 0},
-        {SaveName = "BA_Kurumi3", AntiAir = 0},
-        {SaveName = "BA_Kurumi3R", AntiAir = 0},
-        {SaveName = "BA_Hoshino3R", AntiAir = 0},
-        {SaveName = "BA_HoshinoS_Shield", AntiAir = 0},
-        {SaveName = "BA_HoshinoA_BigShield", AntiAir = 0},
-        {SaveName = "BA_HoshinoA_SmallShield", AntiAir = 0},
-        {SaveName = "BA_HoshinoA_SmallShield_Accel", AntiAir = 0}
-    }
-    local projectile = FindProjectile(saveName)
-    if projectile then
-        if projectile.DamageMultiplier == nil then
-            projectile.DamageMultiplier = {}
-        end
-        if t then
-            for i, item in ipairs(t) do
-                table.insert(projectile.DamageMultiplier, item)
-            end
-        end
-    else
-        Log("error NULL " .. saveName)
-    end
-end
-
-function split(str, sep)
-    local res = {}
-    local start = 1
-    while true do
-        local pos = string.find(str, sep, start)
-        if not pos then
-            table.insert(res, string.sub(str, start))
-            break
-        end
-        table.insert(res, string.sub(str, start, pos - 1))
-        start = pos + #sep
-    end
-    return res
-end
-
+-- ==================== 三、护盾规则与白名单 ====================
 -- ============================================================================
 --  BACU Ree -- projectile override
 -- ----------------------------------------------------------------------------
@@ -171,6 +143,37 @@ end
 -- ============================================================================
 
 EMPDURATION_MULTIPLIER = 1.5
+
+-- 去除护盾相互冲突
+function BA_Shield(saveName)
+    local t = {
+        {SaveName = "BA_Yuuka", AntiAir = 0},
+        {SaveName = "BA_Yuuka2", AntiAir = 0},
+        {SaveName = "BA_Mari", AntiAir = 0},
+        {SaveName = "BA_MARIR2", AntiAir = 0},
+        {SaveName = "BA_Kurumi2", AntiAir = 0},
+        {SaveName = "BA_Kurumi3", AntiAir = 0},
+        {SaveName = "BA_Kurumi3R", AntiAir = 0},
+        {SaveName = "BA_Hoshino3R", AntiAir = 0},
+        {SaveName = "BA_HoshinoS_Shield", AntiAir = 0},
+        {SaveName = "BA_HoshinoA_BigShield", AntiAir = 0},
+        {SaveName = "BA_HoshinoA_SmallShield", AntiAir = 0},
+        {SaveName = "BA_HoshinoA_SmallShield_Accel", AntiAir = 0}
+    }
+    local projectile = FindProjectile(saveName)
+    if projectile then
+        if projectile.DamageMultiplier == nil then
+            projectile.DamageMultiplier = {}
+        end
+        if t then
+            for i, item in ipairs(t) do
+                table.insert(projectile.DamageMultiplier, item)
+            end
+        end
+    else
+        Log("error NULL " .. saveName)
+    end
+end
 
 -- 盾/盾门交互白名单：只作用于本模组弹体（BA_ 前缀 + DFL），原版弹保持原样。
 -- 未登记的 BA 弹体一律三项 false —— 不给盾弹开、不炸盾、不破盾，直接按伤害结算。
@@ -317,26 +320,17 @@ function BACU_ApplyShieldProjectileRules()
 	return flagged, empScaled, missing
 end
 
-RegisterApplyMod(function()
-    local t_l = {}
-    for k, v in ipairs(Projectiles) do
-        table.insert(t_l, KeiVersion(v))
-        for k, v in ipairs(MiyuVersion(v)) do table.insert(t_l, v) end
-        for k, v in ipairs(HikariVersion(v)) do table.insert(t_l, v) end
-        for k, v in ipairs(AzusaSVersion(v)) do table.insert(t_l, v) end
-    end
-    Log("Blue Archive:Projectiles Cache Count:" .. tostring(#t_l))
-    for k, v in ipairs(t_l) do table.insert(Projectiles, v) end
-    Log("Blue Archive:Projectiles Load Count:" .. tostring(#Projectiles))
-    for k, v in ipairs(Projectiles) do v.EnemyCanTeleport = false end
+-- ==================== 四、属性克制（Mat_type / Mat_typeEx） ====================
+-- mode 
+--[[
+mode
+1 普通
+2 爆炸
+3 贯穿
+4 神秘
+5 振动
+]]
 
-    BACU_ApplyShieldProjectileRules()
-    --        if split(v.SaveName, "_")[1] == "BA" then
-    -- KeiVersion(v.SaveName) -- 柯伊增强射弹
-    -- MiyuVersion(v.SaveName) -- 美游增强射弹
-    --   end
-    -- Log(""..split(v.SaveName, "_")[1] == "BA")
-end)
 function Mat_type(saveName, mode)
     local t = nil
     if mode == 2 then
@@ -466,20 +460,20 @@ function Mat_typeEx(object, mode)
         Log("error mat_type " .. saveName)
     end
 end
-mikax1 = {
-    Effect = path .. "/effects/Mika_fire.lua",
-    Projectile = {Count = 1, Type = "BA_Mika_s", Speed = 10000, StdDev = 0.01},
-    Offset = 0,
-    Terminate = false
-}
-mikax2 = {
+
+-- ==================== 五、子弹定义（按学院归类） ====================
+
+-- ---------- 5.1 千年（Millennium） ----------
+
+-- 早濑 优香（Yuuka）
+-- 创建两个护盾 一个护盾拦截不了巨型导弹
+YuukaDetonation = {
     Effect = nil,
-    Projectile = {Count = 1, Type = "BA_Mika_l", Speed = 12500, StdDev = 0},
-    Offset = 0,
+    Projectile = {Count = 1, Type = "BA_Yuuka2", StdDev = 0, Speed = 0},
     Terminate = true
 }
 table.insert(Projectiles, {
-    SaveName = "BA_Mika", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Yuuka", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
@@ -490,7 +484,686 @@ table.insert(Projectiles, {
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.1, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    ProjectileShootDownRadius = 1.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    AntiAirDamage = 1000000000,
+    Gravity = 0, -- 重力
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
+        Age = {t1200 = YuukaDetonation}
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Yuuka2",
+
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 0,
+    Impact = 200000,
+    DestroyShields = false,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 600.0,
+    ProjectileShootDownRadius = 600,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    SpeedIndicatorFactor = 0.25,
+    Gravity = 0,
+    AntiAirHitpoints = 15000,
+    AntiAirDamage = 1000000000,
+    MaxAge = 35,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Pivot = {0, 0, 1000},
+            Sprite = path .. "/weapons/media/hd.png",
+            Scale = 2.6,
+            Colour = {17, 147, 237, 255}
+        }
+    },
+
+    Effects = {
+        Impact = {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = {Effect = nil, Terminate = false}
+
+        },
+        Deflect = {}
+    }
+})
+
+-- 公共防空/反弹弹模板：优香 BA_Yuuka2（全局，必须在使用前定义：栗子3R/玛丽R/星野3R 都基于它）
+BA_Yuuka_PROJ = FindProjectile("BA_Yuuka2")
+
+-- 小涂 真纪（Maki）
+
+Maki1 = {
+    Effect = path .. "/effects/Hare_fire.lua",
+    Projectile = {Count = 2, Type = "BA_Maki3R", Speed = 6000, StdDev = 0.03},
+    Offset = 0,
+    Terminate = false
+}
+Maki2 = {
+    Effect = path .. "/effects/Hare_fire.lua",
+    Projectile = {Count = 2, Type = "BA_Maki3G", Speed = 6000, StdDev = 0.03},
+    Offset = 0,
+    Terminate = false
+}
+Maki3 = {
+    Effect = path .. "/effects/Hare_fire.lua",
+    Projectile = {Count = 2, Type = "BA_Maki3B", Speed = 6000, StdDev = 0.03},
+    Offset = 0,
+    Terminate = false
+}
+Maki4 = {
+    Effect = path .. "/effects/Hare_fire.lua",
+    Projectile = {Count = 2, Type = "BA_Maki3Y", Speed = 6000, StdDev = 0.03},
+    Offset = 0,
+    Terminate = false
+}
+Maki5 = {
+    Effect = path .. "/effects/Hare_fire.lua",
+    Projectile = {Count = 2, Type = "BA_Maki3P", Speed = 6000, StdDev = 0.03},
+    Offset = 0,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_Maki", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {
+            t3600 = Maki1,
+            t3700 = Maki5,
+            t3800 = Maki3,
+            t3900 = Maki4,
+            t4000 = Maki2,
+            t4100 = Maki1,
+            t4200 = Maki2,
+            t4300 = Maki1,
+            t4400 = Maki2,
+            t4500 = Maki1,
+            t4600 = Maki4,
+            t4700 = Maki5,
+            t4800 = Maki2,
+            t4900 = Maki3,
+            t5000 = Maki1,
+            t5100 = Maki4,
+            t5200 = Maki2,
+            t5300 = Maki5,
+            t5400 = Maki3,
+            t5500 = Maki1,
+            t5600 = Maki5,
+            t5700 = Maki2,
+            t5800 = Maki3,
+            t5900 = Maki1,
+            t6000 = Maki4,
+            t6100 = Maki5,
+            t6200 = Maki2,
+            t6300 = Maki3,
+            t6400 = Maki4,
+            t6500 = Maki5,
+            t6501 = {Terminate = true}
+
+        },
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Maki2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 90.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 250, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 10.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 1100, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 60.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Ibuki_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = path .. "/effects/Ibuki_hit.lua"},
+
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Maki3",
+
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1.8,
+    ProjectileDrag = 0,
+    Impact = 10,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 1,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 115, -- large enough to destroy an undamaged cannon
+    PenetrationDamage = 1600,
+    PenetrationSpeedMultiplier = 0.49,
+    ProjectileSplashDamage = 8.0, -- low splash damage
+    ProjectileSplashDamageMaxRadius = 10.0,
+    ProjectileSplashMaxForce = 10, -- moderate shockwave
+    SpeedIndicatorFactor = 0.75,
+    WeaponDamageBonus = 100.0,
+    AntiAirHitpoints = 1,
+
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Sprite = path .. "/weapons/media/DefaultGlow.png",
+            Scale = 0.4
+        }
+    },
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Maki_hit.lua"},
+        Deflect = {}
+    }
+})
+
+local BA_Maki3_PROJ = FindProjectile("BA_Maki3")
+
+local BA_MAKI1 = DeepCopy(BA_Maki3_PROJ)
+BA_MAKI1.SaveName = BA_Maki3_PROJ.SaveName .. "R"
+BA_MAKI1.Projectile = {
+    Root = {
+        Name = "Root",
+        Angle = 0,
+        Sprite = path .. "/effects/media/WhiteDot1.dds",
+        Scale = 0.7,
+        Colour = {200, 50, 50, 255}
+    }
+}
+table.insert(Projectiles, BA_MAKI1)
+
+local BA_MAKI2 = DeepCopy(BA_Maki3_PROJ)
+BA_MAKI2.SaveName = BA_Maki3_PROJ.SaveName .. "Y"
+BA_MAKI2.Projectile = {
+    Root = {
+        Name = "Root",
+        Angle = 0,
+        Sprite = path .. "/effects/media/WhiteDot1.dds",
+        Scale = 0.5,
+        Colour = {200, 200, 50, 255}
+    }
+}
+table.insert(Projectiles, BA_MAKI2)
+
+local BA_MAKI3 = DeepCopy(BA_Maki3_PROJ)
+BA_MAKI3.SaveName = BA_Maki3_PROJ.SaveName .. "B"
+BA_MAKI3.Projectile = {
+    Root = {
+        Name = "Root",
+        Angle = 0,
+        Sprite = path .. "/effects/media/WhiteDot1.dds",
+        Scale = 0.5,
+        Colour = {50, 50, 200, 255}
+    }
+}
+table.insert(Projectiles, BA_MAKI3)
+
+local BA_MAKI4 = DeepCopy(BA_Maki3_PROJ)
+BA_MAKI4.SaveName = BA_Maki3_PROJ.SaveName .. "G"
+BA_MAKI4.Projectile = {
+    Root = {
+        Name = "Root",
+        Angle = 0,
+        Sprite = path .. "/effects/media/WhiteDot1.dds",
+        Scale = 0.5,
+        Colour = {50, 200, 50, 255}
+    }
+}
+table.insert(Projectiles, BA_MAKI4)
+
+local BA_MAKI5 = DeepCopy(BA_Maki3_PROJ)
+BA_MAKI5.SaveName = BA_Maki3_PROJ.SaveName .. "P"
+BA_MAKI5.Projectile = {
+    Root = {
+        Name = "Root",
+        Angle = 0,
+        Sprite = path .. "/effects/media/WhiteDot1.dds",
+        Scale = 0.5,
+        Colour = {148, 0, 211, 255}
+    }
+}
+table.insert(Projectiles, BA_MAKI5)
+
+-- 小钩 晴（Hare）
+HareDetonation = {
+    Effect = path .. "/effects/Hare_fire.lua",
+    Projectile = {Count = 3, Type = "BA_HareA", StdDev = 0.05},
+    Terminate = true
+}
+table.insert(Projectiles, {
+    SaveName = "BA_Hare",
+
+    ProjectileType = "missile",
+    DrawBlurredProjectile = false,
+    ProjectileMass = 5.0,
+    ProjectileDrag = 20,
+    DisableShields = true,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 100000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 50000,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirDamage = 60.0,
+    EMPRadius = 150,
+    EMPOffset = 50,
+    EMPDuration = 10,
+    EMPSensitivity = 0,
+    Gravity = 0,
+    IgnitesBackgroundMaterials = true,
+    IgnitesBackgroundMaterialsPassing = true,
+    IgnitesBackgroundMaterialsPassingSource = false,
+    AntiAirHitpoints = 70,
+    -- example usage
+    -- MaxAgeUnderwater = 3,
+    -- UnderwaterFadeDuration = 0.5,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Sprite = path .. "/weapons/media/fyp",
+            Pivot = {0, 0}
+        }
+    },
+
+    TrailEffect = "mods/weapon_pack/effects/emp_trail.lua",
+
+    Missile = {
+        ThrustAngleExtent = 30,
+        ErraticAngleExtentStdDev = 0.3,
+        ErraticAngleExtentMax = 0.6,
+        MaxSteerPerSecond = 200,
+        MaxSteerPerSecondErratic = 300,
+        ErraticAnglePeriodMean = 0.3,
+        ErraticAnglePeriodStdDev = 0.05,
+        RocketThrust = 10000,
+        RocketThrustChange = 8000,
+        ErraticThrust = 1.4,
+        CruiseTargetDistance = 300,
+        CruiseTargetDuration = .5,
+        TargetRearOffsetDistance = 100000,
+        MinTargetUpdateDistance = 2000
+    },
+
+    Effects = {
+        Impact = {["default"] = HareDetonation},
+        Deflect = {},
+        Age = {t100 = HareDetonation}
+    }
+})
+table.insert(Projectiles, {
+    SaveName = "BA_HareA",
+
+    ProjectileType = "missile",
+    DrawBlurredProjectile = false,
+    ProjectileMass = 5.0,
+    ProjectileDrag = 15,
+    DisableShields = true,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 100000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 100.0,
+    ProjectileSplashDamage = 40.0,
+    ProjectileSplashDamageMaxRadius = 120.0,
+    ProjectileSplashMaxForce = 50000,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirDamage = 60.0,
+    EMPRadius = 150,
+    EMPOffset = 50,
+    EMPDuration = 10,
+    EMPSensitivity = 0,
+    Gravity = 0,
+    IgnitesBackgroundMaterials = true,
+    IgnitesBackgroundMaterialsPassing = true,
+    IgnitesBackgroundMaterialsPassingSource = false,
+    AntiAirHitpoints = 40,
+    -- example usage
+    -- MaxAgeUnderwater = 3,
+    -- UnderwaterFadeDuration = 0.5,
+
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Sprite = path .. "/weapons/media/fyp",
+            Pivot = {0, 0}
+        }
+    },
+
+    TrailEffect = "mods/weapon_pack/effects/emp_trail.lua",
+
+    Missile = {
+        ThrustAngleExtent = 30,
+        ErraticAngleExtentStdDev = 0.3,
+        ErraticAngleExtentMax = 0.6,
+        MaxSteerPerSecond = 200,
+        MaxSteerPerSecondErratic = 300,
+        ErraticAnglePeriodMean = 0.3,
+        ErraticAnglePeriodStdDev = 0.05,
+        RocketThrust = 10000,
+        RocketThrustChange = 8000,
+        ErraticThrust = 1.4,
+        CruiseTargetDistance = 300,
+        CruiseTargetDuration = .5,
+        TargetRearOffsetDistance = 100000,
+        MinTargetUpdateDistance = 2000
+    },
+
+    Effects = {
+        Impact = {
+            ["default"] = {
+                Effect = nil,
+                Projectile = {
+                    Count = 1,
+                    Type = "BA_HareB",
+                    Speed = 1,
+                    StdDev = 0
+                },
+                Offset = -300,
+                Terminate = true
+            }
+        },
+        Deflect = {}
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_HareB",
+
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 100,
+    Impact = 200000,
+    DestroyShields = false,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 0,
+    ProjectileShootDownRadius = 0,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    SpeedIndicatorFactor = 0.25,
+    Gravity = 0,
+    AntiAirHitpoints = 1000000000,
+
+    Projectile = {
+        Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/fyp"}
+    },
+
+    Effects = {
+        Impact = {
+            ["default"] = {Effect = nil, Splash = false, Terminate = false}
+        },
+        Deflect = {},
+        Age = {
+            t1000 = {
+                Effect = path .. "/effects/Hare2_hit.lua",
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_HareC",
+                    Speed = 9000,
+                    StdDev = 1
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t2000 = {
+                Effect = path .. "/effects/Hare2_hit.lua",
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_HareC",
+                    Speed = 9000,
+                    StdDev = 1
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t3000 = {
+                Effect = path .. "/effects/Hare2_hit.lua",
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_HareC",
+                    Speed = 9000,
+                    StdDev = 1
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t4000 = {
+                Effect = path .. "/effects/Hare2_hit.lua",
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_HareC",
+                    Speed = 9000,
+                    StdDev = 1
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t5000 = {
+                Effect = path .. "/effects/Hare2_hit.lua",
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_HareC",
+                    Speed = 9000,
+                    StdDev = 1
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t6000 = {
+                Effect = path .. "/effects/Hare_hit.lua",
+                Projectile = NIL,
+                Offset = 0,
+                Terminate = true
+            }
+        }
+    }
+})
+
+table.insert(Projectiles, {
+
+    SaveName = "BA_HareC",
+
+    ProjectileType = "mortar",
+    ProjectileSprite = nil,
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 100,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 30000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 150.0,
+    ProjectileSplashDamage = 1,
+    ProjectileSplashDamageMaxRadius = 100.0,
+    PenetrationDamage = 0,
+    PenetrationSpeedMultiplier = 1,
+    WeaponDamageBonus = 150.0,
+    SpeedIndicatorFactor = 0.05,
+    MaxAge = 0.1,
+    Gravity = 0,
+    EMPRadius = 250,
+    EMPOffset = 50,
+    EMPDuration = 17,
+    EMPSensitivity = 0,
+
+    Effects = {Impact = {["default"] = nil}, Deflect = {}}
+})
+
+-- 才羽 桃井（Momoi）
+Momoi1 = {
+    Effect = path .. "/effects/Momoi_fire.lua",
+    Projectile = {Count = 3, Type = "BA_Momoi_s", Speed = 8000, StdDev = 0.05},
+    Offset = 0,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_Momoi", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
     Impact = 100000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
@@ -513,7 +1186,6 @@ table.insert(Projectiles, {
     {
         Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
         {
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
 
             ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
             ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
@@ -532,19 +1204,25 @@ table.insert(Projectiles, {
             ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
         },
         Age = {
-            t3600 = mikax1,
-            t3700 = mikax1,
-            t3800 = mikax1,
-            t3900 = mikax1,
-
-            t4400 = mikax1,
-            t4500 = mikax1,
-            t4600 = mikax1,
-            t4700 = mikax1,
-            t4800 = mikax1,
-            t4900 = mikax1,
-
-            t5500 = mikax2
+            t3600 = Momoi1,
+            t3700 = Momoi1,
+            t3800 = Momoi1,
+            t3900 = Momoi1,
+            t4000 = Momoi1,
+            t4100 = Momoi1,
+            t4200 = Momoi1,
+            t4300 = Momoi1,
+            t4400 = Momoi1,
+            t4500 = Momoi1,
+            t4600 = Momoi1,
+            t4700 = Momoi1,
+            t4800 = Momoi1,
+            t4900 = Momoi1,
+            t5000 = Momoi1,
+            t5100 = Momoi1,
+            t5200 = Momoi1,
+            t5300 = Momoi1,
+            t5301 = {Terminate = true}
 
         },
         Penetrate = -- 这个是穿甲的效果
@@ -562,145 +1240,135 @@ table.insert(Projectiles, {
 })
 
 table.insert(Projectiles, {
-    SaveName = "BA_Mika_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Momoi_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/media/Mika_bullet.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 3.3, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 50000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 135.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 3000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.47, -- 穿透速度衰减
+    ProjectileSplashDamage = 0.8, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Momoi_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["MidoriT_s"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/Momoi_hit.lua" -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 燃烧弹Momoi
+table.insert(Projectiles, {
+    SaveName = "BA_MomoiL_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -10, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    IgnitesBackgroundMaterials = true,
+    IgnitesBackgroundMaterialsPassing = true,
+    IgnitesBackgroundMaterialsPassingSource = false,
+    ProjectileIncendiary = true,
+    IncendiaryRadius = 200,
+    AlwaysIncendiary = true,
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirDamage = 10,
+    Gravity = 0, -- 重力
+    MaxAge = 0.2,
+    CollidesWithProjectiles = false,
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["default"] = nil -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 才羽 绿（Midori）
+
+Midori1 = {
+    Effect = path .. "/effects/Midori_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Midori_s", Speed = 8000, StdDev = 0.02},
+    Offset = 0,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_Midori", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
     Impact = 100000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 225.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 225.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 55000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Mika_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/Mika_hit.lua" -- 默认效果
-        },
-        Deflect = -- 这个是被防御的效果
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-mikax3 = {
-    Effect = path .. "/effects/Mika_StoreEnergy.lua",
-    Projectile = {Count = 1, Type = "BA_Mika_l2", Speed = 0.01, StdDev = 0},
-    Terminate = true
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Mika_l", -- 第二次子弹发射出去后的效果
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 19, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 6.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 1, -- 穿透速度衰减
     ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = mikax3 -- 默认效果
-        },
-        Deflect = -- 这个是被防御的效果
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        }
-    }
-
-})
-
-mikax4 = {
-    Effect = path .. "/effects/Mika_explosion.lua",
-    Splash = true,
-    Terminate = true
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Mika_l2", -- 大爆炸子弹
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 19, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 6.0, -- 不清楚
-    ProjectileShootDownRadius = 0.001, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 10000.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 60, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 325.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 570.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 150000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
     CollidesWithStructure = false,
     Gravity = 0, -- 重力
 
@@ -710,15 +1378,31 @@ table.insert(Projectiles, {
     {
         Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
         {
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
 
-            ["default"] = nil -- 默认效果
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
         },
-        Deflect = -- 这个是被防御的效果
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
         {
             ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
             ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
             ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {
+            t3600 = Midori1,
+            t3900 = Midori1,
+            t4200 = Midori1,
+            t4500 = Midori1,
+            t4800 = Midori1,
+            t4801 = {Terminate = true}
+
         },
         Penetrate = -- 这个是穿甲的效果
         {
@@ -729,12 +1413,1666 @@ table.insert(Projectiles, {
                 Effect = "effects/energy_shield_ricochet.lua",
                 Terminate = false
             } -- 这个是穿过盾的效果
-        },
-        Age = {t4000 = mikax4}
+        }
     }
 
 })
 
+table.insert(Projectiles, {
+    SaveName = "BA_Midori_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 200.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Midori_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["Momoi_s"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = path .. "/effects/Midori_hit.lua" -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 小绿的毒雾
+table.insert(Projectiles, {
+    SaveName = "BA_MidoriT_s",
+
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 100,
+    Impact = 200000,
+    DestroyShields = false,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 0,
+    ProjectileShootDownRadius = 0,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    SpeedIndicatorFactor = 0.25,
+    Gravity = 0,
+    AntiAirHitpoints = 1000000000,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    TrailEffect = path .. "/effects/MidoriT_Smoke.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = {
+        Impact = {
+            ["default"] = {Effect = nil, Splash = false, Terminate = false}
+        },
+        Deflect = {},
+        Age = {
+            t500 = {
+                Effect = nil,
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_MidoriT_s2",
+                    Speed = 5000,
+                    StdDev = 360
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t1000 = {
+                Effect = nil,
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_MidoriT_s2",
+                    Speed = 5000,
+                    StdDev = 360
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t1500 = {
+                Effect = nil,
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_MidoriT_s2",
+                    Speed = 5000,
+                    StdDev = 360
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t2000 = {
+                Effect = nil,
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_MidoriT_s2",
+                    Speed = 5000,
+                    StdDev = 360
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t2500 = {
+                Effect = nil,
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_MidoriT_s2",
+                    Speed = 5000,
+                    StdDev = 360
+                },
+                Offset = 0,
+                Terminate = false
+            },
+            t3000 = {
+                Effect = nil,
+                Projectile = {
+                    Count = 10,
+                    Type = "BA_MidoriT_s2",
+                    Speed = 5000,
+                    StdDev = 360
+                },
+                Offset = 0,
+                Terminate = true
+            }
+        }
+    }
+})
+
+table.insert(Projectiles, {
+
+    SaveName = "BA_MidoriT_s2",
+
+    ProjectileType = "mortar",
+    ProjectileSprite = nil,
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 1,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 30000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 0,
+    PenetrationSpeedMultiplier = 0.5,
+    WeaponDamageBonus = 100.0,
+    SpeedIndicatorFactor = 0.05,
+    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 125.0, -- 子弹溅射范围
+    MaxAge = 0.1,
+    Gravity = 0,
+    CollidesWithProjectiles = false,
+    Effects = {Impact = {["default"] = nil}, Deflect = {}}
+})
+
+-- 才羽 桃井（女仆）（MomoiM）
+
+BA_Momoi1M = {
+    Effect = path .. "/effects/Momoi_fire.lua",
+    Projectile = {Count = 3, Type = "BA_Momoi1M_s", Speed = 8000, StdDev = 0.04},
+    Offset = 0,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_MomoiM", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {
+            t3600 = BA_Momoi1M,
+            t3900 = BA_Momoi1M,
+            t4200 = BA_Momoi1M,
+            t4201 = {Terminate = true}
+
+        },
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Momoi1M_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 350.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 150.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 250.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Momoi_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["BA_Momoi1M_s"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = path .. "/effects/Momoi_hit.lua" -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 才羽 绿（女仆）（MidoriM）
+
+Midori1M = {
+    Effect = path .. "/effects/Midori_fire.lua",
+    Projectile = {Count = 1, Type = "BA_MidoriM_s", Speed = 8000, StdDev = 0.008},
+    Offset = 0,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_MidoriM", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {
+            t3600 = Midori1M,
+            t3900 = Midori1M,
+            t4200 = Midori1M,
+            t4201 = {Terminate = true}
+
+        },
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_MidoriM_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 100.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 550.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 225.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/MidoriM_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["Momoi_s"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = path .. "/effects/Midori_hit.lua" -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 花冈 柚子（Yuzu）
+------------------------柚子-----------------------------
+
+
+table.insert(Projectiles, {
+    SaveName = "BA_Yuzu",
+
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+
+    Gravity = 500,
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1,
+    ProjectileDrag = 0,
+    Impact = 0,
+    MaxAge = 120,
+    DetonatesOnExpiry = true,
+    CanBeShotDown = true,
+    AntiAirHitpoints = 200,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = false,
+    CollidesWithBackgroundMaterials = true,
+    CollidesWithLike = true,
+    CollidesWithLikeTag = "yuzu",
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 100,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 2400, -- large enough to destroy an undamaged cannon
+    ProjectileSplashDamage = 100, -- low splash damage
+    ProjectileSplashDamageMaxRadius = 350.0,
+    DeviceDamageBonus = 150,
+    WeaponDamageBonus = 400,
+    ProjectileSplashMaxForce = 0, -- moderate shockwave
+    SpeedIndicatorFactor = 1,
+    MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
+    DamageMultiplier = {
+        {SaveName = "bracing", Splash = 4},
+        {SaveName = "backbracing", Splash = 4},
+    },
+
+
+    TrailEffect = path .. "/effects/Yuzu_trail.lua",
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Yuzu_hit.lua"},
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        }
+    }
+})
+
+-- 拦截抗性：flak 破片与激光打柚子弹只剩 28% / 0.012%（原版榴弹炮同款口径）
+SetDamageMultiplierSpecific("shrapnel", "BA_Yuzu", "AntiAir", 0.28)
+SetDamageMultiplierSpecific("laser", "BA_Yuzu", "AntiAir", 1.2E-4)
+
+-- 柚子（女仆）（YuzuM）
+------------------------柚子(女仆)-----------------------------
+
+table.insert(Projectiles, {
+    SaveName = "BA_YuzuM",
+
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+
+    Gravity = 500,
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1,
+    ProjectileDrag = 0,
+    Impact = 0,
+    MaxAge = 120,
+    DetonatesOnExpiry = true,
+    CanBeShotDown = true,
+    AntiAirHitpoints = 300,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = false,
+    CollidesWithBackgroundMaterials = true,
+    CollidesWithLike = true,
+    CollidesWithLikeTag = "yuzuM",
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 100,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 4800, -- large enough to destroy an undamaged cannon
+    ProjectileSplashDamage = 160, -- low splash damage
+    ProjectileSplashDamageMaxRadius = 450.0,
+    DeviceDamageBonus = 300,
+    WeaponDamageBonus = 500,
+    ProjectileSplashMaxForce = 0, -- moderate shockwave
+    SpeedIndicatorFactor = 1,
+    MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
+    DamageMultiplier = {
+        {SaveName = "bracing", Splash = 3},
+        {SaveName = "backbracing", Splash = 3},
+    },
+
+
+    TrailEffect = path .. "/effects/YuzuM_trail.lua",
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/YuzuM_hit.lua"},
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        }
+    }
+})
+
+
+
+
+
+-- 拦截抗性：与柚子常服同口径
+SetDamageMultiplierSpecific("shrapnel", "BA_YuzuM", "AntiAir", 0.28)
+SetDamageMultiplierSpecific("laser", "BA_YuzuM", "AntiAir", 1.2E-4)
+
+-- 天童 爱丽丝（Alice）
+
+table.insert(Projectiles, {
+    SaveName = "BA_Alice", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 2000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 200, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/Alice_hit.lua"
+            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+-- 爱丽丝加强射弹
+table.insert(Projectiles, {
+    SaveName = "BA_Alice2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 100, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 500, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 62.5, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            -- ["default"] = path .. "/effects/Alice_hit.lua",
+            ["default"] = path .. "/effects/mushroom_cloudA.lua"
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+})
+
+-- 天童 爱丽丝（女仆）（AliceM）
+
+table.insert(Projectiles, {
+    SaveName = "BA_AliceM", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 2000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1000000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 150, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 5000000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/AliceM_hit.lua"
+            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+-- 天童 爱丽丝（临战）（AliceA）
+AliceAshot = {
+    Effect = path .. "/effects/Alice_fire.lua",
+    Projectile = {Count = 1, Type = "BA_AliceA_Shot", Speed = 10000, StdDev = 0.004},
+    Terminate = false
+}
+AliceACharge = {
+    Effect = path .. "/effects/AliceA_charge.lua",
+    Terminate = false
+}
+AliceAlaser = {
+    Projectile = {Count = 1, Type = "BA_AliceA_Laser", Speed = 22500, StdDev = 0},
+    Terminate = false
+}
+table.insert(Projectiles, {
+    SaveName = "BA_AliceA",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20000,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 1,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.2,
+    ProjectileSplashMaxForce = 2500,
+    SpeedIndicatorFactor = 0.05,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
+        Age = {
+            t3600 = AliceAshot,
+            t3800 = AliceAshot,
+            t4000 = AliceAshot,
+            t4200 = AliceAshot,
+            t4201 = AliceACharge,
+            t6500 = AliceAlaser,
+            t10001 = {Terminate = true}
+        },
+        Penetrate = {
+            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
+        }
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_AliceA_Shot",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 10,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 2.4,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 125000,
+    ProjectileDamage = 2000,
+    ProjectileSplashDamage = 100,
+    ProjectileSplashDamageMaxRadius = 400,
+    ProjectileSplashMaxForce = 125000,
+    CollidesWithBeams = false,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/AliceA_shot_trail.lua",
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/mortar_air_burst.lua"},
+        Deflect = {}
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_AliceA_Laser",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 10,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 50,
+    ProjectileSplashDamage = 30,
+    ProjectileSplashDamageMaxRadius = 96,
+    ProjectileSplashMaxForce = 50000,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/AliceA_laser_trail.lua",
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {
+            ["default"] = {
+                Effect = path .. "/effects/AliceA_laser_impact.lua",
+                Projectile = {Count = 1, Type = "BA_AliceA_LaserImpact", Speed = 0.001, StdDev = 0},
+                Terminate = true
+            }
+        },
+        Deflect = {}
+    }
+})
+
+-- 类激光冲击：命中点的高溅射分裂弹（隐形），第一段
+local AliceALaserImpact = {
+    SaveName = "BA_AliceA_LaserImpact",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 10,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 6,
+    ProjectileSplashDamage = 400,
+    ProjectileSplashDamageMaxRadius = 240,
+    ProjectileSplashMaxForce = 400000,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {},
+        Age = {}
+    }
+}
+table.insert(Projectiles, AliceALaserImpact)
+-- 75ms 一发，共 5 发分裂弹；每发再分出 5 个
+for index = 1, 5 do
+    AliceALaserImpact.Effects.Age["t" .. index * 75] = {
+        Projectile = {Count = 1, speed = 1, Type = "BA_AliceA_LaserExp"},
+        Splash = true,
+        Terminate = false
+    }
+end
+
+-- 类激光冲击：第二段分裂弹（隐形），每个再分 5 个
+table.insert(Projectiles, {
+    SaveName = "BA_AliceA_LaserExp",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 10,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 6,
+    ProjectileSplashDamage = 75,
+    ProjectileSplashDamageMaxRadius = 375,
+    ProjectileSplashMaxForce = 150000,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {},
+        Age = {
+            t10 = {
+                Projectile = {Count = 5, Type = "BA_AliceA_LaserExp2", Speed = 8000, StdDev = 0.5},
+                Splash = true,
+                Terminate = true
+            }
+        }
+    }
+})
+
+-- 类激光冲击：第三段分裂弹（隐形），真正的溅射伤害
+table.insert(Projectiles, {
+    SaveName = "BA_AliceA_LaserExp2",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 10,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 6,
+    ProjectileSplashDamage = 40,
+    ProjectileSplashDamageMaxRadius = 340,
+    ProjectileSplashMaxForce = 100000,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = true,
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {},
+        }
+})
+
+-- 无名众神的王女（AliceU）
+AliceU0 = {
+    Projectile = {Count = 8, Type = "BA_AliceU3", Speed = 20000, StdDev = 0.04},
+    Terminate = false
+}
+AliceTU = {
+    Effect = path .. "/effects/AliceU_charge.lua",
+    Projectile = {Count = 1, Type = "BA_AliceU2", Speed = 0.001, StdDev = 0},
+    Terminate = false
+}
+table.insert(Projectiles, {
+    SaveName = "BA_AliceU", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 1, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {},
+        Age = {
+            t4000 = AliceTU,
+            t7000 = AliceTU,
+            t8500 = AliceTU,
+            t9000 = AliceTU,
+            t9400 = AliceTU,
+            t9600 = AliceTU,
+            t9700 = AliceTU,
+            t9800 = AliceTU,
+            t9900 = AliceTU,
+            t9950 = AliceTU,
+            t9975 = AliceTU,
+            t9990 = AliceTU,
+            t9995 = AliceTU,
+            t9996 = AliceTU,
+            t9997 = AliceTU,
+            t9998 = AliceTU,
+            t9999 = AliceTU,
+            t10000 = AliceU0,
+            t10500 = AliceU0,
+            t11000 = AliceU0,
+            t11500 = AliceU0,
+            t12000 = AliceU0,
+            t12001 = {Terminate = true},
+        },
+
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_AliceU2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -10, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 100000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 100, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 10000, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 1, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/AliceU_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/AliceU_hit.lua"
+            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+table.insert(Projectiles, {
+    SaveName = "BA_AliceU3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 10000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1000000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 700, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 1000000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/AliceU_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/AliceU_hit.lua"
+            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+-- 天童 凯伊（Kei）
+
+table.insert(Projectiles, {
+    SaveName = "BA_Kei", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0, -- 重力
+    MaxAge = 35,
+    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+-- 猫冢 响（Hibiki）
+-- 猫冢 响：5 发迫击炮弹（B 方案：武器直接发射，RoundsEachBurst=5 / RoundPeriod=0.4）
+table.insert(Projectiles, {
+    SaveName = "BA_Hibiki_Shell",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/Hibiki_shell.png",
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 10.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 200000,
+    ProjectileDamage = 300,
+    PenetrationDamage = 0,
+    ProjectileSplashDamage = 200,
+    ProjectileSplashDamageMaxRadius = 225,
+    ProjectileSplashMaxForce = 60000,
+    SpeedIndicatorFactor = 0.05,
+    TrailEffect = path .. "/effects/Hibiki_trail.lua",
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Hibiki_hit.lua"},
+        Deflect = {}
+    }
+})
+
+-- 野正 莱依（Rei）
+table.insert(Projectiles, {
+    SaveName = "BA_Rei",
+    ProjectileType = "mortar",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 35,
+    ProjectileDrag = -0.01,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 10.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 80000,
+    ProjectileDamage = 5000,
+    PenetrationDamage = 0,
+    ProjectileSplashDamage = 150,
+    ProjectileSplashDamageMaxRadius = 300,
+    ProjectileSplashMaxForce = 80000,
+    SpeedIndicatorFactor = 0.05,
+    TrailEffect = path .. "/effects/Rei_trail.lua",
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Rei_hit.lua"},
+        Deflect = {}
+    }
+})
+
+-- 角楯 花凛（Karin）
+
+KarinDetonation = {
+    Effect = path .. "/effects/Karin_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Karin2", StdDev = 0, Speed = 10000},
+    Terminate = true
+}
+table.insert(Projectiles, {
+    SaveName = "BA_Karin", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 2000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 0.001, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {t3600 = KarinDetonation},
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Karin2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/media/Azusa_bullet.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 0.001, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Karin_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = nil
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        }
+    }
+
+})
+
+-- 3000米狙击弹
+table.insert(Projectiles, {
+    SaveName = "BA_Karin3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -0.5, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 2500.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 575.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 700.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Karin_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = {
+        Impact = {
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/Karin_hit.lua" -- 默认效果
+        },
+        Deflect = {}
+    }
+
+})
+
+-- ---------- 5.2 圣三一（Trinity） ----------
+
+-- 守月 铃美（Suzumi）
+table.insert(Projectiles, {
+    SaveName = "BA_Suzumi",
+
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/Suzumi_bullet.tga",
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1,
+    ProjectileDrag = 0,
+    Impact = 400000,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 100,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 50, -- large enough to destroy an undamaged cannon
+    ProjectileSplashDamage = 50.0, -- low splash damage
+    ProjectileSplashDamageMaxRadius = 300.0,
+    ProjectileSplashMaxForce = 90000, -- moderate shockwave
+    SpeedIndicatorFactor = 0.75,
+    -- Gravity = 600,
+    WeaponDamageBonus = 100.0,
+    AntiAirHitpoints = 10,
+    EMPRadius = 1200,
+    EMPOffset = 0,
+    EMPDuration = 7.5,
+
+    DamageMultiplier = {
+        {SaveName = "BA_bracing", Direct = 5, Splash = 1.5},
+        {SaveName = "BA_smokewooddoor", Direct = 5, Splash = 1.5}
+
+    },
+
+    TrailEffect = path .. "/effects/Suzumi_trail.lua",
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Suzumi_hit.lua"},
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        }
+    }
+})
+
+-- 下江 小春（Koharu）
+table.insert(Projectiles, {
+    SaveName = "BA_Koharu",
+
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/gds.png",
+    ProjectileSpriteMipMap = true,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1,
+    ProjectileDrag = 0,
+    Impact = 400000,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 100,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 200, -- large enough to destroy an undamaged cannon
+    ProjectileSplashDamage = 300.0, -- low splash damage
+    ProjectileSplashDamageMaxRadius = 300.0,
+    ProjectileSplashMaxForce = 220000, -- moderate shockwave
+    SpeedIndicatorFactor = 0.75,
+    -- Gravity = 600,
+    -- WeaponDamageBonus = 100.0,
+    AntiAirHitpoints = 20,
+
+    TrailEffect = path .. "/effects/Koharu_trail.lua",
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Koharu_hit.lua"},
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        }
+    }
+})
+
+-- 伊落 玛丽（Mari）
+table.insert(Projectiles, {
+    SaveName = "BA_Mari",
+
+    ProjectileType = "bullet",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 0.2,
+    ProjectileDrag = -30,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 2.0,
+    ProjectileShootDownRadius = 0,
+    ProjectileShootDownRadiusBeamWidth = 0,
+    CollisionLookaheadDist = 0,
+    Impact = 10000,
+    ProjectileDamage = 1.0,
+    AntiAirDamage = 0,
+    WeaponDamageBonus = 1.0,
+    SpeedIndicatorFactor = 5.0,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    Gravity = 0,
+
+    Effects = {
+        Impact = {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = true},
+            ["BA_Yuuka2"] = {Effect = nil, Splash = false, Terminate = true},
+            ["BA_Hoshino3R"] = {Effect = nil, Splash = false, Terminate = true},
+            ["BA_Kurumi3R"] = {Effect = nil, Splash = false, Terminate = true},
+
+            ["default"] = {
+                Effect = nil,
+                Projectile = {Count = 1, Type = "BA_MARIR2", Speed = 1},
+                Offset = -20,
+                Terminate = true
+            }
+        },
+        Deflect = {}
+    }
+})
+
+local BA_MARIR = DeepCopy(BA_Yuuka_PROJ)
+BA_MARIR.SaveName = "BA_MARIR2"
+BA_MARIR.MaxAge = 20
+BA_MARIR.ProjectileShootDownRadius = 650
+BA_MARIR.AntiAirHitpoints = 2000 -- 独立于优香盾（DeepCopy 不跟随模板改数值）
+BA_MARIR.TrailEffect = path .. "/effects/Mari_trail.lua"
+BA_MARIR.Projectile = {
+    Root = {
+        Name = "Root",
+        Angle = 0,
+        Pivot = {0, 0, 1000},
+        Sprite = path .. "/weapons/media/hd.png",
+        Scale = 2.81665, -- 0.0043333
+        Colour = {255, 165, 20, 255}
+    }
+}
+BA_MARIR.Effects.Impact["BA_Kurumi2"] = {
+    Effect = nil,
+    Splash = false,
+    Terminate = false
+}
+BA_MARIR.Effects.Impact["BA_Miyu3"] = {
+    Effect = nil,
+    Splash = false,
+    Terminate = false
+}
+
+table.insert(Projectiles, BA_MARIR)
+
+-- 若叶 日向（Hinata）
+
+HinataDetonation = {
+    Effect = path .. "/effects/Hinata_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Hinata2", StdDev = 0, Speed = 10000},
+    Terminate = true
+}
+table.insert(Projectiles, {
+    SaveName = "BA_Hinata", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {t3600 = HinataDetonation},
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Hinata2",
+
+    ProjectileType = "mortar",
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20.0,
+    ProjectileDrag = 0,
+    ProjectileIncendiary = false,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 200000,
+    DisableShields = true,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 60.0,
+    ProjectileSplashDamage = 90.0,
+    ProjectileSplashDamageMaxRadius = 130.0,
+    SpeedIndicatorFactor = 0.05,
+
+    TrailEffect = path .. "/effects/Hinata_trail.lua",
+
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Sprite = path .. "/weapons/media/book.dds",
+            Scale = 2
+        }
+    },
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/Hinata_hit.lua"},
+        Deflect = {}
+    }
+})
+-- 炮击炸弹
+table.insert(Projectiles, {
+    SaveName = "BA_Hinata2a",
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 50, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 35.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 150.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 450.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 200.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 50000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+
+    -- Gravity = 0,
+
+    TrailEffect = path .. "/effects/Hinata2_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["default"] = path .. "/effects/Hinata2_hit.lua" -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        }
+    }
+
+})
+
+-- 白洲 梓（Azusa）
 AzusaDetonation = {
     Effect = path .. "/effects/Azusa_fire.lua",
     Projectile = {Count = 1, Type = "BA_Azusa2", StdDev = 0, Speed = 10000},
@@ -1054,54 +3392,48 @@ table.insert(Projectiles, {
 
 })
 
+-- 白洲 梓（泳装）（AzusaS）
+
 table.insert(Projectiles, {
-    SaveName = "BA_Suzumi",
+    SaveName = "BA_AzusaS", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/media/Suzumi_bullet.tga",
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 400000,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 50, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 50.0, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 300.0,
-    ProjectileSplashMaxForce = 90000, -- moderate shockwave
-    SpeedIndicatorFactor = 0.75,
-    -- Gravity = 600,
-    WeaponDamageBonus = 100.0,
-    AntiAirHitpoints = 10,
-    EMPRadius = 1200,
-    EMPOffset = 0,
-    EMPDuration = 7.5,
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0, -- 重力
+    MaxAge = 35,
+    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
 
-    DamageMultiplier = {
-        {SaveName = "BA_bracing", Direct = 5, Splash = 1.5},
-        {SaveName = "BA_smokewooddoor", Direct = 5, Splash = 1.5}
-
-    },
-
-    TrailEffect = path .. "/effects/Suzumi_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Suzumi_hit.lua"},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        }
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
     }
 })
 
+-- 浦和花子（泳装）（Hanako）
 ------------------------花子-----------------------------
 HanakoEffect = {
     Effect = path .. "/effects/Hanako_fire.lua",
@@ -1232,7 +3564,210 @@ table.insert(Projectiles, {
     DamageMultiplier = {{SaveName = "BA_tumor", Direct = 0, Splash = 0}}
 })
 
--- 桐藤 渚
+-- 古关 忧（BA_Ui）
+
+table.insert(Projectiles, {
+    SaveName = "BA_Ui", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0, -- 重力
+    MaxAge = 35,
+    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+-- 宇泽 玲纱（Reisa）
+
+Reisa1 = {
+    Effect = path .. "/effects/Reisa_fire.lua",
+    Projectile = {Count = 20, Type = "BA_Reisa2", Speed = 8000, StdDev = 0.025},
+    Offset = 0,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_Reisa", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {t3600 = Reisa1, t4200 = Reisa1, t4201 = {Terminate = true}},
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Reisa2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 4, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 50.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 6000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.59, -- 穿透速度衰减
+    ProjectileSplashDamage = 20.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 80.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    -- WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    MaxAge = 5,
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Reisa_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["default"] = "effects/mortar_air_burst.lua" -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 百合园 圣娅（Seia）
+
+table.insert(Projectiles, {
+    SaveName = "BA_Seia", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0, -- 重力
+    MaxAge = 30,
+    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+-- 桐藤 渚（Nagisa）
 
 NagisaDetonation = {
     Effect = path .. "/effects/Nagisa_fire.lua",
@@ -1395,15 +3930,21 @@ table.insert(Projectiles, {
 
 })
 
----若叶 日向
-
-HinataDetonation = {
-    Effect = path .. "/effects/Hinata_fire.lua",
-    Projectile = {Count = 1, Type = "BA_Hinata2", StdDev = 0, Speed = 10000},
+-- 圣园 未花（Mika）
+mikax1 = {
+    Effect = path .. "/effects/Mika_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Mika_s", Speed = 10000, StdDev = 0.01},
+    Offset = 0,
+    Terminate = false
+}
+mikax2 = {
+    Effect = nil,
+    Projectile = {Count = 1, Type = "BA_Mika_l", Speed = 12500, StdDev = 0},
+    Offset = 0,
     Terminate = true
 }
 table.insert(Projectiles, {
-    SaveName = "BA_Hinata", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Mika", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
@@ -1414,7 +3955,7 @@ table.insert(Projectiles, {
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    ProjectileShootDownRadius = 10.1, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
     Impact = 100000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
@@ -1437,6 +3978,7 @@ table.insert(Projectiles, {
     {
         Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
         {
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
 
             ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
             ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
@@ -1454,7 +3996,22 @@ table.insert(Projectiles, {
             ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
             ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
         },
-        Age = {t3600 = HinataDetonation},
+        Age = {
+            t3600 = mikax1,
+            t3700 = mikax1,
+            t3800 = mikax1,
+            t3900 = mikax1,
+
+            t4400 = mikax1,
+            t4500 = mikax1,
+            t4600 = mikax1,
+            t4700 = mikax1,
+            t4800 = mikax1,
+            t4900 = mikax1,
+
+            t5500 = mikax2
+
+        },
         Penetrate = -- 这个是穿甲的效果
         {
             ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
@@ -1470,740 +4027,163 @@ table.insert(Projectiles, {
 })
 
 table.insert(Projectiles, {
-    SaveName = "BA_Hinata2",
+    SaveName = "BA_Mika_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
-    ProjectileType = "mortar",
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20.0,
-    ProjectileDrag = 0,
-    ProjectileIncendiary = false,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 15,
-    Impact = 200000,
-    DisableShields = true,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 60.0,
-    ProjectileSplashDamage = 90.0,
-    ProjectileSplashDamageMaxRadius = 130.0,
-    SpeedIndicatorFactor = 0.05,
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/media/Mika_bullet.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 225.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 225.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 55000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
 
-    TrailEffect = path .. "/effects/Hinata_trail.lua",
+    Gravity = 0, -- 重力
 
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Sprite = path .. "/weapons/media/book.dds",
-            Scale = 2
+    TrailEffect = path .. "/effects/Mika_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/Mika_hit.lua" -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
         }
-    },
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Hinata_hit.lua"},
-        Deflect = {}
     }
+
 })
--- 炮击炸弹
+
+mikax3 = {
+    Effect = path .. "/effects/Mika_StoreEnergy.lua",
+    Projectile = {Count = 1, Type = "BA_Mika_l2", Speed = 0.01, StdDev = 0},
+    Terminate = true
+}
+
 table.insert(Projectiles, {
-    SaveName = "BA_Hinata2a",
+    SaveName = "BA_Mika_l", -- 第二次子弹发射出去后的效果
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 50, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileMass = 19, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 35.0, -- 不清楚
+    ProjectileThickness = 6.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
+    Impact = 0,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 150.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 450.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 200.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 50000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    -- Gravity = 0,
-
-    TrailEffect = path .. "/effects/Hinata2_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["default"] = path .. "/effects/Hinata2_hit.lua" -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        }
-    }
-
-})
-
--- Yuuka 早濑 优香
--- 创建两个护盾 一个护盾拦截不了巨型导弹
-YuukaDetonation = {
-    Effect = nil,
-    Projectile = {Count = 1, Type = "BA_Yuuka2", StdDev = 0, Speed = 0},
-    Terminate = true
-}
-table.insert(Projectiles, {
-    SaveName = "BA_Yuuka", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 1.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 1, -- 穿透速度衰减
     ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
     ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    AntiAirDamage = 1000000000,
+
     Gravity = 0, -- 重力
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
 
     TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
 
     Effects = -- 效果，这个很重要
     {
         Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
-        Age = {t1200 = YuukaDetonation}
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Yuuka2",
-
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 0,
-    Impact = 200000,
-    DestroyShields = false,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 600.0,
-    ProjectileShootDownRadius = 600,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    SpeedIndicatorFactor = 0.25,
-    Gravity = 0,
-    AntiAirHitpoints = 15000,
-    AntiAirDamage = 1000000000,
-    MaxAge = 35,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Pivot = {0, 0, 1000},
-            Sprite = path .. "/weapons/media/hd.png",
-            Scale = 2.6,
-            Colour = {17, 147, 237, 255}
-        }
-    },
-
-    Effects = {
-        Impact = {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+        {
             ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = {Effect = nil, Terminate = false}
 
-        },
-        Deflect = {}
-    }
-})
-
--- 公共防空/反弹弹模板：优香 BA_Yuuka2（全局，必须在使用前定义：栗子3R/玛丽R/星野3R 都基于它）
-BA_Yuuka_PROJ = FindProjectile("BA_Yuuka2")
-
-HareDetonation = {
-    Effect = path .. "/effects/Hare_fire.lua",
-    Projectile = {Count = 3, Type = "BA_HareA", StdDev = 0.05},
-    Terminate = true
-}
-table.insert(Projectiles, {
-    SaveName = "BA_Hare",
-
-    ProjectileType = "missile",
-    DrawBlurredProjectile = false,
-    ProjectileMass = 5.0,
-    ProjectileDrag = 20,
-    DisableShields = true,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 15,
-    Impact = 100000,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    ProjectileSplashMaxForce = 50000,
-    SpeedIndicatorFactor = 0.05,
-    AntiAirDamage = 60.0,
-    EMPRadius = 150,
-    EMPOffset = 50,
-    EMPDuration = 10,
-    EMPSensitivity = 0,
-    Gravity = 0,
-    IgnitesBackgroundMaterials = true,
-    IgnitesBackgroundMaterialsPassing = true,
-    IgnitesBackgroundMaterialsPassingSource = false,
-    AntiAirHitpoints = 70,
-    -- example usage
-    -- MaxAgeUnderwater = 3,
-    -- UnderwaterFadeDuration = 0.5,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Sprite = path .. "/weapons/media/fyp",
-            Pivot = {0, 0}
-        }
-    },
-
-    TrailEffect = "mods/weapon_pack/effects/emp_trail.lua",
-
-    Missile = {
-        ThrustAngleExtent = 30,
-        ErraticAngleExtentStdDev = 0.3,
-        ErraticAngleExtentMax = 0.6,
-        MaxSteerPerSecond = 200,
-        MaxSteerPerSecondErratic = 300,
-        ErraticAnglePeriodMean = 0.3,
-        ErraticAnglePeriodStdDev = 0.05,
-        RocketThrust = 10000,
-        RocketThrustChange = 8000,
-        ErraticThrust = 1.4,
-        CruiseTargetDistance = 300,
-        CruiseTargetDuration = .5,
-        TargetRearOffsetDistance = 100000,
-        MinTargetUpdateDistance = 2000
-    },
-
-    Effects = {
-        Impact = {["default"] = HareDetonation},
-        Deflect = {},
-        Age = {t100 = HareDetonation}
-    }
-})
-table.insert(Projectiles, {
-    SaveName = "BA_HareA",
-
-    ProjectileType = "missile",
-    DrawBlurredProjectile = false,
-    ProjectileMass = 5.0,
-    ProjectileDrag = 15,
-    DisableShields = true,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 15,
-    Impact = 100000,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 100.0,
-    ProjectileSplashDamage = 40.0,
-    ProjectileSplashDamageMaxRadius = 120.0,
-    ProjectileSplashMaxForce = 50000,
-    SpeedIndicatorFactor = 0.05,
-    AntiAirDamage = 60.0,
-    EMPRadius = 150,
-    EMPOffset = 50,
-    EMPDuration = 10,
-    EMPSensitivity = 0,
-    Gravity = 0,
-    IgnitesBackgroundMaterials = true,
-    IgnitesBackgroundMaterialsPassing = true,
-    IgnitesBackgroundMaterialsPassingSource = false,
-    AntiAirHitpoints = 40,
-    -- example usage
-    -- MaxAgeUnderwater = 3,
-    -- UnderwaterFadeDuration = 0.5,
-
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Sprite = path .. "/weapons/media/fyp",
-            Pivot = {0, 0}
-        }
-    },
-
-    TrailEffect = "mods/weapon_pack/effects/emp_trail.lua",
-
-    Missile = {
-        ThrustAngleExtent = 30,
-        ErraticAngleExtentStdDev = 0.3,
-        ErraticAngleExtentMax = 0.6,
-        MaxSteerPerSecond = 200,
-        MaxSteerPerSecondErratic = 300,
-        ErraticAnglePeriodMean = 0.3,
-        ErraticAnglePeriodStdDev = 0.05,
-        RocketThrust = 10000,
-        RocketThrustChange = 8000,
-        ErraticThrust = 1.4,
-        CruiseTargetDistance = 300,
-        CruiseTargetDuration = .5,
-        TargetRearOffsetDistance = 100000,
-        MinTargetUpdateDistance = 2000
-    },
-
-    Effects = {
-        Impact = {
-            ["default"] = {
-                Effect = nil,
-                Projectile = {
-                    Count = 1,
-                    Type = "BA_HareB",
-                    Speed = 1,
-                    StdDev = 0
-                },
-                Offset = -300,
-                Terminate = true
-            }
-        },
-        Deflect = {}
-    }
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_HareB",
-
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 100,
-    Impact = 200000,
-    DestroyShields = false,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 0,
-    ProjectileShootDownRadius = 0,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    SpeedIndicatorFactor = 0.25,
-    Gravity = 0,
-    AntiAirHitpoints = 1000000000,
-
-    Projectile = {
-        Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/fyp"}
-    },
-
-    Effects = {
-        Impact = {
-            ["default"] = {Effect = nil, Splash = false, Terminate = false}
-        },
-        Deflect = {},
-        Age = {
-            t1000 = {
-                Effect = path .. "/effects/Hare2_hit.lua",
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_HareC",
-                    Speed = 9000,
-                    StdDev = 1
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t2000 = {
-                Effect = path .. "/effects/Hare2_hit.lua",
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_HareC",
-                    Speed = 9000,
-                    StdDev = 1
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t3000 = {
-                Effect = path .. "/effects/Hare2_hit.lua",
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_HareC",
-                    Speed = 9000,
-                    StdDev = 1
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t4000 = {
-                Effect = path .. "/effects/Hare2_hit.lua",
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_HareC",
-                    Speed = 9000,
-                    StdDev = 1
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t5000 = {
-                Effect = path .. "/effects/Hare2_hit.lua",
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_HareC",
-                    Speed = 9000,
-                    StdDev = 1
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t6000 = {
-                Effect = path .. "/effects/Hare_hit.lua",
-                Projectile = NIL,
-                Offset = 0,
-                Terminate = true
-            }
-        }
-    }
-})
-
-table.insert(Projectiles, {
-
-    SaveName = "BA_HareC",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = nil,
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = true,
-    ProjectileMass = 100,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 15,
-    Impact = 30000,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 150.0,
-    ProjectileSplashDamage = 1,
-    ProjectileSplashDamageMaxRadius = 100.0,
-    PenetrationDamage = 0,
-    PenetrationSpeedMultiplier = 1,
-    WeaponDamageBonus = 150.0,
-    SpeedIndicatorFactor = 0.05,
-    MaxAge = 0.1,
-    Gravity = 0,
-    EMPRadius = 250,
-    EMPOffset = 50,
-    EMPDuration = 17,
-    EMPSensitivity = 0,
-
-    Effects = {Impact = {["default"] = nil}, Deflect = {}}
-})
-
-Momoi1 = {
-    Effect = path .. "/effects/Momoi_fire.lua",
-    Projectile = {Count = 3, Type = "BA_Momoi_s", Speed = 8000, StdDev = 0.05},
-    Offset = 0,
-    Terminate = false
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Momoi", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {
-            t3600 = Momoi1,
-            t3700 = Momoi1,
-            t3800 = Momoi1,
-            t3900 = Momoi1,
-            t4000 = Momoi1,
-            t4100 = Momoi1,
-            t4200 = Momoi1,
-            t4300 = Momoi1,
-            t4400 = Momoi1,
-            t4500 = Momoi1,
-            t4600 = Momoi1,
-            t4700 = Momoi1,
-            t4800 = Momoi1,
-            t4900 = Momoi1,
-            t5000 = Momoi1,
-            t5100 = Momoi1,
-            t5200 = Momoi1,
-            t5300 = Momoi1,
-            t5301 = {Terminate = true}
-
-        },
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Momoi_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 3.3, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 50000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 135.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 3000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.47, -- 穿透速度衰减
-    ProjectileSplashDamage = 0.8, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Momoi_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["MidoriT_s"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/Momoi_hit.lua" -- 默认效果
+            ["default"] = mikax3 -- 默认效果
         },
         Deflect = -- 这个是被防御的效果
-        {}
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        }
     }
 
 })
 
--- 燃烧弹Momoi
+mikax4 = {
+    Effect = path .. "/effects/Mika_explosion.lua",
+    Splash = true,
+    Terminate = true
+}
+
 table.insert(Projectiles, {
-    SaveName = "BA_MomoiL_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Mika_l2", -- 大爆炸子弹
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -10, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 19, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    IgnitesBackgroundMaterials = true,
-    IgnitesBackgroundMaterialsPassing = true,
-    IgnitesBackgroundMaterialsPassingSource = false,
-    ProjectileIncendiary = true,
-    IncendiaryRadius = 200,
-    AlwaysIncendiary = true,
-    Impact = 10000,
+    ProjectileThickness = 6.0, -- 不清楚
+    ProjectileShootDownRadius = 0.001, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileDamage = 10000.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 60, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileSplashDamage = 325.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 570.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 150000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirDamage = 10,
+    CollidesWithStructure = false,
     Gravity = 0, -- 重力
-    MaxAge = 0.2,
-    CollidesWithProjectiles = false,
-    -- ProjectileIncendiary = true,
 
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
 
     Effects = -- 效果，这个很重要
     {
         Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
         {
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+
             ["default"] = nil -- 默认效果
         },
         Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
--- 绿
-
-Midori1 = {
-    Effect = path .. "/effects/Midori_fire.lua",
-    Projectile = {Count = 1, Type = "BA_Midori_s", Speed = 8000, StdDev = 0.02},
-    Offset = 0,
-    Terminate = false
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Midori", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
         {
             ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
             ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
             ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {
-            t3600 = Midori1,
-            t3900 = Midori1,
-            t4200 = Midori1,
-            t4500 = Midori1,
-            t4800 = Midori1,
-            t4801 = {Terminate = true}
-
         },
         Penetrate = -- 这个是穿甲的效果
         {
@@ -2214,678 +4194,15 @@ table.insert(Projectiles, {
                 Effect = "effects/energy_shield_ricochet.lua",
                 Terminate = false
             } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Midori_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 200.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 180.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Midori_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["Momoi_s"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = path .. "/effects/Midori_hit.lua" -- 默认效果
         },
-        Deflect = -- 这个是被防御的效果
-        {}
+        Age = {t4000 = mikax4}
     }
 
 })
 
--- 小绿的毒雾
-table.insert(Projectiles, {
-    SaveName = "BA_MidoriT_s",
+-- ---------- 5.3 格黑娜（Gehenna） ----------
 
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 100,
-    Impact = 200000,
-    DestroyShields = false,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 0,
-    ProjectileShootDownRadius = 0,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    SpeedIndicatorFactor = 0.25,
-    Gravity = 0,
-    AntiAirHitpoints = 1000000000,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    TrailEffect = path .. "/effects/MidoriT_Smoke.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = {
-        Impact = {
-            ["default"] = {Effect = nil, Splash = false, Terminate = false}
-        },
-        Deflect = {},
-        Age = {
-            t500 = {
-                Effect = nil,
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_MidoriT_s2",
-                    Speed = 5000,
-                    StdDev = 360
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t1000 = {
-                Effect = nil,
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_MidoriT_s2",
-                    Speed = 5000,
-                    StdDev = 360
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t1500 = {
-                Effect = nil,
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_MidoriT_s2",
-                    Speed = 5000,
-                    StdDev = 360
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t2000 = {
-                Effect = nil,
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_MidoriT_s2",
-                    Speed = 5000,
-                    StdDev = 360
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t2500 = {
-                Effect = nil,
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_MidoriT_s2",
-                    Speed = 5000,
-                    StdDev = 360
-                },
-                Offset = 0,
-                Terminate = false
-            },
-            t3000 = {
-                Effect = nil,
-                Projectile = {
-                    Count = 10,
-                    Type = "BA_MidoriT_s2",
-                    Speed = 5000,
-                    StdDev = 360
-                },
-                Offset = 0,
-                Terminate = true
-            }
-        }
-    }
-})
-
-table.insert(Projectiles, {
-
-    SaveName = "BA_MidoriT_s2",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = nil,
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = true,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 15,
-    Impact = 30000,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 5.0,
-    PenetrationDamage = 0,
-    PenetrationSpeedMultiplier = 0.5,
-    WeaponDamageBonus = 100.0,
-    SpeedIndicatorFactor = 0.05,
-    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 125.0, -- 子弹溅射范围
-    MaxAge = 0.1,
-    Gravity = 0,
-    CollidesWithProjectiles = false,
-    Effects = {Impact = {["default"] = nil}, Deflect = {}}
-})
--- Karin 角楯 花凛
-
-KarinDetonation = {
-    Effect = path .. "/effects/Karin_fire.lua",
-    Projectile = {Count = 1, Type = "BA_Karin2", StdDev = 0, Speed = 10000},
-    Terminate = true
-}
-table.insert(Projectiles, {
-    SaveName = "BA_Karin", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 2000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 0.001, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {t3600 = KarinDetonation},
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Karin2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/media/Azusa_bullet.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 0.001, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Karin_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = nil
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        }
-    }
-
-})
-
--- 3000米狙击弹
-table.insert(Projectiles, {
-    SaveName = "BA_Karin3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -0.5, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 2500.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 575.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 700.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Karin_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = {
-        Impact = {
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/Karin_hit.lua" -- 默认效果
-        },
-        Deflect = {}
-    }
-
-})
-
--- Alice 天童 爱丽丝
-
-table.insert(Projectiles, {
-    SaveName = "BA_Alice", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 2000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 200, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/Alice_hit.lua"
-            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
--- 爱丽丝加强射弹
-table.insert(Projectiles, {
-    SaveName = "BA_Alice2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 100, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 500, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 62.5, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            -- ["default"] = path .. "/effects/Alice_hit.lua",
-            ["default"] = path .. "/effects/mushroom_cloudA.lua"
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-})
-
--- Kei 柯伊
-
-table.insert(Projectiles, {
-    SaveName = "BA_Kei", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    Gravity = 0, -- 重力
-    MaxAge = 35,
-    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
--- Seia 圣娅
-
-table.insert(Projectiles, {
-    SaveName = "BA_Seia", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    Gravity = 0, -- 重力
-    MaxAge = 30,
-    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
--- Kayoko 佳代子
-
-KayokoDetonation = {
-    Effect = path .. "/effects/Kayoko_fire.lua",
-    Projectile = {Count = 1, Type = "BA_Kayoko2", StdDev = 0, Speed = 10000},
-    Terminate = true
-}
-table.insert(Projectiles, {
-    SaveName = "BA_Kayoko", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {t3600 = KayokoDetonation},
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Kayoko2",
-
-    ProjectileType = "mortar",
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20.0,
-    ProjectileDrag = 0,
-    ProjectileIncendiary = false,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 15,
-    Impact = 200000,
-    DisableShields = true,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 60.0,
-    ProjectileSplashDamage = 15.0,
-    ProjectileSplashDamageMaxRadius = 3250.0,
-    SpeedIndicatorFactor = 0.05,
-
-    TrailEffect = path .. "/effects/Kayoko_trail.lua",
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil, Scale = 2}},
-
-    Effects = {
-        Impact = {
-            ["default"] = {
-                Effect = path .. "/effects/Kayoko_hit.lua",
-                Projectile = {
-                    Count = 1,
-                    Type = "BA_Kayoko3",
-                    StdDev = 0,
-                    Speed = 1
-                },
-                Offset = -100,
-                Terminate = true
-            }
-        },
-        Deflect = {}
-    }
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Kayoko3",
-
-    ProjectileType = "mortar",
-    DrawBlurredProjectile = false,
-    ProjectileMass = 100.0,
-    ProjectileDrag = 100,
-    ProjectileIncendiary = false,
-    DeflectedByShields = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 0.01,
-    Impact = 0,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 0.0,
-    ProjectileSplashDamage = 0.0,
-    ProjectileSplashDamageMaxRadius = 0.0,
-    SpeedIndicatorFactor = 0.05,
-    MaxAge = 30,
-    Gravity = 0,
-
-    TrailEffect = path .. "/effects/Kayoko_smoke.lua",
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil, Scale = 2}},
-
-    Effects = {
-        Impact = {
-            ["default"] = {Effect = nil, Splash = false, Terminate = false}
-        },
-        Deflect = {
-            ["default"] = {Effect = nil, Splash = false, Terminate = false}
-        }
-    }
-})
-
----赤司 淳子 Junko
+-- 赤司 淳子（Junko）
 
 JunkoDetonation = {
     Effect = path .. "/effects/Junko_fire.lua",
@@ -3001,7 +4318,7 @@ table.insert(Projectiles, {
     }
 })
 
--- 银镜 伊织 Shiromi Iori
+-- 银镜 伊织（Iori）
 
 Iori1 = {
     Effect = path .. "/effects/Iori_fire.lua",
@@ -3177,6 +4494,593 @@ table.insert(Projectiles, {
 
 })
 
+-- 氷室 濑名（Sena）
+table.insert(Projectiles, {
+    SaveName = "BA_Sena", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileSplashDamage = 0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 0,
+    Gravity = 0, -- 重力
+    MaxAge = 1,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = nil},
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {}
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Sena2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 2, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 1, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = -1000.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    AntiAirDamage = 0, -- 治疗弹不能对射弹产生防空结算（否则负伤害会给护盾回血）
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
+    ProjectileSplashDamage = -1000.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1000.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    -- Projectile = {Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/DefaultGlow.png",Scale = 0.5,Colour = {200,50,50,255}}},
+    Effects = {
+        Impact = {
+            -- ["Sena"] = {Effect = nil, Splash = false, Terminate = false},
+
+            ["default"] = path .. "/effects/hit.lua" -- 默认效果
+        },
+        Deflect = {}
+    }
+
+})
+
+-- 鬼方 佳代子（Kayoko）
+
+KayokoDetonation = {
+    Effect = path .. "/effects/Kayoko_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Kayoko2", StdDev = 0, Speed = 10000},
+    Terminate = true
+}
+table.insert(Projectiles, {
+    SaveName = "BA_Kayoko", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {t3600 = KayokoDetonation},
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Kayoko2",
+
+    ProjectileType = "mortar",
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20.0,
+    ProjectileDrag = 0,
+    ProjectileIncendiary = false,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 15,
+    Impact = 200000,
+    DisableShields = true,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 60.0,
+    ProjectileSplashDamage = 15.0,
+    ProjectileSplashDamageMaxRadius = 3250.0,
+    SpeedIndicatorFactor = 0.05,
+
+    TrailEffect = path .. "/effects/Kayoko_trail.lua",
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil, Scale = 2}},
+
+    Effects = {
+        Impact = {
+            ["default"] = {
+                Effect = path .. "/effects/Kayoko_hit.lua",
+                Projectile = {
+                    Count = 1,
+                    Type = "BA_Kayoko3",
+                    StdDev = 0,
+                    Speed = 1
+                },
+                Offset = -100,
+                Terminate = true
+            }
+        },
+        Deflect = {}
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Kayoko3",
+
+    ProjectileType = "mortar",
+    DrawBlurredProjectile = false,
+    ProjectileMass = 100.0,
+    ProjectileDrag = 100,
+    ProjectileIncendiary = false,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 0.01,
+    Impact = 0,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 0.0,
+    ProjectileSplashDamage = 0.0,
+    ProjectileSplashDamageMaxRadius = 0.0,
+    SpeedIndicatorFactor = 0.05,
+    MaxAge = 30,
+    Gravity = 0,
+
+    TrailEffect = path .. "/effects/Kayoko_smoke.lua",
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil, Scale = 2}},
+
+    Effects = {
+        Impact = {
+            ["default"] = {Effect = nil, Splash = false, Terminate = false}
+        },
+        Deflect = {
+            ["default"] = {Effect = nil, Splash = false, Terminate = false}
+        }
+    }
+})
+
+-- 丹花 伊吹（Ibuki）
+
+Ibuki1 = {
+    Effect = path .. "/effects/Ibuki_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Ibuki2", Speed = 8000, StdDev = 0.03},
+    Offset = 0,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_Ibuki", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Age = {
+            t3600 = Ibuki1,
+            t3700 = Ibuki1,
+            t3800 = Ibuki1,
+            t3900 = Ibuki1,
+            t4000 = Ibuki1,
+            t4100 = Ibuki1,
+            t4200 = Ibuki1,
+            t4300 = Ibuki1,
+            t4400 = Ibuki1,
+            t4500 = Ibuki1,
+            t4600 = Ibuki1,
+            t4700 = Ibuki1,
+            t4800 = Ibuki1,
+            t4900 = Ibuki1,
+            t5000 = Ibuki1,
+            t5100 = Ibuki1,
+            t5200 = Ibuki1,
+            t5300 = Ibuki1,
+            t5400 = Ibuki1,
+            t5500 = Ibuki1,
+            t5600 = Ibuki1,
+            t5700 = Ibuki1,
+            t5800 = Ibuki1,
+            t5900 = Ibuki1,
+            t6000 = Ibuki1,
+            t6100 = Ibuki1,
+            t6200 = Ibuki1,
+            t6300 = Ibuki1,
+            t6400 = Ibuki1,
+            t6500 = Ibuki1,
+            t6501 = {Terminate = true}
+
+        },
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Ibuki2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 2.8, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 70000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 125.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1600, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.24, -- 穿透速度衰减
+    ProjectileSplashDamage = 8.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 10.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 1100, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Ibuki_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = path .. "/effects/Ibuki_hit.lua"},
+
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Ibuki3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 0.1, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 30.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 1, -- 穿透速度衰减
+    ProjectileSplashDamage = 0.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 0.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    IgnitesBackgroundMaterials = false,
+    IgnitesBackgroundMaterialsPassing = false,
+    IgnitesBackgroundMaterialsPassingSource = false,
+    ProjectileIncendiary = true,
+    IncendiaryRadius = 100,
+    AlwaysIncendiary = false,
+
+    Gravity = 0, -- 重力
+
+    -- TrailEffect = path .. "/effects/Ibuki_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            -- ["default"] = {
+            --     Effect = path .. "/effects/impact_uranium.lua",
+            --     Projectile = {Count = 1, Type = "uraniumProjectile_BA"}
+            -- }
+            ["default"] = path .. "/effects/impact_uranium.lua"
+
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 枣 伊吕波（Iroha）
+
+table.insert(Projectiles, {
+    SaveName = "BA_Iroha", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 0,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+    MaxAge = 1,
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
+        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
+        },
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
+        }
+    }
+
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Iroha2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 300.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 200.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 125,
+
+    -- Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Iroha_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = path .. "/effects/Iroha_hit.lua"},
+
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 增强炮弹
+table.insert(Projectiles, {
+    SaveName = "BA_Iroha3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 10000,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 150.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 400.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 55000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    AntiAirHitpoints = 75,
+
+    Gravity = 0, -- 重力
+
+    -- TrailEffect = path .. "/effects/Iroha_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {["default"] = path .. "/effects/Iroha2_hit.lua"},
+
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+
+-- 浅黄 睦月（礼服）（Mutsuki）
 table.insert(Projectiles, {
     SaveName = "BA_Mutsuki",
 
@@ -3380,7 +5284,7 @@ BA_MP4.Projectile = {
 BA_MP4.TrailEffect = path .. "/effects/Mutsuki2G_trail.lua"
 table.insert(Projectiles, BA_MP4)
 
--- 日奈
+-- 空崎 日奈（礼服）（Hina）
 table.insert(Projectiles, {
     SaveName = "BA_Hina", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
@@ -3457,9 +5361,11 @@ table.insert(Projectiles, {
 
 })
 
--- 濑名
+-- ---------- 5.4 阿拜多斯（Abydos） ----------
+
+-- 黒見 芹香（Serika）
 table.insert(Projectiles, {
-    SaveName = "BA_Sena", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Serika", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
@@ -3496,352 +5402,65 @@ table.insert(Projectiles, {
 
 })
 
+-- 芹香 伤害
 table.insert(Projectiles, {
-    SaveName = "BA_Sena2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Serika2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
     ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 2, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    ProjectileMass = 2000, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = -40, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 1, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 1,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = -1000.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    AntiAirDamage = 0, -- 治疗弹不能对射弹产生防空结算（否则负伤害会给护盾回血）
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    ProjectileDamage = 50.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
     PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
-    ProjectileSplashDamage = -1000.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1000.0, -- 子弹溅射范围
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 100.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    DeviceDamageBonus = 100.0,
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    -- Projectile = {Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/DefaultGlow.png",Scale = 0.5,Colour = {200,50,50,255}}},
+
+    Gravity = 0, -- 重力
+
+    TrailEffect = path .. "/effects/Serika_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
     Effects = {
         Impact = {
-            -- ["Sena"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/hit.lua" -- 默认效果
+            ["default"] = path .. "/effects/Serika_hit.lua" -- 默认效果
         },
         Deflect = {}
     }
 
 })
 
--- 枣 伊吕波 Natsume Iroha
-
-table.insert(Projectiles, {
-    SaveName = "BA_Iroha", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-    MaxAge = 1,
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Iroha2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 300.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 200.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 125,
-
-    -- Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Iroha_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = path .. "/effects/Iroha_hit.lua"},
-
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
--- 增强炮弹
-table.insert(Projectiles, {
-    SaveName = "BA_Iroha3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 100.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 120.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 150.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 400.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 55000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 75,
-
-    Gravity = 0, -- 重力
-
-    -- TrailEffect = path .. "/effects/Iroha_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = path .. "/effects/Iroha2_hit.lua"},
-
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
--- 丹花 伊吹 Tanga Ibuki
-
-Ibuki1 = {
-    Effect = path .. "/effects/Ibuki_fire.lua",
-    Projectile = {Count = 1, Type = "BA_Ibuki2", Speed = 8000, StdDev = 0.03},
-    Offset = 0,
+-- 奥空 绫音（Ayane）
+Ayane1 = {
+    Effect = nill,
+    Projectile = {Count = 1, Type = "BA_Ayane2", Speed = 1, StdDev = 1},
+    Offset = -300,
+    Terminate = true
+}
+Ayane2 = {
+    Effect = nill,
+    Projectile = {Count = 1, Type = "BA_Ayane3", Speed = 1, StdDev = 1},
+    Offset = -300,
     Terminate = false
 }
 
 table.insert(Projectiles, {
-    SaveName = "BA_Ibuki", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Ayane", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {
-            t3600 = Ibuki1,
-            t3700 = Ibuki1,
-            t3800 = Ibuki1,
-            t3900 = Ibuki1,
-            t4000 = Ibuki1,
-            t4100 = Ibuki1,
-            t4200 = Ibuki1,
-            t4300 = Ibuki1,
-            t4400 = Ibuki1,
-            t4500 = Ibuki1,
-            t4600 = Ibuki1,
-            t4700 = Ibuki1,
-            t4800 = Ibuki1,
-            t4900 = Ibuki1,
-            t5000 = Ibuki1,
-            t5100 = Ibuki1,
-            t5200 = Ibuki1,
-            t5300 = Ibuki1,
-            t5400 = Ibuki1,
-            t5500 = Ibuki1,
-            t5600 = Ibuki1,
-            t5700 = Ibuki1,
-            t5800 = Ibuki1,
-            t5900 = Ibuki1,
-            t6000 = Ibuki1,
-            t6100 = Ibuki1,
-            t6200 = Ibuki1,
-            t6300 = Ibuki1,
-            t6400 = Ibuki1,
-            t6500 = Ibuki1,
-            t6501 = {Terminate = true}
-
-        },
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Ibuki2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 2.8, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 70000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 125.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1600, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.24, -- 穿透速度衰减
-    ProjectileSplashDamage = 8.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 10.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 1100, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Ibuki_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = path .. "/effects/Ibuki_hit.lua"},
-
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Ibuki3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    -- ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
     ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
@@ -3849,95 +5468,137 @@ table.insert(Projectiles, {
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 0.1, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 1,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 30.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 1, -- 穿透速度衰减
-    ProjectileSplashDamage = 0.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 0.0, -- 子弹溅射范围
+    ProjectileDamage = 0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0, -- 穿透速度衰减
+    ProjectileSplashDamage = 0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 0, -- 子弹溅射范围
     ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    IgnitesBackgroundMaterials = false,
-    IgnitesBackgroundMaterialsPassing = false,
-    IgnitesBackgroundMaterialsPassingSource = false,
-    ProjectileIncendiary = true,
-    IncendiaryRadius = 100,
-    AlwaysIncendiary = false,
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
 
     Gravity = 0, -- 重力
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 180,
+            Sprite = path .. "/weapons/media/bjwrj",
+            Scale = 3
+        }
+    },
 
-    -- TrailEffect = path .. "/effects/Ibuki_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
+    -- TrailEffect = path .. "/effects/Hina_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
 
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            -- ["default"] = {
-            --     Effect = path .. "/effects/impact_uranium.lua",
-            --     Projectile = {Count = 1, Type = "uraniumProjectile_BA"}
-            -- }
-            ["default"] = path .. "/effects/impact_uranium.lua"
-
+    Effects = {
+        Impact = {
+            ["default"] = Ayane1 -- 默认效果
         },
-        Deflect = -- 这个是被防御的效果
-        {}
+        Deflect = {}
     }
 
 })
 
 table.insert(Projectiles, {
-    SaveName = "uraniumProjectile_BA",
+    SaveName = "BA_Ayane2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
-    ProjectileType = "mortar",
-    ProjectileSprite = "weapons/media/bullet",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = true,
-    ProjectileMass = 10,
-    ProjectileDrag = 0,
-    Impact = 20000,
-    DisableShields = false,
-    IgnitesBackgroundMaterials = true,
-    IgnitesBackgroundMaterialsPassing = true,
-    IgnitesBackgroundMaterialsPassingSource = false,
-    ProjectileIncendiary = true,
-    DeflectedByShields = true,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 5.0,
-    ProjectileShootDownRadius = 60,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 0.1,
-    ProjectileSplashDamage = 0.1,
-    ProjectileSplashDamageMaxRadius = 100.0,
-    IncendiaryRadius = 1,
-    IncendiaryRadiusHeated = 35,
-    MaxAge = 1,
-    Gravity = 0,
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    -- ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 1,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    AntiAirDamage = 0, -- 治疗弹不能对射弹产生防空结算
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
+    ProjectileSplashDamage = -1000.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1000.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    MaxAge = 5,
+    -- Gravity = 0, -- 重力
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 180,
+            Sprite = path .. "/weapons/media/bj",
+            Scale = 3
+        }
+    },
 
-    TrailEffect = "effects/sniper_trail.lua",
+    -- TrailEffect = path .. "/effects/Hina_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
 
     Effects = {
         Impact = {
-
-            ["default"] = {
-                Effect = nil,
-                Projectile = {Count = 1, Type = "uraniumProjectile_BA"},
-                Splash = false,
-                Terminate = true,
-                KeepLifespan = true,
-                Offset = 60
-            }
-        }
+            ["default"] = path .. "/effects/Sena_aura.lua" -- 默认效果
+        },
+        Age = {t5 = Ayane2},
+        Deflect = {}
     }
+
 })
 
--- 砂狼 白子
+-- 无人机 撤退
+table.insert(Projectiles, {
+    SaveName = "BA_Ayane3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    -- ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
+    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 8.0, -- 不清楚
+    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    Impact = 1,
+    BeamTileRate = 0.02, -- 不清楚
+    BeamScrollRate = 0.0, -- 不清楚
+    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+
+    Gravity = -2000, -- 重力
+    MaxAge = 20,
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Sprite = path .. "/weapons/media/bjwrj",
+            Scale = 3
+        }
+    },
+
+    -- TrailEffect = path .. "/effects/Hina_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
+    Effects = {
+        Impact = {
+            ["default"] = nil -- 默认效果
+        },
+        Deflect = {}
+    }
+
+})
+
+-- 砂狼 白子（Shiroko）
 
 Shiroko1 = {
     Effect = "mods/weapon_pack/effects/rocket_launch.lua",
@@ -4115,150 +5776,117 @@ table.insert(Projectiles, {
 
 })
 
--- 芹香 空射弹
+-- 小鸟游 星野（Hoshino）
+-- ============================================================================
+-- 小鸟游 星野（三态子弹集中区：原装 Hoshino / 泳装 HoshinoS / 临战 HoshinoA）
+-- ============================================================================
+-- 小鸟游 星野
+
+Hoshino1 = {
+    Effect = path .. "/effects/Hoshino_fire.lua",
+    Projectile = {Count = 15, Type = "BA_Hoshino2", Speed = 8000, StdDev = 0.02},
+    Offset = 0,
+    Terminate = false
+}
+Hoshino2 = {
+    Effect = path .. "/effects/Hoshino_fire.lua",
+    Projectile = {Count = 30, Type = "BA_Hoshino3", Speed = 8000, StdDev = 0.02},
+    Offset = 0,
+    Terminate = false
+}
+
+-- 星野（原装） 独立 Age 表：三态各自拆开，便于单独调整时间轴
+HoshinoAge = {
+    t1000 = {
+        Effect = nil,
+        Projectile = {
+            Count = 1,
+            Type = "BA_Hoshino3R",
+            StdDev = 0,
+            Speed = 0
+        },
+        Terminate = false
+    },
+    t3600 = Hoshino1,
+    t4200 = Hoshino1,
+    t4800 = Hoshino1,
+    t5200 = Hoshino1,
+    t5700 = Hoshino1,
+    t6700 = Hoshino2,
+    t6701 = {Terminate = true}
+}
+
 table.insert(Projectiles, {
-    SaveName = "BA_Serika", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Hoshino", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 4.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
+    Impact = 100000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 0,
-    Gravity = 0, -- 重力
-    MaxAge = 1,
     CollidesWithProjectiles = false,
     CollidesWithBeams = false,
     CollidesWithStructure = false,
+    Gravity = 0, -- 重力
+
+    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+
     Effects = -- 效果，这个很重要
     {
         Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = nil},
+        {
+
+            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
+            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
+            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
+            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
+            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
+            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
+            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
+            ["shield"] = "" -- 这个碰到盾的效果
+
+        },
         Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
--- 芹香 伤害
-table.insert(Projectiles, {
-    SaveName = "BA_Serika2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = true, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 2000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -40, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 1,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 50.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 100.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    DeviceDamageBonus = 100.0,
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Serika_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = {
-        Impact = {
-            ["default"] = path .. "/effects/Serika_hit.lua" -- 默认效果
+        {
+            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
+            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
+            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
         },
-        Deflect = {}
-    }
-
-})
-
--- 绫音 Ayane
-Ayane1 = {
-    Effect = nill,
-    Projectile = {Count = 1, Type = "BA_Ayane2", Speed = 1, StdDev = 1},
-    Offset = -300,
-    Terminate = true
-}
-Ayane2 = {
-    Effect = nill,
-    Projectile = {Count = 1, Type = "BA_Ayane3", Speed = 1, StdDev = 1},
-    Offset = -300,
-    Terminate = false
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Ayane", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    -- ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 1,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0, -- 穿透速度衰减
-    ProjectileSplashDamage = 0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    Gravity = 0, -- 重力
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 180,
-            Sprite = path .. "/weapons/media/bjwrj",
-            Scale = 3
+        Age = HoshinoAge,
+        Penetrate = -- 这个是穿甲的效果
+        {
+            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
+            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
+            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            } -- 这个是穿过盾的效果
         }
-    },
-
-    -- TrailEffect = path .. "/effects/Hina_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = {
-        Impact = {
-            ["default"] = Ayane1 -- 默认效果
-        },
-        Deflect = {}
     }
 
 })
 
 table.insert(Projectiles, {
-    SaveName = "BA_Ayane2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Hoshino2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    -- ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
     ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
@@ -4267,90 +5895,745 @@ table.insert(Projectiles, {
     ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 1,
+    Impact = 10000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    AntiAirDamage = 0, -- 治疗弹不能对射弹产生防空结算
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
-    ProjectileSplashDamage = -1000.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1000.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileDamage = 60.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 500, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 100.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    MaxAge = 5,
-    -- Gravity = 0, -- 重力
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 180,
-            Sprite = path .. "/weapons/media/bj",
-            Scale = 3
-        }
-    },
+    EMPRadius = 150,
+    EMPOffset = 50,
+    EMPDuration = 1,
+    EMPSensitivity = 0,
+    Gravity = 0, -- 重力
 
-    -- TrailEffect = path .. "/effects/Hina_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    TrailEffect = path .. "/effects/Hoshino_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
 
-    Effects = {
-        Impact = {
-            ["default"] = path .. "/effects/Sena_aura.lua" -- 默认效果
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["default"] = "effects/mortar_air_burst.lua" -- 默认效果
         },
-        Age = {t5 = Ayane2},
-        Deflect = {}
+        Deflect = -- 这个是被防御的效果
+        {}
     }
 
 })
 
--- 无人机 撤退
 table.insert(Projectiles, {
-    SaveName = "BA_Ayane3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+    SaveName = "BA_Hoshino3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
     ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    -- ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
     ProjectileSpriteMipMap = false, -- 不清楚
     DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
     ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
     ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
     DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
     ProjectileThickness = 8.0, -- 不清楚
     ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 1,
+    Impact = 10000,
     BeamTileRate = 0.02, -- 不清楚
     BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 1.0, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    ProjectileDamage = 80.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 1250, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 100.0, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
     WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
     SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
+    EMPRadius = 150,
+    EMPOffset = 50,
+    EMPDuration = 2.5,
+    Gravity = 0, -- 重力
 
-    Gravity = -2000, -- 重力
-    MaxAge = 20,
+    TrailEffect = path .. "/effects/Hoshino_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    -- ProjectileIncendiary = true,
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+
+    Effects = -- 效果，这个很重要
+    {
+        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
+        {
+            ["default"] = "effects/mortar_air_burst.lua" -- 默认效果
+        },
+        Deflect = -- 这个是被防御的效果
+        {}
+    }
+
+})
+-- BA_Yuuka_PROJ 已在优香2定义处作为全局取得（栗子/玛丽/星野共用）
+local BA_hsoR = DeepCopy(BA_Yuuka_PROJ)
+BA_hsoR.SaveName = "BA_Hoshino3R"
+BA_hsoR.MaxAge = 15
+BA_hsoR.ProjectileShootDownRadius = 400
+BA_hsoR.AntiAirHitpoints = 8500 -- 独立于优香盾（DeepCopy 不跟随模板改数值）
+BA_hsoR.Projectile = {
+    Root = {
+        Name = "Root",
+        Angle = 0,
+        Pivot = {0, 0, -1000},
+        Sprite = path .. "/weapons/media/hd.png",
+        Scale = 2, -- 0.0043333
+        Colour = {255, 204, 255, 255}
+    }
+}
+table.insert(Projectiles, BA_hsoR)
+
+-- 黒見 芹香（泳装）（SerikaS）
+-- 芹香（泳装） 怒之波涛：Suzumi 式力度可调抛物线射弹，t1 分裂50个水弹（StdDev=0.1，不设 Speed）
+table.insert(Projectiles, {
+    SaveName = "BA_SerikaS",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/ab",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1,
+    ProjectileDrag = 0,
+    Impact = 400000,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 100,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 90000,
+    SpeedIndicatorFactor = 0.75,
+    WeaponDamageBonus = 100.0,
+    TrailEffect = path .. "/effects/stream1_trail.lua",
+
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/ab"}},
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
+        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
+        Age = {
+            t1 = {
+                Effect = nil,
+                Projectile = {Count = 50, Type = "BA_SerikaS_Water", StdDev = 0.03},
+                Offset = 0,
+                Terminate = true
+            }
+        }
+    }
+})
+
+-- 芹香（泳装） 水弹子射弹（复用 stream1 击中/尾迹特效）
+table.insert(Projectiles, {
+    SaveName = "BA_SerikaS_Water",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 0,
+    Impact = 150000,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 8.0,
+    ProjectileShootDownRadius = 30,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 65,
+    ProjectileSplashDamage = 20.0,
+    ProjectileSplashDamageMaxRadius = 100,
+    ProjectileSplashMaxForce = 50000,
+    SpeedIndicatorFactor = 0.25,
+
     Projectile = {
         Root = {
             Name = "Root",
             Angle = 0,
-            Sprite = path .. "/weapons/media/bjwrj",
-            Scale = 3
+            Sprite = path .. "/weapons/media/ab",
+        }
+    },
+    TrailEffect = path .. "/effects/stream1_trail.lua",
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
+        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
+    }
+})
+
+-- 小鸟游 星野（泳装）（HoshinoS）
+-- 星野（泳装） 蓝色护盾：照抄优香 BA_Yuuka2 的静止防空射弹（hd.png 球罩 + 蓝色）
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoS_Shield",
+
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 0,
+    Impact = 200000,
+    DestroyShields = false,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 400.0,
+    ProjectileShootDownRadius = 400,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    SpeedIndicatorFactor = 0.25,
+    Gravity = 0,
+    AntiAirHitpoints = 600,
+    AntiAirDamage = 1000000000,
+    MaxAge = 37,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Pivot = {0, 0, 1000},
+            Sprite = path .. "/weapons/media/hd.png",
+            Scale = 1.8,
+            Colour = {17, 147, 237, 255}
         }
     },
 
-    -- TrailEffect = path .. "/effects/Hina_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
     Effects = {
         Impact = {
-            ["default"] = nil -- 默认效果
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = {Effect = nil, Terminate = false}
         },
         Deflect = {}
     }
-
 })
 
--- 宫子 Miyako
+-- 星野（泳装） 母弹 t1000 释放蓝色护盾（Terminate=false 不打断后续散射）
+HoshinoSShieldDetonation = {
+    Effect = nil,
+    Projectile = {Count = 2, Type = "BA_HoshinoS_Shield", Speed = 0, StdDev = 0},
+    Terminate = false
+}
+
+-- 星野（泳装） 水上支援：母弹悬浮投放器，t3600 起分波次散射（每发延时分裂5水弹）
+HoshinoSSalvo = {
+    Effect = path .. "/effects/Hoshino_fire.lua",
+    Projectile = {Count = 2, Type = "BA_HoshinoS_Shell", Speed = 8000, StdDev = 0.025},
+    Offset = 0,
+    Terminate = false
+}
+
+-- 星野（泳装） 独立 Age 表
+HoshinoSAge = {
+    t1000 = HoshinoSShieldDetonation,
+    t3600 = HoshinoSSalvo,
+    t4200 = HoshinoSSalvo,
+    t4800 = HoshinoSSalvo,
+    t5400 = HoshinoSSalvo,
+    t5700 = HoshinoSSalvo,
+    t5701 = {Terminate = true}
+}
+-- 星野（泳装） 射出弹的独立 Age 表（t200 分裂 5 水弹）
+HoshinoSShellAge = {
+    t200 = {
+        Effect = nil,
+        Projectile = {Count = 4, Type = "BA_HoshinoS_Water", StdDev = 0.018},
+        Offset = 0,
+        Terminate = true
+    }
+}
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoS",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20000,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 1,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 2500,
+    SpeedIndicatorFactor = 0.05,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
+        Age = HoshinoSAge,
+        Penetrate = {
+            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
+        }
+    }
+})
+
+-- 星野（泳装） 射出的弹：t200 分裂5个水弹（StdDev=0.02）
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoS_Shell",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    CollidesWithStructure = false,
+    ProjectileThickness = 8.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 10000,
+    ProjectileDamage = 250,
+    ProjectileSplashDamage = 125,
+    ProjectileSplashDamageMaxRadius = 200,
+    ProjectileSplashMaxForce = 50000,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/stream1_trail.lua",
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/ab"}},
+    Effects = {
+        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
+        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
+        Age = HoshinoSShellAge
+    }
+})
+
+-- 星野（泳装） 水弹子射弹（复用 stream1 击中/尾迹特效）
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoS_Water",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 0,
+    Impact = 200000,
+    DestroyShields = true,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 8.0,
+    ProjectileShootDownRadius = 30,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 250,
+    ProjectileSplashDamage = 100.0,
+    ProjectileSplashDamageMaxRadius = 125.0,
+    ProjectileSplashMaxForce = 125000,
+    SpeedIndicatorFactor = 0.25,
+
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Sprite = path .. "/weapons/media/ab",
+        }
+    },
+    TrailEffect = path .. "/effects/stream1_trail.lua",
+
+    Effects = {
+        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
+        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
+    }
+})
+
+-- 小鸟游 星野（临战）（HoshinoA）
+-- ============================================================================
+-- 星野（临战） HoshinoA —— 压制攻击（神秘属性）
+-- EX 流程：母弹悬浮 → t1000 大护盾 → t1200 前方散射 3 小护盾 →
+--          t3600/t4200/t4800/t5400 四次向前射击 → t7000/t7200 霰弹枪大散射
+-- ============================================================================
+
+-- 大护盾：照抄优香 BA_Yuuka2（蓝色改神秘紫），radius 600 / HP 8500 / Scale 2.6
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoA_BigShield",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 0,
+    Impact = 200000,
+    DestroyShields = false,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 600.0,
+    ProjectileShootDownRadius = 600,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    SpeedIndicatorFactor = 0.25,
+    Gravity = 0,
+    AntiAirHitpoints = 8500,
+    AntiAirDamage = 1000000000,
+    MaxAge = 37,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Pivot = {0, 0, 1000},
+            Sprite = path .. "/weapons/media/hd.png",
+            Scale = 2.6,
+            Colour = {180, 120, 255, 255}
+        }
+    },
+    Effects = {
+        Impact = {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = {Effect = nil, Terminate = false}
+        },
+        Deflect = {}
+    }
+})
+
+-- 小护盾：缩小版（radius 180 / HP 300 / Scale 0.7），向前散射
+-- 星野（临战） 小护盾独立 Age 表（t200 分裂加速版）
+HoshinoASmallShieldAge = {
+    t200 = {
+        Effect = nil,
+        Projectile = {Count = 1, Type = "BA_HoshinoA_SmallShield_Accel", Speed = 1, StdDev = 0},
+        Offset = 0,
+        Terminate = true
+    }
+}
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoA_SmallShield",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 0,
+    Impact = 200000,
+    DestroyShields = false,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 180.0,
+    ProjectileShootDownRadius = 180,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    SpeedIndicatorFactor = 0.25,
+    Gravity = 0,
+    AntiAirHitpoints = 300,
+    AntiAirDamage = 1000000000,
+    MaxAge = 15,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Pivot = {0, 0, 1000},
+            Sprite = path .. "/weapons/media/hd.png",
+            Scale = 0.7,
+            Colour = {180, 120, 255, 255}
+        }
+    },
+    Effects = {
+        Impact = {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = {Effect = nil, Terminate = false}
+        },
+        Deflect = {},
+        Age = HoshinoASmallShieldAge
+    }
+})
+
+-- 加速小护盾：阻力100，由小护盾 t200 分裂生成（Speed=1）
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoA_SmallShield_Accel",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 1000,
+    ProjectileDrag = 100,
+    Impact = 200000,
+    DestroyShields = false,
+    DeflectedByShields = false,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 180.0,
+    ProjectileShootDownRadius = 180,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    SpeedIndicatorFactor = 0.25,
+    Gravity = 0,
+    AntiAirHitpoints = 300,
+    AntiAirDamage = 1000000000,
+    MaxAge = 15,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Projectile = {
+        Root = {
+            Name = "Root",
+            Angle = 0,
+            Pivot = {0, 0, 1000},
+            Sprite = path .. "/weapons/media/hd.png",
+            Scale = 0.7,
+            Colour = {180, 120, 255, 255}
+        }
+    },
+    Effects = {
+        Impact = {
+            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = {Effect = nil, Terminate = false}
+        },
+        Deflect = {}
+    }
+})
+
+-- 四次向前射击的射弹：命中产生溅射
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoA_Shell",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 8.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 10000,
+    ProjectileDamage = 120,
+    PenetrationDamage = 6000,
+    PenetrationSpeedMultiplier = 0.45,
+    ProjectileSplashDamage = 48,
+    ProjectileSplashDamageMaxRadius = 120,
+    ProjectileSplashMaxForce = 60000,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/Hoshino_trail.lua",
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/mortar_air_burst.lua"},
+        Deflect = {}
+    }
+})
+
+-- 霰弹枪大散射射弹：密集小弹
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoA_BuckShot",
+    ProjectileType = "mortar",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 10,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 5000,
+    ProjectileDamage = 60,
+    PenetrationDamage = 6000,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 60,
+    ProjectileSplashDamageMaxRadius = 200,
+    ProjectileSplashMaxForce = 30000,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/Hoshino_trail.lua",
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/mortar_air_burst.lua"},
+        Deflect = {}
+    }
+})
+
+-- 母弹悬浮部署器：各阶段 salvo 表
+HoshinoABigShield = {
+    Effect = nil,
+    Projectile = {Count = 1, Type = "BA_HoshinoA_BigShield", Speed = 0, StdDev = 0},
+    Terminate = false
+}
+HoshinoASmallShield = {
+    Effect = nil,
+    Projectile = {Count = 3, Type = "BA_HoshinoA_SmallShield", Speed = 6000, StdDev = 0.2},
+    Terminate = false
+}
+HoshinoAFire = {
+    Effect = path .. "/effects/Hoshino_fire.lua",
+    Projectile = {Count = 20, Type = "BA_HoshinoA_Shell", Speed = 10000, StdDev = 0.04},
+    Terminate = false
+}
+HoshinoABuckShot = {
+    Effect = path .. "/effects/Hoshino_fire.lua",
+    Projectile = {Count = 40, Type = "BA_HoshinoA_BuckShot", Speed = 10000, StdDev = 0.07},
+    Terminate = false
+}
+-- 星野（临战） 独立 Age 表：大护盾 → 3 小护盾 → 四次射击 → 两次霰弹散射
+HoshinoAAge = {
+    t1000 = HoshinoABigShield,
+    t1200 = HoshinoASmallShield,
+    t3600 = HoshinoAFire,
+    t4200 = HoshinoAFire,
+    t4800 = HoshinoAFire,
+    t5400 = HoshinoAFire,
+    t7000 = HoshinoABuckShot,
+    t7200 = HoshinoABuckShot,
+    t7201 = {Terminate = true}
+}
+table.insert(Projectiles, {
+    SaveName = "BA_HoshinoA",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20000,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 1,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 2500,
+    SpeedIndicatorFactor = 0.05,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
+        Age = HoshinoAAge,
+        Penetrate = {
+            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
+        }
+    }
+})
+
+-- 十六夜 野宫（Nonomi）
+-- 十六夜 野宫：加特林扫射载体（50 发由 scripts/BA_Characters.lua 按 ±10° 正弦逐发生成）
+NonomiAge = {
+    t7600 = {Terminate = true}
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_Nonomi",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20000,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 1,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 2500,
+    SpeedIndicatorFactor = 0.05,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
+    Effects = {
+        Impact = {["default"] = "effects/impact_heavy.lua"},
+        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
+        Age = NonomiAge,
+        Penetrate = {
+            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
+        }
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Nonomi_Shell",
+    ProjectileType = "mortar",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 16,
+    ProjectileDrag = 0,
+    Impact = 20000,
+    DisableShields = false,
+    DeflectedByShields = true,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 5.0,
+    ProjectileShootDownRadius = 60,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 240.0,
+    ProjectileSplashDamage = 50.0,
+    ProjectileSplashDamageMaxRadius = 75.0,
+    ProjectileSplashMaxForce = 10000,
+    AntiAirHitpoints = 40,
+    SpeedIndicatorFactor = 0.25,
+    ProjectileIncendiary = true,
+    IncendiaryRadius = 125,
+    IncendiaryRadiusHeated = 75,
+    TrailEffect = "mods/weapon_pack/effects/20mmcannon_trail.lua",
+    Effects = {
+        Impact = {
+            ["default"] = "effects/impact_medium.lua",
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua",
+        },
+    },
+    DamageMultiplier = {
+        { SaveName = "sandbags", Direct = 0.6, Splash = 0.6 },
+    },
+})
+
+-- ---------- 5.5 SRT ----------
+
+-- 月雪 宫子（Miyako）
 MiyakoDetonation = {
     Effect = path .. "/effects/Miyako_fire.lua",
     Projectile = {Count = 1, Type = "BA_Miyako2", StdDev = 0, Speed = 2000},
@@ -4533,7 +6816,7 @@ table.insert(Projectiles, {
     }
 })
 
--- 咲 Saki
+-- 空井 咲（Saki）
 
 SakiDetonation = {
     Effect = path .. "/effects/Saki_fire.lua",
@@ -4698,7 +6981,7 @@ table.insert(Projectiles, {
 
 })
 
--- 美游 Miyu
+-- 霞泽 美游（Miyu）
 MiyuDetonation = {
     Effect = path .. "/effects/Saki_fire.lua",
     Projectile = {Count = 1, Type = "BA_Miyu2", StdDev = 0, Speed = 10000},
@@ -4863,7 +7146,7 @@ table.insert(Projectiles, {
     }
 })
 
--- 妮可 Niko
+-- 吉野 妮可（Niko）
 Niko1Detonation = {
     Effect = path .. "/effects/Saki_fire.lua",
     Projectile = {Count = 1, Type = "BA_Niko2", StdDev = 0, Speed = 8000},
@@ -5086,7 +7369,7 @@ table.insert(Projectiles, {
 
 })
 
--- 胡桃 Kurumi
+-- 高仓 胡桃（Kurumi）
 
 Kurumi1 = {
     Effect = path .. "/effects/Kurumi_fire.lua",
@@ -5314,7 +7597,7 @@ BA_KRMR.Projectile = {
 
 table.insert(Projectiles, BA_KRMR)
 
--- 音葵 Otogi
+-- 天神山 音葵（Otogi）
 
 BA_Otogi1 = {
     Effect = path .. "/effects/Otogi_fire.lua",
@@ -5488,7 +7771,9 @@ table.insert(Projectiles, {
 
 })
 
--- Hikari 光
+-- ---------- 5.6 海兰德（Highlander） ----------
+
+-- 橘 光（Hikari）
 table.insert(Projectiles, {
     SaveName = "BA_Hikari", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
 
@@ -5528,7 +7813,7 @@ table.insert(Projectiles, {
 
 })
 
--- Tachibana Nozomi
+-- 橘 望（Nozomi）
 BA_Nozomi1 = {
     Effect = "mods/BlueArchive/effects/Fire",
     Projectile = {Count = 1, Type = "BA_Nozomi2", Speed = 8000, StdDev = 0},
@@ -6104,607 +8389,9 @@ table.insert(Projectiles, {
 
 })
 
--- 真纪Maki
+-- ---------- 5.7 阿里乌斯（Arius） ----------
 
-Maki1 = {
-    Effect = path .. "/effects/Hare_fire.lua",
-    Projectile = {Count = 2, Type = "BA_Maki3R", Speed = 6000, StdDev = 0.03},
-    Offset = 0,
-    Terminate = false
-}
-Maki2 = {
-    Effect = path .. "/effects/Hare_fire.lua",
-    Projectile = {Count = 2, Type = "BA_Maki3G", Speed = 6000, StdDev = 0.03},
-    Offset = 0,
-    Terminate = false
-}
-Maki3 = {
-    Effect = path .. "/effects/Hare_fire.lua",
-    Projectile = {Count = 2, Type = "BA_Maki3B", Speed = 6000, StdDev = 0.03},
-    Offset = 0,
-    Terminate = false
-}
-Maki4 = {
-    Effect = path .. "/effects/Hare_fire.lua",
-    Projectile = {Count = 2, Type = "BA_Maki3Y", Speed = 6000, StdDev = 0.03},
-    Offset = 0,
-    Terminate = false
-}
-Maki5 = {
-    Effect = path .. "/effects/Hare_fire.lua",
-    Projectile = {Count = 2, Type = "BA_Maki3P", Speed = 6000, StdDev = 0.03},
-    Offset = 0,
-    Terminate = false
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Maki", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {
-            t3600 = Maki1,
-            t3700 = Maki5,
-            t3800 = Maki3,
-            t3900 = Maki4,
-            t4000 = Maki2,
-            t4100 = Maki1,
-            t4200 = Maki2,
-            t4300 = Maki1,
-            t4400 = Maki2,
-            t4500 = Maki1,
-            t4600 = Maki4,
-            t4700 = Maki5,
-            t4800 = Maki2,
-            t4900 = Maki3,
-            t5000 = Maki1,
-            t5100 = Maki4,
-            t5200 = Maki2,
-            t5300 = Maki5,
-            t5400 = Maki3,
-            t5500 = Maki1,
-            t5600 = Maki5,
-            t5700 = Maki2,
-            t5800 = Maki3,
-            t5900 = Maki1,
-            t6000 = Maki4,
-            t6100 = Maki5,
-            t6200 = Maki2,
-            t6300 = Maki3,
-            t6400 = Maki4,
-            t6500 = Maki5,
-            t6501 = {Terminate = true}
-
-        },
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Maki2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 90.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 250, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 10.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 1100, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 60.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Ibuki_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = path .. "/effects/Ibuki_hit.lua"},
-
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Maki3",
-
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1.8,
-    ProjectileDrag = 0,
-    Impact = 10,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 1,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 115, -- large enough to destroy an undamaged cannon
-    PenetrationDamage = 1600,
-    PenetrationSpeedMultiplier = 0.49,
-    ProjectileSplashDamage = 8.0, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 10.0,
-    ProjectileSplashMaxForce = 10, -- moderate shockwave
-    SpeedIndicatorFactor = 0.75,
-    WeaponDamageBonus = 100.0,
-    AntiAirHitpoints = 1,
-
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Sprite = path .. "/weapons/media/DefaultGlow.png",
-            Scale = 0.4
-        }
-    },
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Maki_hit.lua"},
-        Deflect = {}
-    }
-})
-
-local BA_Maki3_PROJ = FindProjectile("BA_Maki3")
-
-local BA_MAKI1 = DeepCopy(BA_Maki3_PROJ)
-BA_MAKI1.SaveName = BA_Maki3_PROJ.SaveName .. "R"
-BA_MAKI1.Projectile = {
-    Root = {
-        Name = "Root",
-        Angle = 0,
-        Sprite = path .. "/effects/media/WhiteDot1.dds",
-        Scale = 0.7,
-        Colour = {200, 50, 50, 255}
-    }
-}
-table.insert(Projectiles, BA_MAKI1)
-
-local BA_MAKI2 = DeepCopy(BA_Maki3_PROJ)
-BA_MAKI2.SaveName = BA_Maki3_PROJ.SaveName .. "Y"
-BA_MAKI2.Projectile = {
-    Root = {
-        Name = "Root",
-        Angle = 0,
-        Sprite = path .. "/effects/media/WhiteDot1.dds",
-        Scale = 0.5,
-        Colour = {200, 200, 50, 255}
-    }
-}
-table.insert(Projectiles, BA_MAKI2)
-
-local BA_MAKI3 = DeepCopy(BA_Maki3_PROJ)
-BA_MAKI3.SaveName = BA_Maki3_PROJ.SaveName .. "B"
-BA_MAKI3.Projectile = {
-    Root = {
-        Name = "Root",
-        Angle = 0,
-        Sprite = path .. "/effects/media/WhiteDot1.dds",
-        Scale = 0.5,
-        Colour = {50, 50, 200, 255}
-    }
-}
-table.insert(Projectiles, BA_MAKI3)
-
-local BA_MAKI4 = DeepCopy(BA_Maki3_PROJ)
-BA_MAKI4.SaveName = BA_Maki3_PROJ.SaveName .. "G"
-BA_MAKI4.Projectile = {
-    Root = {
-        Name = "Root",
-        Angle = 0,
-        Sprite = path .. "/effects/media/WhiteDot1.dds",
-        Scale = 0.5,
-        Colour = {50, 200, 50, 255}
-    }
-}
-table.insert(Projectiles, BA_MAKI4)
-
-local BA_MAKI5 = DeepCopy(BA_Maki3_PROJ)
-BA_MAKI5.SaveName = BA_Maki3_PROJ.SaveName .. "P"
-BA_MAKI5.Projectile = {
-    Root = {
-        Name = "Root",
-        Angle = 0,
-        Sprite = path .. "/effects/media/WhiteDot1.dds",
-        Scale = 0.5,
-        Colour = {148, 0, 211, 255}
-    }
-}
-table.insert(Projectiles, BA_MAKI5)
-
--- 下江 小春 Shimoe Koharu
-table.insert(Projectiles, {
-    SaveName = "BA_Koharu",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/media/gds.png",
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 400000,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 200, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 300.0, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 300.0,
-    ProjectileSplashMaxForce = 220000, -- moderate shockwave
-    SpeedIndicatorFactor = 0.75,
-    -- Gravity = 600,
-    -- WeaponDamageBonus = 100.0,
-    AntiAirHitpoints = 20,
-
-    TrailEffect = path .. "/effects/Koharu_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Koharu_hit.lua"},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        }
-    }
-})
-
--- 白洲 梓（泳装） Azusa
-
-table.insert(Projectiles, {
-    SaveName = "BA_AzusaS", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    Gravity = 0, -- 重力
-    MaxAge = 35,
-    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-})
-
--- 玛丽 Mari
-table.insert(Projectiles, {
-    SaveName = "BA_Mari",
-
-    ProjectileType = "bullet",
-    ProjectileSprite = "weapons/media/bullet",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = true,
-    ProjectileMass = 0.2,
-    ProjectileDrag = -30,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 2.0,
-    ProjectileShootDownRadius = 0,
-    ProjectileShootDownRadiusBeamWidth = 0,
-    CollisionLookaheadDist = 0,
-    Impact = 10000,
-    ProjectileDamage = 1.0,
-    AntiAirDamage = 0,
-    WeaponDamageBonus = 1.0,
-    SpeedIndicatorFactor = 5.0,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    Gravity = 0,
-
-    Effects = {
-        Impact = {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = true},
-            ["BA_Yuuka2"] = {Effect = nil, Splash = false, Terminate = true},
-            ["BA_Hoshino3R"] = {Effect = nil, Splash = false, Terminate = true},
-            ["BA_Kurumi3R"] = {Effect = nil, Splash = false, Terminate = true},
-
-            ["default"] = {
-                Effect = nil,
-                Projectile = {Count = 1, Type = "BA_MARIR2", Speed = 1},
-                Offset = -20,
-                Terminate = true
-            }
-        },
-        Deflect = {}
-    }
-})
-
-local BA_MARIR = DeepCopy(BA_Yuuka_PROJ)
-BA_MARIR.SaveName = "BA_MARIR2"
-BA_MARIR.MaxAge = 20
-BA_MARIR.ProjectileShootDownRadius = 650
-BA_MARIR.AntiAirHitpoints = 2000 -- 独立于优香盾（DeepCopy 不跟随模板改数值）
-BA_MARIR.TrailEffect = path .. "/effects/Mari_trail.lua"
-BA_MARIR.Projectile = {
-    Root = {
-        Name = "Root",
-        Angle = 0,
-        Pivot = {0, 0, 1000},
-        Sprite = path .. "/weapons/media/hd.png",
-        Scale = 2.81665, -- 0.0043333
-        Colour = {255, 165, 20, 255}
-    }
-}
-BA_MARIR.Effects.Impact["BA_Kurumi2"] = {
-    Effect = nil,
-    Splash = false,
-    Terminate = false
-}
-BA_MARIR.Effects.Impact["BA_Miyu3"] = {
-    Effect = nil,
-    Splash = false,
-    Terminate = false
-}
-
-table.insert(Projectiles, BA_MARIR)
-
--- Ui 忧
-
-table.insert(Projectiles, {
-    SaveName = "BA_Ui", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 0, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    Gravity = 0, -- 重力
-    MaxAge = 35,
-    -- TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {["default"] = {Effect = nil, Splash = false, Terminate = false}},
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
--- 玲纱 Reisa
-
-Reisa1 = {
-    Effect = path .. "/effects/Reisa_fire.lua",
-    Projectile = {Count = 20, Type = "BA_Reisa2", Speed = 8000, StdDev = 0.025},
-    Offset = 0,
-    Terminate = false
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Reisa", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {t3600 = Reisa1, t4200 = Reisa1, t4201 = {Terminate = true}},
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Reisa2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 4, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 50.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 6000, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.59, -- 穿透速度衰减
-    ProjectileSplashDamage = 20.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 80.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    -- WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    MaxAge = 5,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Reisa_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["default"] = "effects/mortar_air_burst.lua" -- 默认效果
-        },
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
--- 亚津子 Atsuko
+-- 秤 亚津子（Atsuko）
 
 table.insert(Projectiles, {
     SaveName = "BA_Atsuko", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
@@ -6746,1753 +8433,7 @@ table.insert(Projectiles, {
 
 })
 
-
-
-
-
-
-
-
-
-
-
-
--- 桃井（女仆）
-
-BA_Momoi1M = {
-    Effect = path .. "/effects/Momoi_fire.lua",
-    Projectile = {Count = 3, Type = "BA_Momoi1M_s", Speed = 8000, StdDev = 0.04},
-    Offset = 0,
-    Terminate = false
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_MomoiM", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {
-            t3600 = BA_Momoi1M,
-            t3900 = BA_Momoi1M,
-            t4200 = BA_Momoi1M,
-            t4201 = {Terminate = true}
-
-        },
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Momoi1M_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 350.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 150.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 250.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Momoi_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["BA_Momoi1M_s"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = path .. "/effects/Momoi_hit.lua" -- 默认效果
-        },
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
-
-
-
-
-
-
-
-
-
--- 绿
-
-Midori1M = {
-    Effect = path .. "/effects/Midori_fire.lua",
-    Projectile = {Count = 1, Type = "BA_MidoriM_s", Speed = 8000, StdDev = 0.008},
-    Offset = 0,
-    Terminate = false
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_MidoriM", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = {
-            t3600 = Midori1M,
-            t3900 = Midori1M,
-            t4200 = Midori1M,
-            t4201 = {Terminate = true}
-
-        },
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_MidoriM_s", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 100.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 550.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 225.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/MidoriM_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["Momoi_s"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = path .. "/effects/Midori_hit.lua" -- 默认效果
-        },
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
-
-
-
-
-
-
-
-
-
-
-
-
--- AliceM 天童 爱丽丝(女仆)
-
-table.insert(Projectiles, {
-    SaveName = "BA_AliceM", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 2000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1000000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 150, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 5000000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Alice_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/AliceM_hit.lua"
-            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
-
-
-
-
-
-
-
-
-
-------------------------柚子-----------------------------
-
-
-table.insert(Projectiles, {
-    SaveName = "BA_Yuzu",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-
-    Gravity = 500,
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 0,
-    MaxAge = 120,
-    DetonatesOnExpiry = true,
-    CanBeShotDown = true,
-    AntiAirHitpoints = 200,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = false,
-    CollidesWithBackgroundMaterials = true,
-    CollidesWithLike = true,
-    CollidesWithLikeTag = "yuzu",
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 2400, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 100, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 350.0,
-    DeviceDamageBonus = 150,
-    WeaponDamageBonus = 400,
-    ProjectileSplashMaxForce = 0, -- moderate shockwave
-    SpeedIndicatorFactor = 1,
-    MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
-    DamageMultiplier = {
-        {SaveName = "bracing", Splash = 4},
-        {SaveName = "backbracing", Splash = 4},
-    },
-
-
-    TrailEffect = path .. "/effects/Yuzu_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Yuzu_hit.lua"},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        }
-    }
-})
-
--- 拦截抗性：flak 破片与激光打柚子弹只剩 28% / 0.012%（原版榴弹炮同款口径）
-SetDamageMultiplierSpecific("shrapnel", "BA_Yuzu", "AntiAir", 0.28)
-SetDamageMultiplierSpecific("laser", "BA_Yuzu", "AntiAir", 1.2E-4)
-
-------------------------柚子(女仆)-----------------------------
-
-table.insert(Projectiles, {
-    SaveName = "BA_YuzuM",
-
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-
-    Gravity = 500,
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 0,
-    MaxAge = 120,
-    DetonatesOnExpiry = true,
-    CanBeShotDown = true,
-    AntiAirHitpoints = 300,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = false,
-    CollidesWithBackgroundMaterials = true,
-    CollidesWithLike = true,
-    CollidesWithLikeTag = "yuzuM",
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 4800, -- large enough to destroy an undamaged cannon
-    ProjectileSplashDamage = 160, -- low splash damage
-    ProjectileSplashDamageMaxRadius = 450.0,
-    DeviceDamageBonus = 300,
-    WeaponDamageBonus = 500,
-    ProjectileSplashMaxForce = 0, -- moderate shockwave
-    SpeedIndicatorFactor = 1,
-    MomentumThreshold = {default = {Reflect = 1, Penetrate = 0}},
-    DamageMultiplier = {
-        {SaveName = "bracing", Splash = 3},
-        {SaveName = "backbracing", Splash = 3},
-    },
-
-
-    TrailEffect = path .. "/effects/YuzuM_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/YuzuM_hit.lua"},
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua"
-        }
-    }
-})
-
-
-
-
-
--- 拦截抗性：与柚子常服同口径
-SetDamageMultiplierSpecific("shrapnel", "BA_YuzuM", "AntiAir", 0.28)
-SetDamageMultiplierSpecific("laser", "BA_YuzuM", "AntiAir", 1.2E-4)
-
-
--- 芹香（泳装） 怒之波涛：Suzumi 式力度可调抛物线射弹，t1 分裂50个水弹（StdDev=0.1，不设 Speed）
-table.insert(Projectiles, {
-    SaveName = "BA_SerikaS",
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/media/ab",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1,
-    ProjectileDrag = 0,
-    Impact = 400000,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 3.0,
-    ProjectileShootDownRadius = 100,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    ProjectileSplashMaxForce = 90000,
-    SpeedIndicatorFactor = 0.75,
-    WeaponDamageBonus = 100.0,
-    TrailEffect = path .. "/effects/stream1_trail.lua",
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/ab"}},
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
-        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
-        Age = {
-            t1 = {
-                Effect = nil,
-                Projectile = {Count = 50, Type = "BA_SerikaS_Water", StdDev = 0.03},
-                Offset = 0,
-                Terminate = true
-            }
-        }
-    }
-})
-
--- 芹香（泳装） 水弹子射弹（复用 stream1 击中/尾迹特效）
-table.insert(Projectiles, {
-    SaveName = "BA_SerikaS_Water",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 0,
-    Impact = 150000,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 8.0,
-    ProjectileShootDownRadius = 30,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 65,
-    ProjectileSplashDamage = 20.0,
-    ProjectileSplashDamageMaxRadius = 100,
-    ProjectileSplashMaxForce = 50000,
-    SpeedIndicatorFactor = 0.25,
-
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Sprite = path .. "/weapons/media/ab",
-        }
-    },
-    TrailEffect = path .. "/effects/stream1_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
-        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
-    }
-})
-
--- ============================================================================
--- 小鸟游 星野（三态子弹集中区：原装 Hoshino / 泳装 HoshinoS / 临战 HoshinoA）
--- ============================================================================
--- 小鸟游 星野
-
-Hoshino1 = {
-    Effect = path .. "/effects/Hoshino_fire.lua",
-    Projectile = {Count = 15, Type = "BA_Hoshino2", Speed = 8000, StdDev = 0.02},
-    Offset = 0,
-    Terminate = false
-}
-Hoshino2 = {
-    Effect = path .. "/effects/Hoshino_fire.lua",
-    Projectile = {Count = 30, Type = "BA_Hoshino3", Speed = 8000, StdDev = 0.02},
-    Offset = 0,
-    Terminate = false
-}
-
--- 星野（原装） 独立 Age 表：三态各自拆开，便于单独调整时间轴
-HoshinoAge = {
-    t1000 = {
-        Effect = nil,
-        Projectile = {
-            Count = 1,
-            Type = "BA_Hoshino3R",
-            StdDev = 0,
-            Speed = 0
-        },
-        Terminate = false
-    },
-    t3600 = Hoshino1,
-    t4200 = Hoshino1,
-    t4800 = Hoshino1,
-    t5200 = Hoshino1,
-    t5700 = Hoshino1,
-    t6700 = Hoshino2,
-    t6701 = {Terminate = true}
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Hoshino", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/NULL.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20000, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 1.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 2500, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-
-            ["device"] = "effects/impact_heavy.lua", -- device这个是碰到装置的子弹效果，这些文件可以看官方怎么写照抄或者自己写一个子弹效果的文件
-            ["foundations"] = "effects/impact_heavy_ground.lua", -- foundations这个应该是碰到地面的效果
-            ["rocks01"] = "effects/impact_heavy_ground.lua", -- rocks01这个好像是碰到另一种不同地面的效果，地面有好多种，做过地图的都知道
-            ["bracing"] = "effects/impact_heavy.lua", -- bracing这个是碰到原版木板的效果
-            ["armour"] = "effects/impact_heavy.lua", -- 这个是碰到原版铁板的效果
-            ["door"] = "effects/impact_heavy.lua", -- 这个是碰到门的效果
-            ["default"] = "effects/impact_heavy.lua", -- 这个是碰到其他板子的效果，一般来说其他模组做的板子都属于这类
-            ["shield"] = "" -- 这个碰到盾的效果
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {
-            ["armour"] = "effects/armor_ricochet.lua", -- 这个是被木板防御的效果
-            ["door"] = "effects/armor_ricochet.lua", -- 这个是被门防御的效果
-            ["shield"] = "effects/energy_shield_ricochet.lua" -- 这个是被盾防御的效果
-        },
-        Age = HoshinoAge,
-        Penetrate = -- 这个是穿甲的效果
-        {
-            ["bracing"] = "effects/bullet_bracing_hit.lua", -- 这个是穿过木板的效果
-            ["armour"] = "effects/bullet_armor_hit.lua", -- 这个是穿过铁板的效果
-            ["door"] = "effects/bullet_armor_hit.lua", -- 这个是穿过门的效果
-            ["shield"] = {
-                Effect = "effects/energy_shield_ricochet.lua",
-                Terminate = false
-            } -- 这个是穿过盾的效果
-        }
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Hoshino2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 60.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 500, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 100.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    EMPRadius = 150,
-    EMPOffset = 50,
-    EMPDuration = 1,
-    EMPSensitivity = 0,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Hoshino_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["default"] = "effects/mortar_air_burst.lua" -- 默认效果
-        },
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Hoshino3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 20, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 8.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 10000,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 80.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 1250, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 10.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 100.0, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 11000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    EMPRadius = 150,
-    EMPOffset = 50,
-    EMPDuration = 2.5,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/Hoshino_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    -- ProjectileIncendiary = true,
-
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["default"] = "effects/mortar_air_burst.lua" -- 默认效果
-        },
-        Deflect = -- 这个是被防御的效果
-        {}
-    }
-
-})
--- BA_Yuuka_PROJ 已在优香2定义处作为全局取得（栗子/玛丽/星野共用）
-local BA_hsoR = DeepCopy(BA_Yuuka_PROJ)
-BA_hsoR.SaveName = "BA_Hoshino3R"
-BA_hsoR.MaxAge = 15
-BA_hsoR.ProjectileShootDownRadius = 400
-BA_hsoR.AntiAirHitpoints = 8500 -- 独立于优香盾（DeepCopy 不跟随模板改数值）
-BA_hsoR.Projectile = {
-    Root = {
-        Name = "Root",
-        Angle = 0,
-        Pivot = {0, 0, -1000},
-        Sprite = path .. "/weapons/media/hd.png",
-        Scale = 2, -- 0.0043333
-        Colour = {255, 204, 255, 255}
-    }
-}
-table.insert(Projectiles, BA_hsoR)
-
--- 星野（泳装） 蓝色护盾：照抄优香 BA_Yuuka2 的静止防空射弹（hd.png 球罩 + 蓝色）
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoS_Shield",
-
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 0,
-    Impact = 200000,
-    DestroyShields = false,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 400.0,
-    ProjectileShootDownRadius = 400,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    SpeedIndicatorFactor = 0.25,
-    Gravity = 0,
-    AntiAirHitpoints = 600,
-    AntiAirDamage = 1000000000,
-    MaxAge = 37,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Pivot = {0, 0, 1000},
-            Sprite = path .. "/weapons/media/hd.png",
-            Scale = 1.8,
-            Colour = {17, 147, 237, 255}
-        }
-    },
-
-    Effects = {
-        Impact = {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = {Effect = nil, Terminate = false}
-        },
-        Deflect = {}
-    }
-})
-
--- 星野（泳装） 母弹 t1000 释放蓝色护盾（Terminate=false 不打断后续散射）
-HoshinoSShieldDetonation = {
-    Effect = nil,
-    Projectile = {Count = 2, Type = "BA_HoshinoS_Shield", Speed = 0, StdDev = 0},
-    Terminate = false
-}
-
--- 星野（泳装） 水上支援：母弹悬浮投放器，t3600 起分波次散射（每发延时分裂5水弹）
-HoshinoSSalvo = {
-    Effect = path .. "/effects/Hoshino_fire.lua",
-    Projectile = {Count = 2, Type = "BA_HoshinoS_Shell", Speed = 8000, StdDev = 0.025},
-    Offset = 0,
-    Terminate = false
-}
-
--- 星野（泳装） 独立 Age 表
-HoshinoSAge = {
-    t1000 = HoshinoSShieldDetonation,
-    t3600 = HoshinoSSalvo,
-    t4200 = HoshinoSSalvo,
-    t4800 = HoshinoSSalvo,
-    t5400 = HoshinoSSalvo,
-    t5700 = HoshinoSSalvo,
-    t5701 = {Terminate = true}
-}
--- 星野（泳装） 射出弹的独立 Age 表（t200 分裂 5 水弹）
-HoshinoSShellAge = {
-    t200 = {
-        Effect = nil,
-        Projectile = {Count = 4, Type = "BA_HoshinoS_Water", StdDev = 0.018},
-        Offset = 0,
-        Terminate = true
-    }
-}
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoS",
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20000,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 5.0,
-    PenetrationDamage = 1,
-    PenetrationSpeedMultiplier = 0.5,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    ProjectileSplashMaxForce = 2500,
-    SpeedIndicatorFactor = 0.05,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0,
-    TrailEffect = nil,
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {["default"] = "effects/impact_heavy.lua"},
-        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
-        Age = HoshinoSAge,
-        Penetrate = {
-            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
-        }
-    }
-})
-
--- 星野（泳装） 射出的弹：t200 分裂5个水弹（StdDev=0.02）
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoS_Shell",
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = false,
-    CollidesWithStructure = false,
-    ProjectileThickness = 8.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 10000,
-    ProjectileDamage = 250,
-    ProjectileSplashDamage = 125,
-    ProjectileSplashDamageMaxRadius = 200,
-    ProjectileSplashMaxForce = 50000,
-    Gravity = 0,
-    TrailEffect = path .. "/effects/stream1_trail.lua",
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = path .. "/weapons/media/ab"}},
-    Effects = {
-        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
-        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
-        Age = HoshinoSShellAge
-    }
-})
-
--- 星野（泳装） 水弹子射弹（复用 stream1 击中/尾迹特效）
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoS_Water",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 0,
-    Impact = 200000,
-    DestroyShields = true,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 8.0,
-    ProjectileShootDownRadius = 30,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 250,
-    ProjectileSplashDamage = 100.0,
-    ProjectileSplashDamageMaxRadius = 125.0,
-    ProjectileSplashMaxForce = 125000,
-    SpeedIndicatorFactor = 0.25,
-
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Sprite = path .. "/weapons/media/ab",
-        }
-    },
-    TrailEffect = path .. "/effects/stream1_trail.lua",
-
-    Effects = {
-        Impact = {["default"] = path .. "/effects/stream1_EX.lua"},
-        Deflect = {["default"] = path .. "/effects/stream1_EX.lua"},
-    }
-})
-
--- ============================================================================
--- 星野（临战） HoshinoA —— 压制攻击（神秘属性）
--- EX 流程：母弹悬浮 → t1000 大护盾 → t1200 前方散射 3 小护盾 →
---          t3600/t4200/t4800/t5400 四次向前射击 → t7000/t7200 霰弹枪大散射
--- ============================================================================
-
--- 大护盾：照抄优香 BA_Yuuka2（蓝色改神秘紫），radius 600 / HP 8500 / Scale 2.6
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoA_BigShield",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 0,
-    Impact = 200000,
-    DestroyShields = false,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 600.0,
-    ProjectileShootDownRadius = 600,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    SpeedIndicatorFactor = 0.25,
-    Gravity = 0,
-    AntiAirHitpoints = 8500,
-    AntiAirDamage = 1000000000,
-    MaxAge = 37,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Pivot = {0, 0, 1000},
-            Sprite = path .. "/weapons/media/hd.png",
-            Scale = 2.6,
-            Colour = {180, 120, 255, 255}
-        }
-    },
-    Effects = {
-        Impact = {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = {Effect = nil, Terminate = false}
-        },
-        Deflect = {}
-    }
-})
-
--- 小护盾：缩小版（radius 180 / HP 300 / Scale 0.7），向前散射
--- 星野（临战） 小护盾独立 Age 表（t200 分裂加速版）
-HoshinoASmallShieldAge = {
-    t200 = {
-        Effect = nil,
-        Projectile = {Count = 1, Type = "BA_HoshinoA_SmallShield_Accel", Speed = 1, StdDev = 0},
-        Offset = 0,
-        Terminate = true
-    }
-}
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoA_SmallShield",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 0,
-    Impact = 200000,
-    DestroyShields = false,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 180.0,
-    ProjectileShootDownRadius = 180,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    SpeedIndicatorFactor = 0.25,
-    Gravity = 0,
-    AntiAirHitpoints = 300,
-    AntiAirDamage = 1000000000,
-    MaxAge = 15,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Pivot = {0, 0, 1000},
-            Sprite = path .. "/weapons/media/hd.png",
-            Scale = 0.7,
-            Colour = {180, 120, 255, 255}
-        }
-    },
-    Effects = {
-        Impact = {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = {Effect = nil, Terminate = false}
-        },
-        Deflect = {},
-        Age = HoshinoASmallShieldAge
-    }
-})
-
--- 加速小护盾：阻力100，由小护盾 t200 分裂生成（Speed=1）
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoA_SmallShield_Accel",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 1000,
-    ProjectileDrag = 100,
-    Impact = 200000,
-    DestroyShields = false,
-    DeflectedByShields = false,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 180.0,
-    ProjectileShootDownRadius = 180,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 1.0,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    SpeedIndicatorFactor = 0.25,
-    Gravity = 0,
-    AntiAirHitpoints = 300,
-    AntiAirDamage = 1000000000,
-    MaxAge = 15,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Projectile = {
-        Root = {
-            Name = "Root",
-            Angle = 0,
-            Pivot = {0, 0, 1000},
-            Sprite = path .. "/weapons/media/hd.png",
-            Scale = 0.7,
-            Colour = {180, 120, 255, 255}
-        }
-    },
-    Effects = {
-        Impact = {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-            ["BA_Miyu3"] = {Effect = nil, Splash = false, Terminate = false},
-            ["default"] = {Effect = nil, Terminate = false}
-        },
-        Deflect = {}
-    }
-})
-
--- 四次向前射击的射弹：命中产生溅射
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoA_Shell",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 8.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 10000,
-    ProjectileDamage = 120,
-    PenetrationDamage = 6000,
-    PenetrationSpeedMultiplier = 0.45,
-    ProjectileSplashDamage = 48,
-    ProjectileSplashDamageMaxRadius = 120,
-    ProjectileSplashMaxForce = 60000,
-    Gravity = 0,
-    TrailEffect = path .. "/effects/Hoshino_trail.lua",
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {["default"] = "effects/mortar_air_burst.lua"},
-        Deflect = {}
-    }
-})
-
--- 霰弹枪大散射射弹：密集小弹
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoA_BuckShot",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 10,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 5000,
-    ProjectileDamage = 60,
-    PenetrationDamage = 6000,
-    PenetrationSpeedMultiplier = 0.5,
-    ProjectileSplashDamage = 60,
-    ProjectileSplashDamageMaxRadius = 200,
-    ProjectileSplashMaxForce = 30000,
-    Gravity = 0,
-    TrailEffect = path .. "/effects/Hoshino_trail.lua",
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {["default"] = "effects/mortar_air_burst.lua"},
-        Deflect = {}
-    }
-})
-
--- 母弹悬浮部署器：各阶段 salvo 表
-HoshinoABigShield = {
-    Effect = nil,
-    Projectile = {Count = 1, Type = "BA_HoshinoA_BigShield", Speed = 0, StdDev = 0},
-    Terminate = false
-}
-HoshinoASmallShield = {
-    Effect = nil,
-    Projectile = {Count = 3, Type = "BA_HoshinoA_SmallShield", Speed = 6000, StdDev = 0.2},
-    Terminate = false
-}
-HoshinoAFire = {
-    Effect = path .. "/effects/Hoshino_fire.lua",
-    Projectile = {Count = 20, Type = "BA_HoshinoA_Shell", Speed = 10000, StdDev = 0.04},
-    Terminate = false
-}
-HoshinoABuckShot = {
-    Effect = path .. "/effects/Hoshino_fire.lua",
-    Projectile = {Count = 40, Type = "BA_HoshinoA_BuckShot", Speed = 10000, StdDev = 0.07},
-    Terminate = false
-}
--- 星野（临战） 独立 Age 表：大护盾 → 3 小护盾 → 四次射击 → 两次霰弹散射
-HoshinoAAge = {
-    t1000 = HoshinoABigShield,
-    t1200 = HoshinoASmallShield,
-    t3600 = HoshinoAFire,
-    t4200 = HoshinoAFire,
-    t4800 = HoshinoAFire,
-    t5400 = HoshinoAFire,
-    t7000 = HoshinoABuckShot,
-    t7200 = HoshinoABuckShot,
-    t7201 = {Terminate = true}
-}
-table.insert(Projectiles, {
-    SaveName = "BA_HoshinoA",
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20000,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 5.0,
-    PenetrationDamage = 1,
-    PenetrationSpeedMultiplier = 0.5,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    ProjectileSplashMaxForce = 2500,
-    SpeedIndicatorFactor = 0.05,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0,
-    TrailEffect = nil,
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {["default"] = "effects/impact_heavy.lua"},
-        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
-        Age = HoshinoAAge,
-        Penetrate = {
-            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
-        }
-    }
-})
--- 十六夜 野宫：加特林扫射载体（50 发由 scripts/BA_Characters.lua 按 ±10° 正弦逐发生成）
-NonomiAge = {
-    t7600 = {Terminate = true}
-}
-
-table.insert(Projectiles, {
-    SaveName = "BA_Nonomi",
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20000,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 5.0,
-    PenetrationDamage = 1,
-    PenetrationSpeedMultiplier = 0.5,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.0,
-    ProjectileSplashMaxForce = 2500,
-    SpeedIndicatorFactor = 0.05,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0,
-    TrailEffect = nil,
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {["default"] = "effects/impact_heavy.lua"},
-        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
-        Age = NonomiAge,
-        Penetrate = {
-            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
-        }
-    }
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Nonomi_Shell",
-    ProjectileType = "mortar",
-    ProjectileSprite = "weapons/media/bullet",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = true,
-    ProjectileMass = 16,
-    ProjectileDrag = 0,
-    Impact = 20000,
-    DisableShields = false,
-    DeflectedByShields = true,
-    PassesThroughMaterials = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 5.0,
-    ProjectileShootDownRadius = 60,
-    BeamTileRate = 0.02,
-    BeamScrollRate = 0.0,
-    ProjectileDamage = 240.0,
-    ProjectileSplashDamage = 50.0,
-    ProjectileSplashDamageMaxRadius = 75.0,
-    ProjectileSplashMaxForce = 10000,
-    AntiAirHitpoints = 40,
-    SpeedIndicatorFactor = 0.25,
-    ProjectileIncendiary = true,
-    IncendiaryRadius = 125,
-    IncendiaryRadiusHeated = 75,
-    TrailEffect = "mods/weapon_pack/effects/20mmcannon_trail.lua",
-    Effects = {
-        Impact = {
-            ["default"] = "effects/impact_medium.lua",
-        },
-        Deflect = {
-            ["armour"] = "effects/armor_ricochet.lua",
-            ["door"] = "effects/armor_ricochet.lua",
-            ["shield"] = "effects/energy_shield_ricochet.lua",
-        },
-    },
-    DamageMultiplier = {
-        { SaveName = "sandbags", Direct = 0.6, Splash = 0.6 },
-    },
-})
--- 爱丽丝临战 AliceA
-AliceAshot = {
-    Effect = path .. "/effects/Alice_fire.lua",
-    Projectile = {Count = 1, Type = "BA_AliceA_Shot", Speed = 10000, StdDev = 0.004},
-    Terminate = false
-}
-AliceACharge = {
-    Effect = path .. "/effects/AliceA_charge.lua",
-    Terminate = false
-}
-AliceAlaser = {
-    Projectile = {Count = 1, Type = "BA_AliceA_Laser", Speed = 22500, StdDev = 0},
-    Terminate = false
-}
-table.insert(Projectiles, {
-    SaveName = "BA_AliceA",
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/NULL.png",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20000,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 5.0,
-    PenetrationDamage = 1,
-    PenetrationSpeedMultiplier = 0.5,
-    ProjectileSplashDamage = 1.0,
-    ProjectileSplashDamageMaxRadius = 1.2,
-    ProjectileSplashMaxForce = 2500,
-    SpeedIndicatorFactor = 0.05,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0,
-    TrailEffect = nil,
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {["default"] = "effects/impact_heavy.lua"},
-        Deflect = {["armour"] = "effects/armor_ricochet.lua"},
-        Age = {
-            t3600 = AliceAshot,
-            t3800 = AliceAshot,
-            t4000 = AliceAshot,
-            t4200 = AliceAshot,
-            t4201 = AliceACharge,
-            t6500 = AliceAlaser,
-            t10001 = {Terminate = true}
-        },
-        Penetrate = {
-            ["armour"] = {Effect = "effects/bullet_armor_hit.lua", Terminate = false}
-        }
-    }
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_AliceA_Shot",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 10,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 2.4,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 125000,
-    ProjectileDamage = 2000,
-    ProjectileSplashDamage = 100,
-    ProjectileSplashDamageMaxRadius = 400,
-    ProjectileSplashMaxForce = 125000,
-    CollidesWithBeams = false,
-    Gravity = 0,
-    TrailEffect = path .. "/effects/AliceA_shot_trail.lua",
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {["default"] = "effects/mortar_air_burst.lua"},
-        Deflect = {}
-    }
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_AliceA_Laser",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 10,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 50,
-    ProjectileSplashDamage = 30,
-    ProjectileSplashDamageMaxRadius = 96,
-    ProjectileSplashMaxForce = 50000,
-    Gravity = 0,
-    TrailEffect = path .. "/effects/AliceA_laser_trail.lua",
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    Effects = {
-        Impact = {
-            ["default"] = {
-                Effect = path .. "/effects/AliceA_laser_impact.lua",
-                Projectile = {Count = 1, Type = "BA_AliceA_LaserImpact", Speed = 0.001, StdDev = 0},
-                Terminate = true
-            }
-        },
-        Deflect = {}
-    }
-})
-
--- 类激光冲击：命中点的高溅射分裂弹（隐形），第一段
-local AliceALaserImpact = {
-    SaveName = "BA_AliceA_LaserImpact",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 10,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 6,
-    ProjectileSplashDamage = 400,
-    ProjectileSplashDamageMaxRadius = 240,
-    ProjectileSplashMaxForce = 400000,
-    Gravity = 0,
-    TrailEffect = nil,
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Effects = {
-        Impact = {["default"] = "effects/impact_heavy.lua"},
-        Deflect = {},
-        Age = {}
-    }
-}
-table.insert(Projectiles, AliceALaserImpact)
--- 75ms 一发，共 5 发分裂弹；每发再分出 5 个
-for index = 1, 5 do
-    AliceALaserImpact.Effects.Age["t" .. index * 75] = {
-        Projectile = {Count = 1, speed = 1, Type = "BA_AliceA_LaserExp"},
-        Splash = true,
-        Terminate = false
-    }
-end
-
--- 类激光冲击：第二段分裂弹（隐形），每个再分 5 个
-table.insert(Projectiles, {
-    SaveName = "BA_AliceA_LaserExp",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 10,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 6,
-    ProjectileSplashDamage = 75,
-    ProjectileSplashDamageMaxRadius = 375,
-    ProjectileSplashMaxForce = 150000,
-    Gravity = 0,
-    TrailEffect = nil,
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Effects = {
-        Impact = {["default"] = "effects/impact_heavy.lua"},
-        Deflect = {},
-        Age = {
-            t10 = {
-                Projectile = {Count = 5, Type = "BA_AliceA_LaserExp2", Speed = 8000, StdDev = 0.5},
-                Splash = true,
-                Terminate = true
-            }
-        }
-    }
-})
-
--- 类激光冲击：第三段分裂弹（隐形），真正的溅射伤害
-table.insert(Projectiles, {
-    SaveName = "BA_AliceA_LaserExp2",
-    ProjectileType = "mortar",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 10,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 4.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 100000,
-    ProjectileDamage = 6,
-    ProjectileSplashDamage = 40,
-    ProjectileSplashDamageMaxRadius = 340,
-    ProjectileSplashMaxForce = 100000,
-    Gravity = 0,
-    TrailEffect = nil,
-    Projectile = {Root = {Name = "Root", Angle = 0, Sprite = nil}},
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = true,
-    Effects = {
-        Impact = {["default"] = "effects/impact_heavy.lua"},
-        Deflect = {},
-        }
-})
-
--- AliceU 天童 爱丽丝（王女）
-AliceU0 = {
-    Projectile = {Count = 8, Type = "BA_AliceU3", Speed = 20000, StdDev = 0.04},
-    Terminate = false
-}
-AliceTU = {
-    Effect = path .. "/effects/AliceU_charge.lua",
-    Projectile = {Count = 1, Type = "BA_AliceU2", Speed = 0.001, StdDev = 0},
-    Terminate = false
-}
-table.insert(Projectiles, {
-    SaveName = "BA_AliceU", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 1, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 1, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 1, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    CollidesWithProjectiles = false,
-    CollidesWithBeams = false,
-    CollidesWithStructure = false,
-    Gravity = 0, -- 重力
-
-    TrailEffect = nil, -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {},
-        Age = {
-            t4000 = AliceTU,
-            t7000 = AliceTU,
-            t8500 = AliceTU,
-            t9000 = AliceTU,
-            t9400 = AliceTU,
-            t9600 = AliceTU,
-            t9700 = AliceTU,
-            t9800 = AliceTU,
-            t9900 = AliceTU,
-            t9950 = AliceTU,
-            t9975 = AliceTU,
-            t9990 = AliceTU,
-            t9995 = AliceTU,
-            t9996 = AliceTU,
-            t9997 = AliceTU,
-            t9998 = AliceTU,
-            t9999 = AliceTU,
-            t10000 = AliceU0,
-            t10500 = AliceU0,
-            t11000 = AliceU0,
-            t11500 = AliceU0,
-            t12000 = AliceU0,
-            t12001 = {Terminate = true},
-        },
-
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_AliceU2", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -10, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 100000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 100, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 10000, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 1, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/AliceU_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/AliceU_hit.lua"
-            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-table.insert(Projectiles, {
-    SaveName = "BA_AliceU3", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
-
-    ProjectileType = "mortar", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = nil, -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果，你去试一下就知道了
-    ProjectileMass = 6, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = -2, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = false, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = true, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 10.0, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    Impact = 0,
-    BeamTileRate = 0.02, -- 不清楚
-    BeamScrollRate = 0.0, -- 不清楚
-    ProjectileDamage = 10000, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 0, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    ProjectileSplashDamage = 1000000, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 700, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 1000000, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚
-    AntiAirHitpoints = 1000000000,
-    Gravity = 0, -- 重力
-
-    TrailEffect = path .. "/effects/AliceU_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-
-    Effects = -- 效果，这个很重要
-    {
-        Impact = -- 这个是碰撞的效果，每个效果都对应一个效果文件或另一个子弹
-        {
-            ["DFL"] = {Effect = nil, Splash = false, Terminate = false},
-            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
-
-            ["default"] = path .. "/effects/AliceU_hit.lua"
-            -- ["default"] = path .. "/effects/mushroom_cloudA.lua"
-
-        },
-        Deflect = -- 这个是被防御的效果(errorsa:实际上是被摊开)
-        {}
-    }
-
-})
-
-
--- 猫冢 响：5 发迫击炮弹（B 方案：武器直接发射，RoundsEachBurst=5 / RoundPeriod=0.4）
-table.insert(Projectiles, {
-    SaveName = "BA_Hibiki_Shell",
-    ProjectileType = "mortar",
-    ProjectileSprite = path .. "/weapons/media/Hibiki_shell.png",
-    ProjectileSpriteMipMap = true,
-    DrawBlurredProjectile = false,
-    ProjectileMass = 20,
-    ProjectileDrag = 0,
-    DeflectedByShields = false,
-    ExplodeOnTouch = true,
-    ProjectileThickness = 10.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 200000,
-    ProjectileDamage = 300,
-    PenetrationDamage = 0,
-    ProjectileSplashDamage = 200,
-    ProjectileSplashDamageMaxRadius = 225,
-    ProjectileSplashMaxForce = 60000,
-    SpeedIndicatorFactor = 0.05,
-    TrailEffect = path .. "/effects/Hibiki_trail.lua",
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Hibiki_hit.lua"},
-        Deflect = {}
-    }
-})
-
-table.insert(Projectiles, {
-    SaveName = "BA_Rei",
-    ProjectileType = "mortar",
-    ProjectileSprite = "weapons/media/bullet",
-    ProjectileSpriteMipMap = false,
-    DrawBlurredProjectile = true,
-    ProjectileMass = 35,
-    ProjectileDrag = -0.01,
-    DeflectedByShields = false,
-    ExplodeOnTouch = false,
-    ProjectileThickness = 10.0,
-    ProjectileShootDownRadius = 10.0,
-    Impact = 80000,
-    ProjectileDamage = 5000,
-    PenetrationDamage = 0,
-    ProjectileSplashDamage = 150,
-    ProjectileSplashDamageMaxRadius = 300,
-    ProjectileSplashMaxForce = 80000,
-    SpeedIndicatorFactor = 0.05,
-    TrailEffect = path .. "/effects/Rei_trail.lua",
-    Effects = {
-        Impact = {["default"] = path .. "/effects/Rei_hit.lua"},
-        Deflect = {}
-    }
-})
-
+-- 樋永 日和（Hiyori）
 -- 樋永 日和：普通狙击弹（单发直射，可穿板但不会爆）
 table.insert(Projectiles, {
     SaveName = "BA_Hiyori",
@@ -8542,6 +8483,7 @@ table.insert(Projectiles, {
     }
 })
 
+-- 樋永 日和（泳装）（HiyoriS）
 -- 樋永 日和（泳装）：穿甲狙击弹（可穿多层钢板，不被护盾弹开）
 table.insert(Projectiles, {
     SaveName = "BA_HiyoriS",
@@ -8596,15 +8538,120 @@ table.insert(Projectiles, {
         }
     }
 })
--- mode 
---[[
-mode
-1 普通
-2 爆炸
-3 贯穿
-4 神秘
-5 振动
-]]
+
+-- ---------- 5.8 其他 ----------
+
+-- 铀弹载体（uraniumProjectile_BA）
+table.insert(Projectiles, {
+    SaveName = "uraniumProjectile_BA",
+
+    ProjectileType = "mortar",
+    ProjectileSprite = "weapons/media/bullet",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 10,
+    ProjectileDrag = 0,
+    Impact = 20000,
+    DisableShields = false,
+    IgnitesBackgroundMaterials = true,
+    IgnitesBackgroundMaterialsPassing = true,
+    IgnitesBackgroundMaterialsPassingSource = false,
+    ProjectileIncendiary = true,
+    DeflectedByShields = true,
+    PassesThroughMaterials = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 5.0,
+    ProjectileShootDownRadius = 60,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 0.1,
+    ProjectileSplashDamage = 0.1,
+    ProjectileSplashDamageMaxRadius = 100.0,
+    IncendiaryRadius = 1,
+    IncendiaryRadiusHeated = 35,
+    MaxAge = 1,
+    Gravity = 0,
+
+    TrailEffect = "effects/sniper_trail.lua",
+
+    Effects = {
+        Impact = {
+
+            ["default"] = {
+                Effect = nil,
+                Projectile = {Count = 1, Type = "uraniumProjectile_BA"},
+                Splash = false,
+                Terminate = true,
+                KeepLifespan = true,
+                Offset = 60
+            }
+        }
+    }
+})
+
+-- 防御激光（DFL）
+table.insert(Projectiles, -- 必要的，照抄就行
+{
+    SaveName = "DFL", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+
+    ProjectileType = "beam", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
+    ProjectileSprite = path .. "/weapons/DFL/bullet.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
+    ProjectileSpriteMipMap = false, -- 不清楚
+    DrawBlurredProjectile = false, -- 子弹模糊效果
+    ProjectileMass = 1, -- 子弹质量，它与加速度控制子弹的瞬时速度
+    ProjectileDrag = 0.1, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
+    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
+    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
+    ProjectileThickness = 4.0, -- 不清楚
+    ProjectileShootDownRadius = 16, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
+    -- Impact = 100000,
+    BeamTileRate = 0.02, -- 不清楚
+    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
+    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
+    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
+    ProjectileSplashDamage = 5.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
+    ProjectileSplashDamageMaxRadius = 20, -- 子弹溅射范围
+    ProjectileSplashMaxForce = 100, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
+    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
+    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚              
+    DeflectedByTerrain = false, ----被地板反弹
+    BeamScrollRate = -10,
+
+    BeamOcclusionDistance = 1200,
+
+    Gravity = 0, -- 重力
+
+    TrailEffect = "effects/sniper_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
+    ProjectileIncendiary = false,
+    AlwaysIncendiary = false,
+    IgnitesBackgroundMaterials = false,
+    IgnitesBackgroundMaterialsPassing = false,
+    IgnitesBackgroundMaterialsPassingSource = false,
+
+    MomentumThreshold = {
+        ["shield"] = {Reflect = 400, Penetrate = 9000} -- 这个也不是很清楚，我抄官方的
+    },
+
+    Effects = {
+        Impact = {
+            ["foundations"] = "effects/beam_hit_ground.lua",
+            ["rocks01"] = "effects/beam_hit_ground.lua",
+            ["shield"] = "effects/energy_absorb.lua",
+            ["antiair"] = "effects/beam_antiair.lua",
+            ["default"] = "effects/beam_hit.lua"
+        },
+        Deflect = {
+            ["armour"] = "effects/beam_hit.lua",
+            ["door"] = "effects/beam_hit.lua",
+            ["shield"] = "effects/beam_hit.lua"
+        }
+    },
+    DamageMultiplier = -- 子弹对特定装置或武器或科技造成的伤害伤害
+    {{SaveName = "weapon", Direct = 1.2, Splash = 1.2}}
+
+})
+
+-- ==================== 六、属性克制挂载（Mat_type 调用） ====================
 Mat_type("BA_Mika", 3)
 Mat_type("BA_Mika_s", 3)
 Mat_type("BA_Mika_l", 3)
@@ -8785,6 +8832,7 @@ Mat_type("BA_Rei", 5)
 Mat_type("BA_Hiyori", 2)
 Mat_type("BA_HiyoriS", 3)
 
+-- ==================== 七、护盾互不干扰与力场 ====================
 BA_Shield("BA_Yuuka")
 BA_Shield("BA_Yuuka2")
 BA_Shield("BA_Mari")
@@ -8812,67 +8860,29 @@ for _, shieldSaveName in ipairs({"BA_Yuuka2", "BA_MARIR2"}) do
     end
 end
 
-table.insert(Projectiles, -- 必要的，照抄就行
-{
-    SaveName = "DFL", -- 子弹名字，对应于Electromagnetic_gun_Basic.lua里面的Projectile = "Electromagnetic_gun_Basic"
+-- ==================== 八、ApplyMod 注册（变体克隆） ====================
+RegisterApplyMod(function()
+    local t_l = {}
+    for k, v in ipairs(Projectiles) do
+        table.insert(t_l, KeiVersion(v))
+        for k, v in ipairs(MiyuVersion(v)) do table.insert(t_l, v) end
+        for k, v in ipairs(HikariVersion(v)) do table.insert(t_l, v) end
+        for k, v in ipairs(AzusaSVersion(v)) do table.insert(t_l, v) end
+    end
+    Log("Blue Archive:Projectiles Cache Count:" .. tostring(#t_l))
+    for k, v in ipairs(t_l) do table.insert(Projectiles, v) end
+    Log("Blue Archive:Projectiles Load Count:" .. tostring(#Projectiles))
+    for k, v in ipairs(Projectiles) do v.EnemyCanTeleport = false end
 
-    ProjectileType = "beam", -- 子弹的分类，bullet是像机关枪那样的子弹，mortar是像狙击枪和迫击炮和加农炮那样的子弹，missile是像蜂巢飞弹那样的子弹，beam是像激光那样的子弹，
-    ProjectileSprite = path .. "/weapons/DFL/bullet.png", -- 子弹的贴图，可以换成ProjectileSprite = XXX,就可以用动态贴图
-    ProjectileSpriteMipMap = false, -- 不清楚
-    DrawBlurredProjectile = false, -- 子弹模糊效果
-    ProjectileMass = 1, -- 子弹质量，它与加速度控制子弹的瞬时速度
-    ProjectileDrag = 0.1, -- 子弹受到的阻力，越大，就会越摇摆，像蜂巢核弹那样摇摆
-    DeflectedByShields = true, -- 防护盾是否可以阻挡，一般小型子弹和激光会被盾阻挡
-    ExplodeOnTouch = false, -- 接触爆炸，就是说像火箭弹那样碰到障碍物就直接触发爆炸销毁子弹，如果是false就像狙击子弹可以穿过板子（能不能穿过要看PenetrationDamage和语句）
-    ProjectileThickness = 4.0, -- 不清楚
-    ProjectileShootDownRadius = 16, -- 子弹碰撞箱大小，越大可能碰到别的子弹，会不会销毁子弹要看碰到别的子弹的攻击力与其生命值
-    -- Impact = 100000,
-    BeamTileRate = 0.02, -- 不清楚
-    ProjectileDamage = 5.0, -- 子弹直接伤害，指子弹碰到板时板子受到的直接伤害
-    PenetrationDamage = 10, -- 子弹穿甲数值，越大越能穿过越高层数的铁板，好像最高只能穿过7层钢板
-    PenetrationSpeedMultiplier = 0.5, -- 穿透速度衰减
-    ProjectileSplashDamage = 5.0, -- 子弹溅射伤害，需要与子弹溅射范围配合，就是子弹碰到板子后周围一定溅射范围内所有物体受到的伤害
-    ProjectileSplashDamageMaxRadius = 20, -- 子弹溅射范围
-    ProjectileSplashMaxForce = 100, -- 子弹溅射的冲击力，需要与子弹溅射范围配合，
-    WeaponDamageBonus = 2.0, -- 这个也不是很清楚，应该是武器所受到的伤害
-    SpeedIndicatorFactor = 0.05, -- 这个也不是很清楚              
-    DeflectedByTerrain = false, ----被地板反弹
-    BeamScrollRate = -10,
+    BACU_ApplyShieldProjectileRules()
+    --        if split(v.SaveName, "_")[1] == "BA" then
+    -- KeiVersion(v.SaveName) -- 柯伊增强射弹
+    -- MiyuVersion(v.SaveName) -- 美游增强射弹
+    --   end
+    -- Log(""..split(v.SaveName, "_")[1] == "BA")
+end)
 
-    BeamOcclusionDistance = 1200,
-
-    Gravity = 0, -- 重力
-
-    TrailEffect = "effects/sniper_trail.lua", -- 子弹的尾迹效果，找到这个文件，里面控制子弹的尾迹的贴图
-    ProjectileIncendiary = false,
-    AlwaysIncendiary = false,
-    IgnitesBackgroundMaterials = false,
-    IgnitesBackgroundMaterialsPassing = false,
-    IgnitesBackgroundMaterialsPassingSource = false,
-
-    MomentumThreshold = {
-        ["shield"] = {Reflect = 400, Penetrate = 9000} -- 这个也不是很清楚，我抄官方的
-    },
-
-    Effects = {
-        Impact = {
-            ["foundations"] = "effects/beam_hit_ground.lua",
-            ["rocks01"] = "effects/beam_hit_ground.lua",
-            ["shield"] = "effects/energy_absorb.lua",
-            ["antiair"] = "effects/beam_antiair.lua",
-            ["default"] = "effects/beam_hit.lua"
-        },
-        Deflect = {
-            ["armour"] = "effects/beam_hit.lua",
-            ["door"] = "effects/beam_hit.lua",
-            ["shield"] = "effects/beam_hit.lua"
-        }
-    },
-    DamageMultiplier = -- 子弹对特定装置或武器或科技造成的伤害伤害
-    {{SaveName = "weapon", Direct = 1.2, Splash = 1.2}}
-
-})
-
+-- ==================== 九、原版武器强化补丁 ====================
 -- ============================================================================
 -- 原版武器强化补丁（core + 新版武器包 Tons of Guns + DLC1 目标月球 /
 -- DLC2 起航远洋 / DLC3 火鸟）
@@ -8929,6 +8939,7 @@ RegisterApplyMod(function()
     end
 end)
 
+-- ==================== 十、光 / 梓（泳装）变体地形爆炸 ====================
 -- ============================================================================
 -- 光 / 梓（泳装）变体射弹：命中山体、地面直接爆炸，不再生成穿地形的子射弹
 -- 原逻辑：这类弹的 Effects.Impact["default"] 里挂了 Projectile（分裂/穿透子射弹），
@@ -8983,4 +8994,3 @@ RegisterApplyMod(function()
         end
     end
 end)
-

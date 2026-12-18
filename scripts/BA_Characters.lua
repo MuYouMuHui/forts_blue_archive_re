@@ -1,4 +1,6 @@
 -- Blue Archive 角色技能统一系统
+
+-- ==================== 一、配置数据（角色技能配置） ====================
 local IROHA_CONFIG = {
     trigger_save = "Iroha2",
     ibuki_save = "Ibuki",
@@ -81,7 +83,7 @@ local NONOMI_CONFIG = {
     bullet_type = "BA_Nonomi_Shell",
     bullet_speed = 6000,
     bullet_life = 5,
-    sweep_half_angle = 4,
+    sweep_half_angle = 3.6,
     sweep_start_delay = 3.6,
     sweep_interval = 0.08,
     sweep_count = 50,
@@ -91,6 +93,58 @@ local NONOMI_CONFIG = {
     scattershot_shots_per_round = 5,
     scattershot_round_interval = 0.4
 } -- 野宫加特林扫射配置
+
+-- ==================== 二、共享状态与本地 UI 变量 ====================
+BA_CHARACTER_WHITELIST = {
+    Alice = true,
+    Sena = true,
+    Seia = true,
+    Iroha = true,
+    Iroha2 = true,
+    Ibuki = true,
+    Karin = true,
+    Kayoko = true
+} -- 需要迁移角色状态的武器白名单
+local IrohaHintUIId = nil -- 本地Iroha联动提示UI编号
+local IbukiHintUIId = nil -- 本地Ibuki联动提示UI编号
+local KayokoHintUIId = nil -- 本地Kayoko冻结提示UI编号
+local SeiaHintUIId = nil -- 本地Seia光环提示UI编号
+local SelectedWeaponUIId = nil -- 本地Alice或Sena选中提示UI编号
+local KarinLocalTrackers = {} -- Karin狙击弹对应的本地UI与线条记录
+
+-- ==================== 三、通用提示工具 ====================
+local function Character_ClearDynamicUI(uiId) -- 清理一个有效的动态UI编号
+    if uiId then DynamicUI_Kill(uiId) end
+end
+-- ==================== 通用 DynamicUI 提示（B13 抽取） ====================
+-- 用法：调用处把 id 传进来、把返回值存回原变量即可（模块局部变量与 data.xxx 都适用）。
+-- 2026-12-10：加文本缓存 —— 文本没变就不发 DynamicUI_Update（每次都是跨脚本 CallScript）
+local BA_HintLastText = {} -- uiId -> 上一次已发送的文本
+function BA_HintUpdate(uiId, text) -- 更新已存在的提示；失效时返回 nil
+    if not uiId then return nil end
+    if BA_HintLastText[uiId] == text then return uiId end
+    if DynamicUI_Update(uiId, text) == -1 then
+        BA_HintLastText[uiId] = nil
+        return nil
+    end
+    BA_HintLastText[uiId] = text
+    return uiId
+end
+function BA_HintSet(uiId, name, text, colour) -- 更新或创建提示，返回当前 id
+    uiId = BA_HintUpdate(uiId, text)
+    if not uiId then
+        uiId = DynamicUI_Show("", name, text, 999999, colour)
+        if uiId then BA_HintLastText[uiId] = text end
+    end
+    return uiId
+end
+function BA_HintClear(uiId) -- 清除提示并返回 nil（方便 uiId = BA_HintClear(uiId)）
+    if uiId then BA_HintLastText[uiId] = nil end -- uiId 可能是 nil，nil 当键会报 table index is nil
+    Character_ClearDynamicUI(uiId)
+    return nil
+end
+
+-- ==================== 四、野宫扫射系统 ====================
 function BA_SpawnNonomiShell(weaponId, teamId, posX, posY, velX, velY, life) -- 生成一发野宫扫射炮弹
     local projId = dlc2_CreateProjectile(NONOMI_CONFIG.bullet_type, "TANK_EXP", teamId,
                                          Vec3(posX, posY, 0), Vec3(velX, velY, 0), life)
@@ -202,53 +256,8 @@ function Nonomi_Activate(weaponId, teamId, saveName, projectileNodeId) -- 野宫
     end
     return true
 end
-BA_CHARACTER_WHITELIST = {
-    Alice = true,
-    Sena = true,
-    Seia = true,
-    Iroha = true,
-    Iroha2 = true,
-    Ibuki = true,
-    Karin = true,
-    Kayoko = true
-} -- 需要迁移角色状态的武器白名单
-local IrohaHintUIId = nil -- 本地Iroha联动提示UI编号
-local IbukiHintUIId = nil -- 本地Ibuki联动提示UI编号
-local KayokoHintUIId = nil -- 本地Kayoko冻结提示UI编号
-local SeiaHintUIId = nil -- 本地Seia光环提示UI编号
-local SelectedWeaponUIId = nil -- 本地Alice或Sena选中提示UI编号
-local KarinLocalTrackers = {} -- Karin狙击弹对应的本地UI与线条记录
-local function Character_ClearDynamicUI(uiId) -- 清理一个有效的动态UI编号
-    if uiId then DynamicUI_Kill(uiId) end
-end
 
--- ==================== 通用 DynamicUI 提示（B13 抽取） ====================
--- 用法：调用处把 id 传进来、把返回值存回原变量即可（模块局部变量与 data.xxx 都适用）。
--- 2026-12-10：加文本缓存 —— 文本没变就不发 DynamicUI_Update（每次都是跨脚本 CallScript）
-local BA_HintLastText = {} -- uiId -> 上一次已发送的文本
-function BA_HintUpdate(uiId, text) -- 更新已存在的提示；失效时返回 nil
-    if not uiId then return nil end
-    if BA_HintLastText[uiId] == text then return uiId end
-    if DynamicUI_Update(uiId, text) == -1 then
-        BA_HintLastText[uiId] = nil
-        return nil
-    end
-    BA_HintLastText[uiId] = text
-    return uiId
-end
-function BA_HintSet(uiId, name, text, colour) -- 更新或创建提示，返回当前 id
-    uiId = BA_HintUpdate(uiId, text)
-    if not uiId then
-        uiId = DynamicUI_Show("", name, text, 999999, colour)
-        if uiId then BA_HintLastText[uiId] = text end
-    end
-    return uiId
-end
-function BA_HintClear(uiId) -- 清除提示并返回 nil（方便 uiId = BA_HintClear(uiId)）
-    if uiId then BA_HintLastText[uiId] = nil end -- uiId 可能是 nil，nil 当键会报 table index is nil
-    Character_ClearDynamicUI(uiId)
-    return nil
-end
+-- ==================== 五、伊吕波 / 伊吹 联动 ====================
 function ShouldMarkProjectile_Iroha(projectileSaveName) -- 判断射弹是否属于Iroha联动标记类型
     return IROHA_CONFIG.mark_projectiles[projectileSaveName] == true
 end
@@ -319,6 +328,8 @@ function MarkProjectile_Ibuki(projectileId, weaponId, teamId, weaponX) -- 登记
         teamId = teamId
     }
 end
+
+-- ==================== 六、卡琳狙击 ====================
 local function Karin_ClearLocalTracker(projectileId) -- 清理指定Karin狙击弹的本地UI和辅助线
     local tracker = KarinLocalTrackers[projectileId] -- 当前Karin本地追踪记录
     if not tracker then return end
@@ -396,10 +407,14 @@ function TriggerSniper(impactPos, teamId, projectileNodeId) -- 把Karin标记弹
                                  data.karinSniperTargets[newProjectileId])
     end
 end
+
+-- ==================== 七、佳代子 COST 冻结 ====================
 function ApplyCostFreeze(teamId, currentFrame) -- 对目标队伍施加或刷新Kayoko COST冻结
     if not teamId or teamId <= 0 then return end
     data.costFreeze[teamId] = currentFrame + KAYOKO_CONFIG.duration * FrameRate
 end
+
+-- ==================== 八、圣娅 COST 强化 ====================
 function ActivateSeiaEffect(teamId, weaponId, projectileId, currentFrame) -- 激活Seia队伍COST恢复强化状态
     if not teamId or teamId <= 0 then return false end
     local oldInfo = data.seiaTrackers[teamId] -- 当前队伍已有Seia状态
@@ -437,6 +452,8 @@ function BA_IsSeiaActive(teamId) -- 查询指定队伍是否存在仍有效的Se
     return info ~= nil and info.active == true and (info.expireFrame or 0) >
                (data.lastPhysicsFrame or 0)
 end
+
+-- ==================== 九、濑名治疗 ====================
 function Sena_Activate(weaponId, teamId, saveName) -- 在COST支付成功后激活Sena持续治疗与灭火技能
     if saveName ~= SENA_CONFIG.trigger_save or not DeviceExists(weaponId) then
         return false
@@ -450,6 +467,8 @@ function Sena_Activate(weaponId, teamId, saveName) -- 在COST支付成功后激�
     }
     return true
 end
+
+-- ==================== 十、爱丽丝蓄力 ====================
 local function Alice_GetShotDirection(weaponId, projectileNodeId) -- 获取Alice本次主射弹的同步方向向量
     if projectileNodeId and NodeExists(projectileNodeId) then
         local velocity = NodeVelocity(projectileNodeId) -- Alice主射弹当前速度
@@ -557,6 +576,8 @@ function OnAliceBulletHit(pos, teamId, projectileId) -- Alice主射弹命中后�
     end
     data.aliceWeaponMap[projectileId] = nil
 end
+
+-- ==================== 十一、追踪状态清理与迁移 ====================
 function BA_CleanupTracker(deviceId) -- 清理指定角色武器关联的全部共享技能追踪状态
     data.aliceTrackers[deviceId] = nil
     data.senaTrackers[deviceId] = nil
@@ -609,6 +630,8 @@ function BA_MigrateTrackerData(oldId, newId) -- 在角色武器升级或移动�
         if info.weaponId == oldId then info.weaponId = newId end
     end
 end
+
+-- ==================== 十二、事件处理 ====================
 local function Character_UpdateKarinTrackers(frame) -- 更新Karin狙击弹的本地距离文本和准星位置
     if frame % SNIPER_CONFIG.update_interval ~= 0 then return end
     local ids = BA_SortedNumericKeys(data.karinSniperTargets) -- 当前Karin狙击弹ID列表
@@ -889,6 +912,8 @@ local function Character_ResetSharedState() -- 清空全部角色技能共享战
     data.aliceTrackers = {}
     data.aliceWeaponMap = {}
 end
+
+-- ==================== 十三、事件注册与日志 ====================
 RegisterEventHandler("Load",
                      function(gameStart) -- 初始化新战斗或恢复中途加入的角色技能状态
     if gameStart then Character_ResetSharedState() end

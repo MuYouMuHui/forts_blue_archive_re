@@ -72,7 +72,7 @@ end
 function OnGroundDeviceCreated(teamId, deviceId, saveName, pos, upgradedId) -- 转发地面装置创建事件
     DispatchEvent("OnGroundDeviceCreated", teamId, deviceId, saveName, pos, upgradedId)
 end
-function OnDeviceMoved(teamId, deviceId, temporaryDeviceId, saveName) -- 转发装置移动完成事件
+function OnDeviceMoved(teamId, temporaryDeviceId, deviceId, saveName) -- 转发装置移动完成事件（引擎实际顺序：临时装置ID在前，保留的持久设备ID在后）
     DispatchEvent("OnDeviceMoved", teamId, deviceId, temporaryDeviceId, saveName)
 end
 function OnWeaponFired(teamId, saveName, weaponId, projectileNodeId, projectileNodeIdFrom) -- 转发武器生成射弹事件

@@ -179,7 +179,9 @@ local BA_ALLOWED_VANILLA_WEAPONS = {
 
 RegisterApplyMod(function()
     for k, v in ipairs(Weapons) do
-        v.CanMove = false
+        if not Weapons.BA_PhantomMovementRules then
+            v.CanMove = false
+        end
         if not v.BA_Weapon then
             if not BA_ALLOWED_VANILLA_WEAPONS[v.SaveName] then
                 v.Enabled = false
