@@ -41,8 +41,8 @@ local BASICS = {
             id = "overview",
             name = Txt("模组总览", "Mod Overview"),
             items = Join({ Image(path .. "/preview.jpg", 0, 0, 320, 180) }, Lines(0, 192, 660, {
-                { "碧蓝档案：基沃托斯攻防战是以《蔚蓝档案》为原型的要塞模组。",
-                  "Blue Archive: Kivotos Siege is a Forts mod built on the Blue Archive setting." },
+                { "碧蓝档案：重构Re是以《蔚蓝档案》为原型的要塞模组。",
+                  "Blue Archive: Re is a Forts mod built on the Blue Archive setting." },
                 { "新增角色武器、装置、科技、COST 与属性克制等一整套系统。",
                   "It adds character weapons, devices, tech, COST and a type-advantage system." },
                 { "开局先造什亭之匣，再点学院科技，才能解锁角色武器。",

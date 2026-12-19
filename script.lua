@@ -2067,7 +2067,7 @@ function BA_RegisterMSFSettings()
     MSFClient.RegisterMod({
         sourceId = "BlueArchive_Re",
         name = "BlueArchive_Re",
-        display = { chinese = "碧蓝档案：基沃托斯攻防战", english = "Blue Archive: Kivotos Siege" },
+        display = { chinese = "碧蓝档案：重构Re", english = "Blue Archive: Re" },
         version = "v1.0",
         order = 10,
         path = path .. "/script.lua",
