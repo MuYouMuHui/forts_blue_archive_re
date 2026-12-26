@@ -20,6 +20,17 @@ else
     Log("error NULL BA_Mika")
 end
 
+-- BA_MikaW（随机事件魔女化弹链：无大爆炸，加快发弹间隔为 200ms 一发）
+local mikaW = FindProjectile("BA_MikaW")
+if mikaW then
+    local mwAge = {}
+    for shot = 0, 11 do
+        mwAge["t" .. (3600 + shot * 200)] = MikaWSalvo
+    end
+    mwAge.t5801 = {Terminate = true}
+    mikaW.Effects.Age = mwAge
+end
+
 -- BA_Azusa3
 local azusa3 = FindProjectile("BA_Azusa3")
 if azusa3 then
@@ -50,6 +61,38 @@ if azusa3 then
     }
 else
     Log("error NULL BA_Azusa3")
+end
+
+-- BA_AzusaA3
+local azusaA3 = FindProjectile("BA_AzusaA3")
+if azusaA3 then
+    azusaA3.Effects.Age = {
+        t100 = AzusaAL,
+        t210 = AzusaAL,
+        t320 = AzusaAL,
+        t430 = AzusaAL,
+        t540 = AzusaAL,
+        t650 = AzusaAL,
+        t760 = AzusaAL,
+        t870 = AzusaAL,
+        t980 = AzusaAL,
+        t1090 = AzusaAL,
+        t1200 = AzusaAL,
+        t1310 = AzusaAL,
+        t1550 = {
+            Effect = nil,
+            Projectile = {
+                Count = 1,
+                Type = "BA_AzusaA_b",
+                Speed = 5000,
+                StdDev = 0
+            },
+            Offset = -100,
+            Terminate = true
+        }
+    }
+else
+    Log("error NULL BA_AzusaA3")
 end
 
 -- BA_Hanako
@@ -356,3 +399,22 @@ RegisterApplyMod(function()
         nonomiShell.NonomiSweepInterval = 0.05
     end
 end)
+
+-- 锭前 纱织：飓风主动期首发提前到 t3200，之后各段间隔 -40%（首段 1000->600ms，连射间隔 200->120ms，末段 1000->600ms）
+-- 同时覆盖条约失败强化载体 BA_Saori_Elite（用强化 salvo 表）
+for _, pair in ipairs({
+    {carrier = "BA_Saori", heavy = SaoriHeavySalvo, burst = SaoriBurstSalvo},
+    {carrier = "BA_Saori_Elite", heavy = SaoriEliteHeavySalvo, burst = SaoriEliteBurstSalvo}
+}) do
+    local saoriCarrier = FindProjectile(pair.carrier)
+    if saoriCarrier and pair.heavy and pair.burst then
+        saoriCarrier.Effects.Age = {
+            t3200 = pair.heavy,
+            t3800 = pair.burst,
+            t3920 = pair.burst,
+            t4040 = pair.burst,
+            t4640 = pair.heavy,
+            t4641 = {Terminate = true}
+        }
+    end
+end

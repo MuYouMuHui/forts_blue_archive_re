@@ -44,6 +44,7 @@ WeaponsToMark =
 	"Alice",
 	"Ayane",
 	"Azusa",
+	"AzusaA",
 	"Hanako",
 	"Hare",
 	"Hina",
@@ -59,6 +60,7 @@ WeaponsToMark =
 	"Kayoko",
 	"Midori",
 	"Mika",
+	"MikaW",
 	"Momoi",
 	"Mutsuki",
     "Nagisa",
@@ -83,6 +85,8 @@ WeaponsToMark =
 	"Hiyori",
 	"HiyoriS",
 	"Nonomi",
+	"Misaki",
+	"Saori",
 }
 
 WeaponsWithSecondChance =
@@ -98,6 +102,7 @@ WeaponsWithSecondChance =
 	"Alice",
 	"Ayane",
 	"Azusa",
+	"AzusaA",
 	"Hanako",
 	"Hare",
 	"Hina",
@@ -112,6 +117,7 @@ WeaponsWithSecondChance =
 	"Kayoko",
 	"Midori",
 	"Mika",
+	"MikaW",
 	"Momoi",
 	"Mutsuki",
     "Nagisa",
@@ -132,6 +138,8 @@ WeaponsWithSecondChance =
 	"AliceM",
 	"Hibiki",
 	"Rei",
+	"Misaki",
+	"Saori",
 }
 
 data.isActive = false

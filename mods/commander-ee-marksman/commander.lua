@@ -35,6 +35,7 @@ WeaponsToMark =
 	-- 以下武器的射弹在 projectile_list.lua 中附加了爆炸弹药
 	"Alice",
 	"Azusa",
+	"AzusaA",
 	"Hanako",
 	"Hare",
 	"Hina2",
@@ -49,6 +50,7 @@ WeaponsToMark =
 	"Kurumi",
 	"Maki",
 	"Mika",
+	"MikaW",
 	"Midori",
 	"Momoi",
 	"Mutsuki",
@@ -78,6 +80,8 @@ WeaponsToMark =
 	"Hiyori",
 	"HiyoriS",
 	"Nonomi",
+	"Misaki",
+	"Saori",
 }
 
 WeaponsWithSights =
@@ -91,6 +95,7 @@ WeaponsWithSights =
 	"shotgun",
 	"Alice",
 	"Azusa",
+	"AzusaA",
 	"DFL",
 	"Hanako",
 	"Hare",
@@ -110,6 +115,7 @@ WeaponsWithSights =
 	"Maki",
 	"Midori",
 	"Mika",
+	"MikaW",
 	"Miyako",
 	"Miyu",
 	"Momoi",
@@ -138,6 +144,8 @@ WeaponsWithSights =
 	"Hiyori",
 	"HiyoriS",
 	"Nonomi",
+	"Misaki",
+	"Saori",
 }
 
 isActive = false

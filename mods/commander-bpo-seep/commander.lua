@@ -39,6 +39,7 @@ if MarkDevicesOnActive then
 	"Alice",
 	"Ayane",
 	"Azusa",
+	"AzusaA",
 	"Hanako",
 	"Hare",
 	"Hina",
@@ -54,6 +55,7 @@ if MarkDevicesOnActive then
 	"Kayoko",
 	"Midori",
 	"Mika",
+	"MikaW",
 	"Momoi",
 	"Mutsuki",
     "Nagisa",
@@ -83,6 +85,8 @@ if MarkDevicesOnActive then
 	"Hiyori",
 	"HiyoriS",
 	"Nonomi",
+	"Misaki",
+	"Saori",
 	}
 
 	-- 同名合并修复:原版 mods/commander-bpo-seep 与本子 mod 同名,commander.lua

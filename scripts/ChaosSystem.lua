@@ -160,6 +160,10 @@ RegisterEventHandler("OnTerrainHit", function(terrainId, damage, projectileNodeI
     if config then ApplyChaosAround(pos, config, data.lastPhysicsFrame or 0) end
 end)
 RegisterEventHandler("OnWeaponFired", function(teamId, saveName, weaponId, projectileNodeId, projectileNodeIdFrom) -- 混乱武器开火时标记新射弹
+    if type(BA_GetReplacedProjectileNodeId) == "function" and projectileNodeId then
+        local swapped = BA_GetReplacedProjectileNodeId(projectileNodeId)
+        if swapped then projectileNodeId = swapped end
+    end
     local info = data.chaosWeapons[weaponId] -- 当前开火武器混乱记录
     if info and (info.expireFrame or 0) > (data.lastPhysicsFrame or 0) then RegisterChaosProjectile(projectileNodeId, data.lastPhysicsFrame or 0) end
 end)

@@ -67,7 +67,7 @@ local SCSHOT_STDMULT = 0.35
 -- 支援链根名(射弹 SaveName 含这些子串即跳过,连同它们的变体)
 local SCSHOT_SUPPORT_ROOTS = {
 	"BA_Mari", "BA_MARIR2", "BA_Yuuka", "BA_Seia", "BA_Kei", "BA_Ui",
-	"BA_Hikari", "BA_Ayane", "BA_Sena", "BA_Miyu",
+	"BA_Hikari", "BA_Ayane", "BA_Sena", "BA_Miyu", "BA_MikaW",
 }
 
 -- 双发武器(武器定义 ProjectilesEachRound ×2)的链根:
@@ -75,14 +75,14 @@ local SCSHOT_SUPPORT_ROOTS = {
 local SCSHOT_DOUBLE_ROOTS = {
 	"BA_Suzumi", "BA_Koharu", "BA_Junko", "BA_Kayoko", "BA_Otogi",
 	"BA_Alice", "BA_Nozomi", "BA_Karin", "BA_Mutsuki", "BA_Miyako",
-	"BA_Hare", "BA_Nagisa", "BA_Hinata", "BA_Saki",
+	"BA_Hare", "BA_Nagisa", "BA_Hinata", "BA_Saki", "BA_Misaki",
 }
 
 -- 单轮单发武器:一次开火 2 发(改武器定义 ProjectilesEachRound)
 local SCSHOT_DOUBLE_WEAPONS = {
 	"Suzumi", "Koharu", "Junko", "Kayoko", "Otogi", "Alice", "Nozomi",
 	"Karin", "Mutsuki", "Miyako", "Hare", "Nagisa", "Hinata", "Saki",
-	"Hiyori", "HiyoriS",
+	"Hiyori", "HiyoriS", "Misaki",
 }
 
 local function scshotContainsAny(saveName, roots)
@@ -357,6 +357,43 @@ else
     Log("error NULL BA_Mika")
 end
 
+-- BA_MikaW（随机事件魔女化弹链：散射被动保持原 12 发轮射，散射主动改为 5 发×3 轮均匀 0.02 展开）
+local function applyMikaWScatterAge(isActive)
+    local mikaW = FindProjectile("BA_MikaW")
+    if not mikaW then return end
+    local mwAge = {}
+    if isActive then
+        local mikaWScatterSalvo = {
+            Effect = path .. "/effects/Mika_fire.lua",
+            Projectile = {Count = 5, Type = "BA_MikaW_s", Speed = 13000, StdDev = 0, AngleOffset = 0.02},
+            Offset = 0,
+            Terminate = false
+        }
+        for round = 0, 2 do
+            mwAge["t" .. (3600 + round * 300)] = mikaWScatterSalvo
+        end
+        mwAge.t4201 = {Terminate = true}
+    else
+        local mikaWNormalSalvo = {
+            Effect = path .. "/effects/Mika_fire.lua",
+            Projectile = {Count = 1, Type = "BA_MikaW_s", Speed = 13000, StdDev = 0},
+            Offset = 0,
+            Terminate = false
+        }
+        for shot = 0, 11 do
+            mwAge["t" .. (3600 + shot * 300)] = mikaWNormalSalvo
+        end
+        mwAge.t6901 = {Terminate = true}
+    end
+    mikaW.Effects.Age = mwAge
+end
+
+if RegisterApplyMod then
+    RegisterApplyMod(function()
+        applyMikaWScatterAge(active == true)
+    end)
+end
+
 -- BA_Azusa3
 local azusa3 = FindProjectile("BA_Azusa3")
 if azusa3 then
@@ -374,6 +411,25 @@ if azusa3 then
     }
 else
     Log("error NULL BA_Azusa3")
+end
+
+-- BA_AzusaA3
+local azusaA3 = FindProjectile("BA_AzusaA3")
+if azusaA3 then
+    azusaA3.Effects.Age = ageStep(100, 175, 12, AzusaAL)
+    azusaA3.Effects.Age.t3500 = {
+        Effect = nil,
+        Projectile = {
+            Count = 1,
+            Type = "BA_AzusaA_b",
+            Speed = 5000,
+            StdDev = 0
+        },
+        Offset = -100,
+        Terminate = true
+    }
+else
+    Log("error NULL BA_AzusaA3")
 end
 
 -- BA_Hanako
@@ -676,4 +732,42 @@ if alicea then
     }
 else
     Log("error NULL BA_AliceA")
+end
+
+-- 锭前 纱织：散射主动期连射增加 2 发（1+5+1），最后一发大威力弹仍与连射最后一发间隔 1s（t5400 -> t6400）
+-- 注册在 scshotRefresh 的 ApplyMod 之后，每次直接赋新表，切换主动/被动可逆；同时覆盖条约失败强化载体 BA_Saori_Elite
+local function applySaoriScatterAge(isActive)
+    for _, pair in ipairs({
+        {carrier = "BA_Saori", heavy = SaoriHeavySalvo, burst = SaoriBurstSalvo},
+        {carrier = "BA_Saori_Elite", heavy = SaoriEliteHeavySalvo, burst = SaoriEliteBurstSalvo}
+    }) do
+        local saori = FindProjectile(pair.carrier)
+        if saori and pair.heavy and pair.burst then
+            local saAge = {}
+            if isActive then
+                saAge.t3600 = pair.heavy
+                saAge.t4600 = pair.burst
+                saAge.t4800 = pair.burst
+                saAge.t5000 = pair.burst
+                saAge.t5200 = pair.burst
+                saAge.t5400 = pair.burst
+                saAge.t6400 = pair.heavy
+                saAge.t6401 = {Terminate = true}
+            else
+                saAge.t3600 = pair.heavy
+                saAge.t4600 = pair.burst
+                saAge.t4800 = pair.burst
+                saAge.t5000 = pair.burst
+                saAge.t6000 = pair.heavy
+                saAge.t6001 = {Terminate = true}
+            end
+            saori.Effects.Age = saAge
+        end
+    end
+end
+
+if RegisterApplyMod then
+    RegisterApplyMod(function()
+        applySaoriScatterAge(active == true)
+    end)
 end

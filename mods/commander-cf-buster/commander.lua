@@ -9,6 +9,7 @@ WeaponsToMark =
 	"Alice",
 	"Ayane",
 	"Azusa",
+	"AzusaA",
 	"Hanako",
 	"Hare",
 	"Hina",
@@ -24,6 +25,7 @@ WeaponsToMark =
 	"Kayoko",
 	"Midori",
 	"Mika",
+	"MikaW",
 	"Momoi",
 	"Mutsuki",
     "Nagisa",
@@ -51,13 +53,9 @@ WeaponsToMark =
 	"Hiyori",
 	"HiyoriS",
 	"Nonomi",
+	"Misaki",
+	"Saori",
 }
-
-CommanderApplyModBase = function()
-	for k,v in ipairs(WeaponsToMark) do
-		AddDeviceNodeEffect(teamId, v, "Root", path .. "/effects/uranium_icon.lua", false)
-	end
-end
 
 local BA_COST_MULTIPLIER_SCRIPT_PATHS = {
 	"mods/blue_archive_re/script.lua",

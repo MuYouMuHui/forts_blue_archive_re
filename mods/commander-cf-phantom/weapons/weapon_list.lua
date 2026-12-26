@@ -10,9 +10,9 @@
 -- 可移动 BA 武器移动时间（秒）：{ passive = 非主动, active = 主动期间 }；原版武器与装置不改
 local BA_PHANTOM_MOVE_CLASSES = {
     { passive = 5, active = 3, names = { "Shiroko", "Hanako", "Reisa", "Hinata", "Junko", "Suzumi", "Niko", "Koharu", "Miyako", "Hiyori", "HiyoriS" } },
-    { passive = 7, active = 5, names = { "Iori", "Nagisa", "Ibuki", "Maki", "SerikaS", "Hare", "Saki", "Momoi", "Azusa", "Midori", "Kayoko", "Mutsuki", "Alice", "Hibiki", "Yuzu" } },
-    { passive = 10, active = 7, names = { "MomoiM", "Nozomi", "MidoriM", "AliceM", "Rei", "Nonomi", "YuzuM" } },
-    { passive = 15, active = 10, names = { "Otogi", "Mika", "AliceA", "AliceU", "Karin" } },
+    { passive = 7, active = 5, names = { "Iori", "Nagisa", "Ibuki", "Maki", "SerikaS", "Hare", "Saki", "Momoi", "Azusa", "AzusaA", "Midori", "Kayoko", "Mutsuki", "Alice", "Hibiki", "Yuzu", "Misaki" } },
+    { passive = 10, active = 7, names = { "MomoiM", "Nozomi", "MidoriM", "AliceM", "Rei", "Nonomi", "YuzuM", "Saori" } },
+    { passive = 15, active = 10, names = { "Otogi", "Mika", "MikaW", "AliceA", "AliceU", "Karin" } },
     { passive = 8, active = 4, names = { "DFL" } },
     { passive = 2, active = 1, names = { "Yuuka" } }, -- 优香盾牌设计，单独 2/1 秒
 }

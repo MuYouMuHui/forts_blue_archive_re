@@ -10,7 +10,7 @@ local BA_WEAPON_ICON_NAMES = {
     "Hikari", "Nozomi", "Maki", "Koharu", "AzusaS", "Mari", "BA_Ui", "Reisa",
     "Atsuko", "MomoiM", "MidoriM", "AliceM", "AliceA", "AliceU", "Yuzu",
     "YuzuM", "SerikaS", "HoshinoS", "HoshinoA", "Hibiki", "Rei",
-    "Hiyori", "HiyoriS", "Nonomi"
+    "Hiyori", "HiyoriS", "Nonomi", "AzusaA", "MikaW", "Misaki", "Saori"
 }
 for index = 1, #BA_WEAPON_ICON_NAMES do
     local name = BA_WEAPON_ICON_NAMES[index]
@@ -27,7 +27,7 @@ local BA_GROUP_SCHOOLS = { "Millennium", "Trinity", "Gehenna", "Abydos", "SRT",
                            "Highlander", "Arius" }
 local BA_GROUP_WEAPONS = {
     Trinity    = { "Suzumi", "Koharu", "Mari", "Hinata", "Azusa", "AzusaS", "Hanako",
-                   "BA_Ui", "Reisa", "Seia", "Nagisa", "Mika" },
+                   "BA_Ui", "Reisa", "Seia", "Nagisa", "Mika", "MikaW" },
     Millennium = { "Maki", "Yuuka", "Hare", "Momoi", "Midori", "MomoiM", "MidoriM",
                    "Yuzu", "YuzuM", "Alice", "AliceM", "AliceA", "AliceU", "Kei",
                    "Hibiki", "Rei", "Karin" },
@@ -36,7 +36,7 @@ local BA_GROUP_WEAPONS = {
     Abydos      = { "Serika", "Serika2", "Ayane", "Shiroko", "Hoshino", "SerikaS",
                     "HoshinoS", "HoshinoA", "Nonomi" },
     SRT         = { "Miyako", "Saki", "Miyu", "Niko", "Kurumi", "Otogi" },
-    Arius       = { "Atsuko", "Hiyori", "HiyoriS" },
+    Arius       = { "Atsuko", "Hiyori", "HiyoriS", "AzusaA", "Misaki", "Saori" },
     Highlander  = { "Hikari", "Nozomi" },
 }
 local BA_GROUP_OF = {}
@@ -56,9 +56,9 @@ local function BA_SetMainSortTier(tier, names)
     for index = 1, #names do BA_MAIN_SORT_TIER[names[index]] = tier end
 end
 BA_SetMainSortTier(0, { "Serika2", "Serika", "Shiroko", "Hanako", "Reisa", "Hinata", "Junko", "Suzumi", "Kurumi", "Niko", "Koharu", "Miyako", "Hiyori", "HiyoriS",
-                        "Iori", "Nagisa", "Ibuki", "Maki", "SerikaS", "Hare", "Saki", "Momoi", "Azusa", "Midori", "Kayoko", "Mutsuki", "Alice", "Hoshino", "Hibiki", "Yuzu" })
-BA_SetMainSortTier(1, { "Iroha2", "Iroha", "MomoiM", "Nozomi", "MidoriM", "AliceM", "HoshinoS", "Rei", "Nonomi", "YuzuM" })
-BA_SetMainSortTier(2, { "Hina2", "Otogi", "Mika", "AliceA", "Hina", "AliceU", "Karin", "HoshinoA" })
+                        "Iori", "Nagisa", "Ibuki", "Maki", "SerikaS", "Hare", "Saki", "Momoi", "Azusa", "AzusaA", "Midori", "Kayoko", "Mutsuki", "Alice", "Hoshino", "Hibiki", "Yuzu", "Misaki" })
+BA_SetMainSortTier(1, { "Iroha2", "Iroha", "MomoiM", "Nozomi", "MidoriM", "AliceM", "HoshinoS", "Rei", "Nonomi", "YuzuM", "Hina", "Saori" })
+BA_SetMainSortTier(2, { "Hina2", "Otogi", "Mika", "MikaW", "AliceA", "AliceU", "Karin", "HoshinoA" })
 for index = 1, #BA_GROUP_SCHOOLS do
     local key = BA_GROUP_SCHOOLS[index]
     local function groupFrame(state)
@@ -105,6 +105,7 @@ function insertWeapons(cfg)
     end
     local weapon = {
         Enabled = (cfg.enabled ~= false),
+        ExcludeUnlockAll = cfg.excludeUnlockAll or nil,
         BA_Weapon = true,
         SaveName = saveName,
         FileName = path .. "/weapons/" .. (cfg.fileName or (saveName .. ".lua")),
@@ -286,6 +287,9 @@ insertWeapons{saveName = "Nagisa", prereq = "BA_Threeinone",
 -- 圣园 未花
 insertWeapons{enabled = false, saveName = "Mika", prereq = "BA_Threeinone",
               buildTime = 215, metal = 6900, energy = 69000}
+-- 圣园 未花（魔女）：注册为关闭，仅在未花魔女化随机事件判定成功时由脚本 EnableWeapon 放出（仍属圣三一）
+insertWeapons{enabled = false, saveName = "MikaW", prereq = "BA_Threeinone",
+              buildTime = 155, metal = 7500, energy = 75000}
 
 
 
@@ -338,7 +342,7 @@ insertWeapons{enabled = false, saveName = "AliceA", prereq = "BA_Millennium",
 
 -- 天童 爱丽丝（王女）：仅由爱丽丝升级获得，40 分钟且前置装置齐备后开放升级按钮
 insertWeapons{enabled = false, saveName = "AliceU", prereq = "upgrade",
-              scrap = 1, buildTime = 200, metal = 1000, energy = 9000}
+              scrap = 1, buildTime = 200, metal = 1000, energy = 9000, excludeUnlockAll = true}
 
 -- 天童 柯伊
 insertWeapons{enabled = false, saveName = "Kei", prereq = "BA_Millennium",
@@ -376,17 +380,17 @@ insertWeapons{enabled = false, saveName = "Iroha", prereq = "BA_Gehenna",
               buildTime = 60, metal = 3800, energy = 38000}
 insertWeapons{enabled = false, saveName = "Iroha2", fileName = "Iroha2.lua",
               prereq = "", icon = "hud-Iroha-icon", scrap = 0.04,
-              buildTime = 0.04, metal = 0, energy = 0}
+              buildTime = 0.04, metal = 0, energy = 0, excludeUnlockAll = true}
 -- 睦月
 insertWeapons{saveName = "Mutsuki", prereq = "BA_Gehenna",
               buildTime = 65, metal = 2500, energy = 25000}
 -- 日奈
 insertWeapons{enabled = false, saveName = "Hina", prereq = "BA_Gehenna",
-              buildTime = 230, metal = 5500, energy = 50000}
+              buildTime = 140, metal = 5500, energy = 50000}
 -- 日奈 演出
 insertWeapons{enabled = false, saveName = "Hina2", fileName = "Hina2.lua",
               prereq = "", icon = "hud-Hina-icon", scrap = 0.04,
-              buildTime = 0.04, metal = 0, energy = 0}
+              buildTime = 0.04, metal = 0, energy = 0, excludeUnlockAll = true}
 
 
 
@@ -396,7 +400,7 @@ insertWeapons{saveName = "Serika", prereq = "BA_AbydosHighSchool",
               buildTime = 30, metal = 800, energy = 6000}
 insertWeapons{enabled = false, saveName = "Serika2", fileName = "Serika2.lua",
               prereq = "", icon = "hud-Serika-icon", scrap = 0.04,
-              buildTime = 0.04, metal = 0, energy = 0}
+              buildTime = 0.04, metal = 0, energy = 0, excludeUnlockAll = true}
 -- 绫音
 insertWeapons{saveName = "Ayane", prereq = "BA_AbydosHighSchool",
               buildTime = 22, metal = 1000, energy = 9000}
@@ -469,7 +473,14 @@ insertWeapons{saveName = "Hiyori", prereq = "BA_AriusSatelliteSchool", before = 
               buildTime = 25.5, metal = 1000, energy = 12000, scrap = 5}
 -- 樋永 日和（泳装）：由常服升级而来，不可直接建造
 insertWeapons{enabled = false, saveName = "HiyoriS", prereq = "upgrade", before = "Atsuko",
-              buildTime = 21.25, metal = 1200, energy = 15000, scrap = 6}
+              buildTime = 21.25, metal = 1200, energy = 15000, scrap = 6, excludeUnlockAll = true}
+-- 白洲 梓（阿里乌斯）：注册为关闭，仅在梓叛变随机事件成功后由脚本 EnableWeapon 放出（造价较原梓 +50%，对应强化子弹）
+insertWeapons{enabled = false, saveName = "AzusaA", prereq = "BA_AriusSatelliteSchool", before = "Atsuko",
+              buildTime = 65, metal = 3750, energy = 37500}
+insertWeapons{saveName = "Misaki", prereq = "BA_AriusSatelliteSchool", before = "Hiyori",
+              buildTime = 65, metal = 3500, energy = 37700}
+insertWeapons{enabled = false, saveName = "Saori", prereq = "BA_AriusSatelliteSchool", before = "Atsuko",
+              buildTime = 100, metal = 4800, energy = 49000}
               
 
 

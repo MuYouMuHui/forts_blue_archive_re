@@ -64,14 +64,21 @@ CommanderApplyModBase = function()
 
 	local noactive =
 	{
+	"BA_Misaki_Rocket", "BA_Saori_Heavy", "BA_Saori_Shot",
+	"BA_Misaki_Rocket_Elite", "BA_Saori_Heavy_Elite", "BA_Saori_Shot_Elite",
 	"BA_Hina2",
 	"BA_Mika_s",
+	"BA_MikaW_s",
 	"BA_Mika_l",
 	"BA_Mika_l2",
 	"BA_Azusa2",
 	"BA_Azusa3",
 	"BA_Azusa_a",
 	"BA_Azusa_b",
+	"BA_AzusaA2",
+	"BA_AzusaA3",
+	"BA_AzusaA_a",
+	"BA_AzusaA_b",
 	"BA_Suzumi",
 	"BA_Hanako_1",
 	"BA_Nagisa2a",
@@ -120,6 +127,8 @@ CommanderApplyModBase = function()
 	"BA_NozomiTL3L",
 	"BA_NozomiTL2R",
 	"BA_NozomiTL3R",
+	"BA_Hiyori_Elite",
+	"BA_HiyoriS_Elite",
 	"BA_Maki2",
 	"BA_Maki3",
 	"BA_Koharu",
@@ -138,6 +147,8 @@ CommanderApplyModBase = function()
 	"BA_AliceA_LaserExp",
 	"BA_AliceA_LaserExp2",
 	"BA_Nonomi_Shell",
+	"BA_Hiyori_Elite",
+	"BA_HiyoriS_Elite",
 	}
 
 	for k,inactive in ipairs(noactive) do
@@ -167,7 +178,7 @@ CommanderApplyModBase = function()
 	end
 
 	-- 日和/日和（泳装）：燃烧半径 150，普通狙击与穿甲狙击一致
-	for _, name in ipairs({"BA_Hiyori", "BA_HiyoriS"}) do
+	for _, name in ipairs({"BA_Hiyori", "BA_HiyoriS", "BA_Hiyori_Elite", "BA_HiyoriS_Elite"}) do
 		local hiyoriShell = FindProjectile(name)
 		if hiyoriShell then
 			hiyoriShell.IncendiaryRadius = 150
@@ -397,6 +408,13 @@ CommanderApplyModBase = function()
 			BA_Mika_s.IncendiaryOffset = activeOffset
 			BA_Mika_s.AlwaysIncendiary = true
 		end
+		local BA_MikaW_s = FindProjectile("BA_MikaW_s")
+		if BA_MikaW_s then
+			BA_MikaW_s.IncendiaryRadius = 400
+			BA_MikaW_s.IncendiaryRadiusHeated = 120
+			BA_MikaW_s.IncendiaryOffset = activeOffset
+			BA_MikaW_s.AlwaysIncendiary = true
+		end
 
 		local BA_Mika_l = FindProjectile("BA_Mika_l")
 		if BA_Mika_l then
@@ -507,16 +525,71 @@ CommanderApplyModBase = function()
 			BA_YuzuM.AlwaysIncendiary = true
 		end
 
+		local BA_MisakiRocket = FindProjectile("BA_Misaki_Rocket")
+		if BA_MisakiRocket then
+			BA_MisakiRocket.IncendiaryRadius = 400
+			BA_MisakiRocket.IncendiaryRadiusHeated = 100
+			BA_MisakiRocket.IncendiaryOffset = activeOffset
+			BA_MisakiRocket.AlwaysIncendiary = true
+		end
+
+		local BA_SaoriHeavy = FindProjectile("BA_Saori_Heavy")
+		if BA_SaoriHeavy then
+			BA_SaoriHeavy.IncendiaryRadius = 300
+			BA_SaoriHeavy.IncendiaryRadiusHeated = 80
+			BA_SaoriHeavy.IncendiaryOffset = activeOffset
+			BA_SaoriHeavy.AlwaysIncendiary = true
+		end
+
+		local BA_SaoriShot = FindProjectile("BA_Saori_Shot")
+		if BA_SaoriShot then
+			BA_SaoriShot.IncendiaryRadius = 250
+			BA_SaoriShot.IncendiaryRadiusHeated = 80
+			BA_SaoriShot.IncendiaryOffset = activeOffset
+			BA_SaoriShot.AlwaysIncendiary = true
+		end
+
+		local BA_MisakiRocketElite = FindProjectile("BA_Misaki_Rocket_Elite")
+		if BA_MisakiRocketElite then
+			BA_MisakiRocketElite.IncendiaryRadius = 400
+			BA_MisakiRocketElite.IncendiaryRadiusHeated = 100
+			BA_MisakiRocketElite.IncendiaryOffset = activeOffset
+			BA_MisakiRocketElite.AlwaysIncendiary = true
+		end
+
+		local BA_SaoriHeavyElite = FindProjectile("BA_Saori_Heavy_Elite")
+		if BA_SaoriHeavyElite then
+			BA_SaoriHeavyElite.IncendiaryRadius = 300
+			BA_SaoriHeavyElite.IncendiaryRadiusHeated = 80
+			BA_SaoriHeavyElite.IncendiaryOffset = activeOffset
+			BA_SaoriHeavyElite.AlwaysIncendiary = true
+		end
+
+		local BA_SaoriShotElite = FindProjectile("BA_Saori_Shot_Elite")
+		if BA_SaoriShotElite then
+			BA_SaoriShotElite.IncendiaryRadius = 250
+			BA_SaoriShotElite.IncendiaryRadiusHeated = 80
+			BA_SaoriShotElite.IncendiaryOffset = activeOffset
+			BA_SaoriShotElite.AlwaysIncendiary = true
+		end
+
 		local extraSplashProjectiles =
 		{
+			"BA_Misaki_Rocket", "BA_Saori_Heavy", "BA_Saori_Shot",
+			"BA_Misaki_Rocket_Elite", "BA_Saori_Heavy_Elite", "BA_Saori_Shot_Elite",
 			"BA_Hina2",
 			"BA_Mika_s",
+			"BA_MikaW_s",
 			"BA_Mika_l",
 			"BA_Mika_l2",
 			"BA_Azusa2",
 			"BA_Azusa3",
 			"BA_Azusa_a",
 			"BA_Azusa_b",
+			"BA_AzusaA2",
+			"BA_AzusaA3",
+			"BA_AzusaA_a",
+			"BA_AzusaA_b",
 			"BA_Suzumi",
 			"BA_Hanako_1",
 			"BA_Nagisa2a",
@@ -581,6 +654,8 @@ CommanderApplyModBase = function()
     		"BA_AliceA_LaserExp",
     		"BA_AliceA_LaserExp2",
     		"BA_Nonomi_Shell",
+			"BA_Hiyori_Elite",
+			"BA_HiyoriS_Elite",
 		}
 
 		local extraSplashOverrides =

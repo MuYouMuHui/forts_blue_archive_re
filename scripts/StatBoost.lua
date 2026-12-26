@@ -258,21 +258,25 @@ function StatBoost_MarkProjectileFromWeapon(projId, weaponId, teamId) -- 让脚�
                         local dx = firePos.x - ownerPos.x
                         local dy = firePos.y - ownerPos.y
                         if math.sqrt(dx * dx + dy * dy) <= auraRadius then
-                            MarkProjectile(projId, ownerId, teamId)
+                            MarkProjectile(projId, ownerId, teamId, saveName)
                         end
                     end
                 elseif tracker.teamId == teamId then
-                    MarkProjectile(projId, ownerId, teamId)
+                    MarkProjectile(projId, ownerId, teamId, saveName)
                 end
             end
         end
     end
 end
-function MarkProjectile(projId, ownerDeviceId, teamId)
+function MarkProjectile(projId, ownerDeviceId, teamId, shooterSaveName)
     local projSave = GetNodeProjectileSaveName(projId) -- 当前射弹SaveName
     if projSave and STATBOOST_BLOCKED_PROJECTILES[projSave] then return end
     local tracker = data.statBoostTrackers[ownerDeviceId] -- 标记来源（强化武器）
     local sourceName = tracker and tracker.saveName
+    if sourceName == "AzusaS" and BA_RandomEventSmallResult("azusa") == "betrayed" then
+        local shooter = shooterSaveName or (DeviceExists(ownerDeviceId) and GetDeviceType(ownerDeviceId)) or ""
+        if not BA_RandomEventIsAriusStudent(shooter) then return end -- 梓泳装叛变后只强化阿里乌斯学生（AzusaA/Atsuko/Hiyori 等），非阿里乌斯不生成子射弹
+    end
     if projSave and sourceName and STATBOOST_SOURCE_EXCLUDE[projSave] and
         STATBOOST_SOURCE_EXCLUDE[projSave][sourceName] then
         return
@@ -285,7 +289,7 @@ function MarkProjectile(projId, ownerDeviceId, teamId)
         if info.weaponId == ownerDeviceId then return end
     end
     table.insert(data.statBoostMarkedMap[projId],
-                 {weaponId = ownerDeviceId, teamId = teamId})
+                 {weaponId = ownerDeviceId, teamId = teamId, shooterSave = shooterSaveName})
 end
 
 -- 命中处理：先清父射弹标记再生成子射弹，避免子射弹通过 OnWeaponFired 的 fromId 继承标记
@@ -716,6 +720,10 @@ end)
 -- ===================== 开火与命中事件 =====================
 RegisterEventHandler("OnWeaponFired",
                      function(teamId, saveName, weaponId, projId, fromId)
+    if type(BA_GetReplacedProjectileNodeId) == "function" and projId then
+        local swappedProjId = BA_GetReplacedProjectileNodeId(projId)
+        if swappedProjId then projId = swappedProjId end
+    end
     for ownerId, tracker in pairs(data.statBoostTrackers) do
         if tracker.active and tracker.config.mark_projectiles then
             local filterList = tracker.config.filter_list
@@ -728,12 +736,12 @@ RegisterEventHandler("OnWeaponFired",
                         local dx = firePos.x - ownerPos.x
                         local dy = firePos.y - ownerPos.y
                         if math.sqrt(dx * dx + dy * dy) <= auraRadius then
-                            MarkProjectile(projId, ownerId, teamId)
+                            MarkProjectile(projId, ownerId, teamId, saveName)
                         end
                     end
                 else
                     if tracker.teamId == teamId then
-                        MarkProjectile(projId, ownerId, teamId)
+                        MarkProjectile(projId, ownerId, teamId, saveName)
                     end
                 end
             end
@@ -742,7 +750,7 @@ RegisterEventHandler("OnWeaponFired",
     if fromId ~= 0 then
         if data.statBoostMarkedMap[fromId] then
             for _, info in ipairs(data.statBoostMarkedMap[fromId]) do
-                MarkProjectile(projId, info.weaponId, info.teamId)
+                MarkProjectile(projId, info.weaponId, info.teamId, info.shooterSave)
             end
         end
     end

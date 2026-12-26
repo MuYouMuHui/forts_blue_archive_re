@@ -1,5 +1,5 @@
 -- Blue Archive 统一事件注册与分发系统
-BA_DEBUG_MODE = BA_DEBUG_MODE or false -- 事件系统调试日志开关
+BA_DEBUG_MODE = false -- 事件系统调试日志开关
 GlobalEventHandlers = GlobalEventHandlers or {} -- 保存全部事件回调列表
 local BA_EVENT_NAMES = {"Load","OnRestart","Update","OnUpdate","OnKey","OnControlActivated","OnGroupMemberSelected","OnGroupMemberDeselected","OnDeviceCreated","OnDeviceCompleted","OnDeviceDestroyed","OnDeviceDeleted","OnDeviceTeamUpdated","OnGroundDeviceCreated","OnWeaponFired","OnWeaponFiredEnd","OnLinkHit","OnLinkHitBeam","OnTerrainHit","OnTerrainHitBeam","OnDeviceHit","OnDeviceHitBeam","OnExecuteProjectileAction","OnDeviceMoved","OnProjectileDestroyed","OnProjectileCollision","OnNodeBroken","OnNodeCreated","OnNodeDestroyed","OnLinkCreated","OnLinkDestroyed"} -- 需要转发的Forts事件名称
 for _, eventName in ipairs(BA_EVENT_NAMES) do -- 循环变量用于按确定范围遍历当前数据

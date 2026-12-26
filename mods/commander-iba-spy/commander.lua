@@ -268,6 +268,7 @@ SpyPreviewChains =
 	Otogi   = { ammo = "BA_Otogi2",   speed = 8000 },
 	Hanako  = { ammo = "BA_Hanako_1", speed = 9000 },  -- Gravity=900,轻微下垂
 	Azusa   = { ammo = "BA_Azusa2",   speed = 10000 },
+	AzusaA  = { ammo = "BA_AzusaA2",  speed = 10000 },
 	Karin   = { ammo = "BA_Karin2",   speed = 10000 },
 	Junko   = { ammo = "BA_Junko2",   speed = 10000 },
 	Midori  = { ammo = "BA_Midori_s", speed = 8000 },
@@ -279,6 +280,7 @@ SpyPreviewChains =
 	Saki    = { ammo = "BA_Saki2",   speed = 10000 },
 	Niko    = { ammo = "BA_Niko2",    speed = 8000 },
 	Mika    = { ammo = "BA_Mika_s",   speed = 8000 },
+	MikaW   = { ammo = "BA_MikaW_s",  speed = 13000 },
 	Iori    = { ammo = "BA_Iori2",   speed = 8000 },
 	Hoshino = { ammo = "BA_Hoshino2", speed = 8000 },
 	Kayoko  = { ammo = "BA_Kayoko2",  speed = 10000 },
@@ -292,6 +294,7 @@ SpyPreviewChains =
 	Miyu  = { ammo = "BA_Miyu2", speed = 8000 },
 	HoshinoA = { ammo = "BA_HoshinoA_Shell", speed = 10000},
 	AliceA = { ammo = "BA_AliceA_Laser", speed = 10000},
+	Saori   = { ammo = "BA_Saori_Heavy", speed = 11000 },
 	-- 响（Hibiki）是直接发射的抛物线弹（力度 1000~5400 可调），
 	-- 弹道本来就正确，不要写进本链：链会把初速改写成固定值，预览反而画错。
 }

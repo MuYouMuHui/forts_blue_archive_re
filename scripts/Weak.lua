@@ -46,6 +46,10 @@ local function HandleWeakCollision(triggerProjectileId, triggerSaveName, trigger
 end
 local function Weak_OnWeaponFired(teamId, saveName, weaponId, projectileNodeId, projectileNodeIdFrom) -- 武器生成射弹时按实际射弹SaveName登记弱点触发弹
     if not projectileNodeId or projectileNodeId <= 0 then return end
+    if type(BA_GetReplacedProjectileNodeId) == "function" then
+        local swapped = BA_GetReplacedProjectileNodeId(projectileNodeId)
+        if swapped then projectileNodeId = swapped end
+    end
     local projectileSaveName = GetNodeProjectileSaveName(projectileNodeId) -- 本次实际生成射弹SaveName
     if FindWeakConfig(projectileSaveName) then data.triggerProjectileTracker[projectileNodeId] = {weaponId = weaponId, teamId = teamId, projectileSaveName = projectileSaveName} end
 end

@@ -185,6 +185,11 @@ BA_SHIELD_FLAGS = {
     BA_Azusa3 = { Deflect = true },
     BA_Azusa_a = { Deflect = true },
     BA_Azusa_b = { Deflect = true },
+    BA_AzusaA = { Deflect = true },
+    BA_AzusaA2 = { Deflect = true },
+    BA_AzusaA3 = { Deflect = true },
+    BA_AzusaA_a = { Deflect = true },
+    BA_AzusaA_b = { Deflect = true },
     BA_Hanako_1 = { Deflect = true },
     BA_Nagisa = { Deflect = true },
     BA_AliceA_Laser = { Deflect = true },
@@ -202,12 +207,20 @@ BA_SHIELD_FLAGS = {
     BA_Nozomi = { Deflect = true },
     DFL = { Deflect = true },
     BA_Hiyori = { Deflect = true },
+    BA_Hiyori_Elite = { Deflect = true },
 
     -- 一换一炸掉
+    BA_Misaki_Rocket = { Destroy = true },
+    BA_Saori_Heavy = { Destroy = true },
+    BA_Saori_Shot = { Destroy = true },
+    BA_Misaki_Rocket_Elite = { Destroy = true },
+    BA_Saori_Heavy_Elite = { Destroy = true },
+    BA_Saori_Shot_Elite = { Destroy = true },
     BA_Hinata2 = { Destroy = true },
     BA_Hinata2a = { Destroy = true },
     BA_Mika_s = { Destroy = true },
     BA_Mika_l2 = { Destroy = true },
+    BA_MikaW_s = { Destroy = true },
     BA_Midori_s = { Destroy = true },
     BA_MidoriM_s = { Destroy = true },
     BA_Yuzu = { Destroy = true },
@@ -3390,6 +3403,284 @@ table.insert(Projectiles, {
         }
     }
 
+})
+
+-- 白洲 梓（阿里乌斯）（AzusaA）—— 叛变后替换原梓的独立弹链，数值与原梓互不影响，可直接改这里
+AzusaADetonation = {
+    Effect = path .. "/effects/Azusa_fire.lua",
+    Projectile = {Count = 1, Type = "BA_AzusaA2", StdDev = 0, Speed = 10000},
+    Terminate = true
+}
+table.insert(Projectiles, {
+    SaveName = "BA_AzusaA",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20000,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 1,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 2500,
+    WeaponDamageBonus = 2.0,
+    SpeedIndicatorFactor = 0.05,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Effects = {
+        Impact = {
+            ["device"] = "effects/impact_heavy.lua",
+            ["foundations"] = "effects/impact_heavy_ground.lua",
+            ["rocks01"] = "effects/impact_heavy_ground.lua",
+            ["bracing"] = "effects/impact_heavy.lua",
+            ["armour"] = "effects/impact_heavy.lua",
+            ["door"] = "effects/impact_heavy.lua",
+            ["default"] = "effects/impact_heavy.lua",
+            ["shield"] = ""
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        },
+        Age = {
+            t1 = {
+                Effect = path .. "/effects/Azusa_rd.lua",
+                Projectile = nil,
+                Terminate = false
+            },
+            t3600 = AzusaADetonation
+        },
+        Penetrate = {
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_hit.lua",
+            ["door"] = "effects/bullet_armor_hit.lua",
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            }
+        }
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_AzusaA2",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/Azusa_bullet.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 6,
+    ProjectileDrag = 0,
+    DeflectedByShields = true,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 0,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 40,
+    PenetrationDamage = 0,
+    ProjectileSplashDamage = 1.75,
+    ProjectileSplashDamageMaxRadius = 1.5,
+    ProjectileSplashMaxForce = 0,
+    WeaponDamageBonus = 2.0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/Azusa_trail.lua",
+    Effects = {
+        Impact = {
+            ["BA_AzusaA2"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = {
+                Effect = nil,
+                Projectile = {
+                    Count = 1,
+                    Type = "BA_AzusaA3",
+                    Speed = 1,
+                    StdDev = 0
+                },
+                Offset = -100,
+                Terminate = true
+            }
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        }
+    }
+})
+
+AzusaAL = {
+    Effect = nil,
+    Projectile = {Count = 1, Type = "BA_AzusaA_a", Speed = 4500},
+    Offset = -100,
+    Terminate = false
+}
+
+table.insert(Projectiles, {
+    SaveName = "BA_AzusaA3",
+    ProjectileType = "mortar",
+    ProjectileSprite = nil,
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 19,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 6.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 0,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 1.0,
+    PenetrationDamage = 20,
+    PenetrationSpeedMultiplier = 1,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 0,
+    WeaponDamageBonus = 2.0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    TrailEffect = nil,
+    Effects = {
+        Impact = {
+            ["default"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA2"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA_a"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA_b"] = {Effect = nil, Splash = false, Terminate = false}
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        },
+        Age = {
+            t100 = AzusaAL,
+            t250 = AzusaAL,
+            t400 = AzusaAL,
+            t550 = AzusaAL,
+            t700 = AzusaAL,
+            t850 = AzusaAL,
+            t1000 = AzusaAL,
+            t1150 = AzusaAL,
+            t1300 = AzusaAL,
+            t1450 = AzusaAL,
+            t1600 = AzusaAL,
+            t3000 = {
+                Effect = nil,
+                Projectile = {
+                    Count = 1,
+                    Type = "BA_AzusaA_b",
+                    Speed = 5000,
+                    StdDev = 0
+                },
+                Offset = -100,
+                Terminate = true
+            }
+        }
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_AzusaA_a",
+    ProjectileType = "mortar",
+    ProjectileSprite = nil,
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 10.0,
+    PenetrationDamage = 0,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 43.75,
+    ProjectileSplashDamageMaxRadius = 255.0,
+    ProjectileSplashMaxForce = 200000,
+    WeaponDamageBonus = 2.0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0,
+    Effects = {
+        Impact = {
+            ["BA_AzusaA2"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA_a"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA_b"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = path .. "/effects/Azusa_hit.lua"
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        }
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_AzusaA_b",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/Azusa_bullet.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20,
+    ProjectileDrag = -200,
+    DeflectedByShields = false,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 4400.0,
+    PenetrationDamage = 0,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 306.25,
+    ProjectileSplashDamageMaxRadius = 465.0,
+    ProjectileSplashMaxForce = 80000,
+    WeaponDamageBonus = 2.0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 1000000000,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/Azusa_trail.lua",
+    DamageMultiplier = {{SaveName = "reactor", Direct = 0, Splash = 0}},
+    Effects = {
+        Impact = {
+            ["BA_AzusaA2"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA3"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA_a"] = {Effect = nil, Splash = false, Terminate = false},
+            ["BA_AzusaA_b"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = path .. "/effects/Azusa_explosion.lua"
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        }
+    }
 })
 
 -- 白洲 梓（泳装）（AzusaS）
@@ -8539,6 +8830,242 @@ table.insert(Projectiles, {
     }
 })
 
+-- 戒野 美咲（Misaki）：flak 式直射母弹，撞击或蓄力定时（MinAgeTrigger~MaxAgeTrigger）在爆点空爆分裂 7 枚火箭弹自然下坠
+MisakiDetonation = {
+    Effect = "mods/weapon_pack/effects/flak_explode.lua",
+    Projectile = {Count = 7, Type = "BA_Misaki_Rocket", Speed = 2600, StdDev = 0.22, AngleOffset = 0.06},
+    Offset = 100,
+    Terminate = true
+}
+table.insert(Projectiles, {
+    SaveName = "BA_Misaki",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    CanBeShotDown = true,
+    CollidesWithBeams = true,
+    ProjectileMass = 1.2,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 20,
+    Impact = 50000,
+    ProjectileDamage = 5.0,
+    ProjectileSplashDamage = 0,
+    ProjectileSplashDamageMaxRadius = 1,
+    PenetrationDamage = 0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 80,
+    AntiAirDamage = 0,
+    Gravity = 0,
+    MaxAge = 8,
+    TrailEffect = path .. "/effects/Misaki_carrier_trail.lua",
+    Effects = {
+        Impact = {
+            ["device"] = MisakiDetonation,
+            ["foundations"] = MisakiDetonation,
+            ["rocks01"] = MisakiDetonation,
+            ["ground"] = MisakiDetonation,
+            ["bracing"] = MisakiDetonation,
+            ["backbracing"] = MisakiDetonation,
+            ["armour"] = MisakiDetonation,
+            ["door"] = MisakiDetonation,
+            ["shield"] = MisakiDetonation,
+            ["antiair"] = {Effect = "effects/beam_antiair.lua", Splash = false, Terminate = true},
+            ["default"] = MisakiDetonation,
+            ["laser"] = {Effect = "effects/beam_antiair.lua", Splash = false, Terminate = true}
+        },
+        Deflect = {},
+        Age = {
+            t200 = MisakiDetonation
+        }
+    },
+    DamageMultiplier = {
+        {SaveName = "laser", AntiAir = 1},
+        {SaveName = "DFL", AntiAir = 1}
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Misaki_Rocket",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 4,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 5.0,
+    ProjectileShootDownRadius = 10,
+    Impact = 20000,
+    ProjectileDamage = 150,
+    ProjectileSplashDamage = 240,
+    ProjectileSplashDamageMaxRadius = 220,
+    ProjectileSplashMaxForce = 30000,
+    PenetrationDamage = 0,
+    WeaponDamageBonus = 0,
+    DeviceDamageBonus = 0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 40,
+    AntiAirDamage = 0,
+    Gravity = 450,
+    MaxAge = 6,
+    TrailEffect = path .. "/effects/Misaki_rocket_trail.lua",
+    Effects = {
+        Impact = {
+            ["foundations"] = path .. "/effects/Misaki_hit.lua",
+            ["rocks01"] = path .. "/effects/Misaki_hit.lua",
+            ["ground"] = path .. "/effects/Misaki_hit.lua",
+            ["antiair"] = path .. "/effects/Misaki_hit.lua",
+            ["shield"] = path .. "/effects/Misaki_hit.lua",
+            ["default"] = path .. "/effects/Misaki_hit.lua"
+        },
+        Deflect = {},
+        Age = {}
+    }
+})
+
+-- 锭前 纱织（Saori）：隐形载体 Age 驱动 1+3+1（t3600 大威力弹 → t4600/t4800/t5000 三发 → t6000 大威力弹 → t6001 销毁载体）
+SaoriHeavySalvo = {
+    Effect = path .. "/effects/Saori_heavy_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Saori_Heavy", Speed = 11000, StdDev = 0},
+    Offset = 100,
+    Terminate = false
+}
+SaoriBurstSalvo = {
+    Effect = path .. "/effects/Saori_shot_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Saori_Shot", Speed = 10000, StdDev = 0.01},
+    Offset = 100,
+    Terminate = false
+}
+SaoriCarrierAge = {
+    t3600 = SaoriHeavySalvo,
+    t4600 = SaoriBurstSalvo,
+    t4800 = SaoriBurstSalvo,
+    t5000 = SaoriBurstSalvo,
+    t6000 = SaoriHeavySalvo,
+    t6001 = {Terminate = true}
+}
+table.insert(Projectiles, {
+    SaveName = "BA_Saori",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20,
+    ProjectileDrag = 0,
+    ExplodeOnTouch = false,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10,
+    AntiAirHitpoints = 1000000000,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    CollidesWithBackgroundMaterials = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Effects = {
+        Impact = {["default"] = {Effect = nil, Splash = false, Terminate = false}},
+        Age = SaoriCarrierAge,
+        Deflect = {}
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Saori_Heavy",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    CanBeShotDown = true,
+    CollidesWithBeams = true,
+    ProjectileMass = 8,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 6.0,
+    ProjectileShootDownRadius = 14,
+    Impact = 80000,
+    ProjectileDamage = 1500,
+    ProjectileSplashDamage = 200,
+    ProjectileSplashDamageMaxRadius = 300,
+    ProjectileSplashMaxForce = 80000,
+    PenetrationDamage = 0,
+    WeaponDamageBonus = 0,
+    DeviceDamageBonus = 0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 20,
+    AntiAirDamage = 0,
+    Gravity = 0,
+    MaxAge = 8,
+    TrailEffect = path .. "/effects/Saori_trail.lua",
+    Effects = {
+        Impact = {
+            ["foundations"] = path .. "/effects/Saori_heavy_hit.lua",
+            ["rocks01"] = path .. "/effects/Saori_heavy_hit.lua",
+            ["ground"] = path .. "/effects/Saori_heavy_hit.lua",
+            ["antiair"] = "effects/beam_antiair.lua",
+            ["laser"] = {Effect = "effects/beam_antiair.lua", Terminate = true},
+            ["shield"] = "effects/energy_absorb.lua",
+            ["default"] = path .. "/effects/Saori_heavy_hit.lua"
+        },
+        Deflect = {}
+    },
+    DamageMultiplier = {
+        {SaveName = "laser", AntiAir = 1},
+        {SaveName = "DFL", AntiAir = 1}
+    }
+})
+
+table.insert(Projectiles, {
+    SaveName = "BA_Saori_Shot",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    CanBeShotDown = true,
+    CollidesWithBeams = true,
+    ProjectileMass = 1.5,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 3.0,
+    ProjectileShootDownRadius = 10,
+    Impact = 20000,
+    ProjectileDamage = 800,
+    ProjectileSplashDamage = 80,
+    ProjectileSplashDamageMaxRadius = 160,
+    ProjectileSplashMaxForce = 15000,
+    PenetrationDamage = 0,
+    WeaponDamageBonus = 0,
+    DeviceDamageBonus = 0,
+    SpeedIndicatorFactor = 0.05,
+    AntiAirHitpoints = 20,
+    AntiAirDamage = 0,
+    Gravity = 0,
+    MaxAge = 6,
+    TrailEffect = path .. "/effects/Saori_trail.lua",
+    Effects = {
+        Impact = {
+            ["foundations"] = path .. "/effects/Saori_shot_hit.lua",
+            ["rocks01"] = path .. "/effects/Saori_shot_hit.lua",
+            ["ground"] = path .. "/effects/Saori_shot_hit.lua",
+            ["antiair"] = "effects/beam_antiair.lua",
+            ["laser"] = {Effect = "effects/beam_antiair.lua", Terminate = true},
+            ["shield"] = "effects/energy_absorb.lua",
+            ["default"] = path .. "/effects/Saori_shot_hit.lua"
+        },
+        Deflect = {}
+    },
+    DamageMultiplier = {
+        {SaveName = "laser", AntiAir = 1},
+        {SaveName = "DFL", AntiAir = 1}
+    }
+})
+
 -- ---------- 5.8 其他 ----------
 
 -- 铀弹载体（uraniumProjectile_BA）
@@ -8671,6 +9198,11 @@ Mat_type("BA_Azusa2", 2)
 Mat_type("BA_Azusa3", 2)
 Mat_type("BA_Azusa_a", 2)
 Mat_type("BA_Azusa_b", 2)
+Mat_type("BA_AzusaA", 2)
+Mat_type("BA_AzusaA2", 2)
+Mat_type("BA_AzusaA3", 2)
+Mat_type("BA_AzusaA_a", 2)
+Mat_type("BA_AzusaA_b", 2)
 
 Mat_type("BA_Hinata", 4)
 Mat_type("BA_Hinata2", 4)
@@ -8831,6 +9363,12 @@ Mat_type("BA_Rei", 5)
 -- 樋永 日和：普通狙击=爆炸(2)，泳装穿甲狙击=贯穿(3)
 Mat_type("BA_Hiyori", 2)
 Mat_type("BA_HiyoriS", 3)
+
+-- 美咲 / 纱织：爆炸(2)（母弹为隐形载体不参与克制倍率，只挂实伤弹）
+Mat_type("BA_Misaki", 2)
+Mat_type("BA_Misaki_Rocket", 2)
+Mat_type("BA_Saori_Heavy", 2)
+Mat_type("BA_Saori_Shot", 2)
 
 -- ==================== 七、护盾互不干扰与力场 ====================
 BA_Shield("BA_Yuuka")
@@ -8994,3 +9532,234 @@ RegisterApplyMod(function()
         end
     end
 end)
+
+-- ==================== 十一、随机事件子弹表 ====================
+-- 本区集中存放随机事件专用的强化/变体弹体（未花魔女化、阿里乌斯精英小队），与普通弹体分区隔离，数值直接改这里
+
+-- 圣园 未花（魔女）（MikaW）：载体自 t3600 起每 300ms 发射 1 发，共 12 发（t3600~t6900），无大爆炸弹，t6901 收尾
+MikaWSalvo = {
+    Effect = path .. "/effects/Mika_fire.lua",
+    Projectile = {Count = 1, Type = "BA_MikaW_s", Speed = 13000, StdDev = 0},
+    Offset = 0,
+    Terminate = false
+}
+local MikaWCarrierAge = {}
+for shot = 0, 11 do
+    MikaWCarrierAge["t" .. (3600 + shot * 300)] = MikaWSalvo
+end
+MikaWCarrierAge.t6901 = {Terminate = true}
+
+table.insert(Projectiles, {
+    SaveName = "BA_MikaW",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/NULL.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = false,
+    ProjectileMass = 20000,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 4.0,
+    ProjectileShootDownRadius = 10.1,
+    Impact = 100000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 5.0,
+    PenetrationDamage = 1,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 1.0,
+    ProjectileSplashDamageMaxRadius = 1.0,
+    ProjectileSplashMaxForce = 2500,
+    WeaponDamageBonus = 2.0,
+    SpeedIndicatorFactor = 0.05,
+    CollidesWithProjectiles = false,
+    CollidesWithBeams = false,
+    CollidesWithStructure = false,
+    Gravity = 0,
+    TrailEffect = nil,
+    Effects = {
+        Impact = {
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["device"] = "effects/impact_heavy.lua",
+            ["foundations"] = "effects/impact_heavy_ground.lua",
+            ["rocks01"] = "effects/impact_heavy_ground.lua",
+            ["bracing"] = "effects/impact_heavy.lua",
+            ["armour"] = "effects/impact_heavy.lua",
+            ["door"] = "effects/impact_heavy.lua",
+            ["default"] = "effects/impact_heavy.lua",
+            ["shield"] = ""
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        },
+        Age = MikaWCarrierAge,
+        Penetrate = {
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_hit.lua",
+            ["door"] = "effects/bullet_armor_hit.lua",
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            }
+        }
+    }
+})
+Mat_type("BA_MikaW", 3)
+
+table.insert(Projectiles, {
+    SaveName = "BA_MikaW_s",
+    ProjectileType = "mortar",
+    ProjectileSprite = path .. "/weapons/media/MikaW_bullet.png",
+    ProjectileSpriteMipMap = false,
+    DrawBlurredProjectile = true,
+    ProjectileMass = 20,
+    ProjectileDrag = 0,
+    DeflectedByShields = false,
+    ExplodeOnTouch = true,
+    ProjectileThickness = 8.0,
+    ProjectileShootDownRadius = 10.0,
+    Impact = 100000,
+    BeamTileRate = 0.02,
+    BeamScrollRate = 0.0,
+    ProjectileDamage = 240.0,
+    PenetrationDamage = 0,
+    PenetrationSpeedMultiplier = 0.5,
+    ProjectileSplashDamage = 250.0,
+    ProjectileSplashDamageMaxRadius = 300.0,
+    ProjectileSplashMaxForce = 55000,
+    WeaponDamageBonus = 2.0,
+    SpeedIndicatorFactor = 0.05,
+    Gravity = 0,
+    TrailEffect = path .. "/effects/MikaW_trail.lua",
+    Effects = {
+        Impact = {
+            ["laser"] = {Effect = nil, Splash = false, Terminate = false},
+            ["default"] = path .. "/effects/MikaW_hit.lua"
+        },
+        Deflect = {
+            ["armour"] = "effects/armor_ricochet.lua",
+            ["door"] = "effects/armor_ricochet.lua",
+            ["shield"] = "effects/energy_shield_ricochet.lua"
+        },
+        Penetrate = {
+            ["bracing"] = "effects/bullet_bracing_hit.lua",
+            ["armour"] = "effects/bullet_armor_hit.lua",
+            ["door"] = "effects/bullet_armor_hit.lua",
+            ["shield"] = {
+                Effect = "effects/energy_shield_ricochet.lua",
+                Terminate = false
+            }
+        }
+    }
+})
+Mat_type("BA_MikaW_s", 3)
+
+-- 阿里乌斯精英小队强化弹（伊甸园条约 95% 签约失败后，日和 / 泳装日和射出强化弹：直伤 +100%，穿甲参数不变）
+-- 注：日和两把原弹溅射为 0（纯狙击），强化弹保持单发不爆炸特性，对武器/装置加成同步 +100%
+for _, eliteSpec in ipairs({
+    {base = "BA_Hiyori", save = "BA_Hiyori_Elite", mode = 2},
+    {base = "BA_HiyoriS", save = "BA_HiyoriS_Elite", mode = 3}
+}) do
+    local baseProj = FindProjectile(eliteSpec.base)
+    if baseProj then
+        local eliteProj = DeepCopy(baseProj)
+        eliteProj.SaveName = eliteSpec.save
+        eliteProj.ProjectileDamage = (eliteProj.ProjectileDamage or 0) * 2
+        eliteProj.WeaponDamageBonus = (eliteProj.WeaponDamageBonus or 0) * 2
+        if eliteProj.DeviceDamageBonus then
+            eliteProj.DeviceDamageBonus = eliteProj.DeviceDamageBonus * 2
+        end
+        eliteProj.ProjectileSplashDamage = BA_ClampSplashDamage((eliteProj.ProjectileSplashDamage or 0) * 1.75)
+        eliteProj.ProjectileSplashDamageMaxRadius = (eliteProj.ProjectileSplashDamageMaxRadius or 0) * 1.5
+        table.insert(Projectiles, eliteProj)
+        Mat_type(eliteSpec.save, eliteSpec.mode)
+    end
+end
+
+-- 美咲 / 纱织阿里乌斯精英强化弹（与日和同一套倍率口径：直伤 ×2、溅射 ×1.75、半径 ×1.5，穿透/属性/激光交互保留）
+local function BA_ApplyAriusEliteStats(p, mode)
+    p.ProjectileDamage = (p.ProjectileDamage or 0) * 2
+    if p.WeaponDamageBonus then p.WeaponDamageBonus = p.WeaponDamageBonus * 2 end
+    if p.DeviceDamageBonus then p.DeviceDamageBonus = p.DeviceDamageBonus * 2 end
+    p.ProjectileSplashDamage = BA_ClampSplashDamage((p.ProjectileSplashDamage or 0) * 1.75)
+    p.ProjectileSplashDamageMaxRadius = (p.ProjectileSplashDamageMaxRadius or 0) * 1.5
+    Mat_type(p.SaveName, mode)
+end
+
+local baseMisakiRocket = FindProjectile("BA_Misaki_Rocket")
+if baseMisakiRocket then
+    local eliteRocket = DeepCopy(baseMisakiRocket)
+    eliteRocket.SaveName = "BA_Misaki_Rocket_Elite"
+    table.insert(Projectiles, eliteRocket)
+    BA_ApplyAriusEliteStats(eliteRocket, 2)
+end
+
+local baseMisakiCarrier = FindProjectile("BA_Misaki")
+if baseMisakiCarrier then
+    local eliteMisakiCarrier = DeepCopy(baseMisakiCarrier)
+    eliteMisakiCarrier.SaveName = "BA_Misaki_Elite"
+    local eliteDetonation = {
+        Effect = MisakiDetonation.Effect,
+        Projectile = {Count = 7, Type = "BA_Misaki_Rocket_Elite", Speed = 2600, StdDev = 0.22, AngleOffset = 0.06},
+        Offset = 100,
+        Terminate = true
+    }
+    local newImpact = {}
+    for k, v in pairs(eliteMisakiCarrier.Effects.Impact) do
+        if type(v) == "table" and v == MisakiDetonation then
+            newImpact[k] = eliteDetonation
+        else
+            newImpact[k] = v
+        end
+    end
+    eliteMisakiCarrier.Effects.Impact = newImpact
+    eliteMisakiCarrier.Effects.Age = {t200 = eliteDetonation}
+    table.insert(Projectiles, eliteMisakiCarrier)
+    Mat_type("BA_Misaki_Elite", 2)
+end
+
+SaoriEliteHeavySalvo = {
+    Effect = path .. "/effects/Saori_heavy_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Saori_Heavy_Elite", Speed = 11000, StdDev = 0},
+    Offset = 100,
+    Terminate = false
+}
+SaoriEliteBurstSalvo = {
+    Effect = path .. "/effects/Saori_shot_fire.lua",
+    Projectile = {Count = 1, Type = "BA_Saori_Shot_Elite", Speed = 10000, StdDev = 0.01},
+    Offset = 100,
+    Terminate = false
+}
+
+local baseSaoriHeavy = FindProjectile("BA_Saori_Heavy")
+if baseSaoriHeavy then
+    local eliteSaoriHeavy = DeepCopy(baseSaoriHeavy)
+    eliteSaoriHeavy.SaveName = "BA_Saori_Heavy_Elite"
+    table.insert(Projectiles, eliteSaoriHeavy)
+    BA_ApplyAriusEliteStats(eliteSaoriHeavy, 2)
+end
+
+local baseSaoriShot = FindProjectile("BA_Saori_Shot")
+if baseSaoriShot then
+    local eliteSaoriShot = DeepCopy(baseSaoriShot)
+    eliteSaoriShot.SaveName = "BA_Saori_Shot_Elite"
+    table.insert(Projectiles, eliteSaoriShot)
+    BA_ApplyAriusEliteStats(eliteSaoriShot, 2)
+end
+
+local baseSaoriCarrier = FindProjectile("BA_Saori")
+if baseSaoriCarrier then
+    local eliteSaoriCarrier = DeepCopy(baseSaoriCarrier)
+    eliteSaoriCarrier.SaveName = "BA_Saori_Elite"
+    eliteSaoriCarrier.Effects.Age = {
+        t3600 = SaoriEliteHeavySalvo,
+        t4600 = SaoriEliteBurstSalvo,
+        t4800 = SaoriEliteBurstSalvo,
+        t5000 = SaoriEliteBurstSalvo,
+        t6000 = SaoriEliteHeavySalvo,
+        t6001 = {Terminate = true}
+    }
+    table.insert(Projectiles, eliteSaoriCarrier)
+end

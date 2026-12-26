@@ -16,6 +16,7 @@ local BA_DAMAGE_CLASSES = {
 
     -- 档2：中型（总伤害 100~400）
     MEDIUM = {
+        "BA_Saori_Shot", "BA_Saori_Shot_Elite",
         "BA_Hanako_1",
         "BA_Maki3", "BA_Maki3R", "BA_Maki3Y", "BA_Maki3B", "BA_Maki3G", "BA_Maki3P",
         "BA_Serika2",
@@ -23,7 +24,7 @@ local BA_DAMAGE_CLASSES = {
         "BA_Niko2", "BA_Niko3",
         "BA_Kurumi2",
         -- 新增
-        "BA_Reisa2","BA_Azusa2",
+        "BA_Reisa2","BA_Azusa2", "BA_AzusaA2",
         "BA_Momoi_s", "BA_MomoiL_s","BA_SerikaS_Water","BA_HoshinoS_Water",
         -- 新增
         "BA_AliceA_LaserImpact", "BA_AliceA_LaserExp", "BA_AliceA_LaserExp2",
@@ -38,17 +39,20 @@ local BA_DAMAGE_CLASSES = {
         "BA_Midori_s", "BA_MidoriT_s2",
         "BA_Iroha2", "BA_Iroha3",
         "BA_Azusa2", "BA_Azusa3", "BA_Azusa_b",
+        "BA_AzusaA2", "BA_AzusaA3", "BA_AzusaA_b",
         "BA_Iori2", "BA_Iori3",
         "BA_Shiroko2",
         "BA_Junko2",
         -- 新增
-        "BA_Mika_s", "BA_Mika_l2","BA_HoshinoA_Shell","BA_HoshinoA_BuckShot",
+        "BA_Mika_s", "BA_Mika_l2","BA_HoshinoA_Shell","BA_HoshinoA_BuckShot", "BA_MikaW_s",
         -- 新增
         "BA_AliceA_Shot",
         "BA_Hibiki_Shell",
         "BA_Rei",
-        "BA_Hiyori", "BA_HiyoriS",
+        "BA_Hiyori", "BA_HiyoriS", "BA_Hiyori_Elite", "BA_HiyoriS_Elite",
         "BA_Nonomi_Shell",
+        "BA_Misaki_Rocket", "BA_Saori_Heavy",
+        "BA_Misaki_Rocket_Elite", "BA_Saori_Heavy_Elite",
     },
 
     -- 档4：重型（总伤害 ≥ 2000）
@@ -64,7 +68,7 @@ local BA_DAMAGE_CLASSES = {
 
     -- 结构：母弹/载体弹，不挂贫铀
     CARRIER = {
-        "BA_Mika", "BA_Azusa", "BA_Nagisa", "BA_Hinata", "BA_Hoshino",
+        "BA_Mika", "BA_MikaW", "BA_Azusa", "BA_AzusaA", "BA_Nagisa", "BA_Hinata", "BA_Hoshino",
         "BA_Junko", "BA_Kayoko", "BA_Kurumi", "BA_Otogi",
         "BA_Momoi", "BA_Midori", "BA_Ibuki", "BA_Maki",
         "BA_Ayane", "BA_Shiroko",
@@ -72,6 +76,7 @@ local BA_DAMAGE_CLASSES = {
         "BA_Iroha", "BA_Mutsuki", "BA_Suzumi",
         "BA_Reisa", "BA_Alice",
         "BA_Iori", "BA_Hina",
+        "BA_Misaki", "BA_Saori", "BA_Misaki_Elite", "BA_Saori_Elite",
     },
 
     -- 结构：子母弹（已有 Projectile），跳过

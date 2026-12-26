@@ -1,5 +1,7 @@
 ProjectilesToAffect =
 {
+	"BA_Misaki_Rocket", "BA_Saori_Heavy", "BA_Saori_Shot",
+	"BA_Misaki_Rocket_Elite", "BA_Saori_Heavy_Elite", "BA_Saori_Shot_Elite",
 	"rocket",
 	"flamingrocket",
 	"cannon",
@@ -16,12 +18,17 @@ ProjectilesToAffect =
 	"rodsfromgod",
 	"BA_Hina2",
 	"BA_Mika_s",
+	"BA_MikaW_s",
 	"BA_Mika_l",
 	"BA_Mika_l2",
 	"BA_Azusa2",
 	"BA_Azusa3",
 	"BA_Azusa_a",
 	"BA_Azusa_b",
+	"BA_AzusaA2",
+	"BA_AzusaA3",
+	"BA_AzusaA_a",
+	"BA_AzusaA_b",
 	"BA_Suzumi",
 	"BA_Hanako_1",
 	"BA_Nagisa2a",
@@ -91,6 +98,8 @@ ProjectilesToAffect =
 	"BA_Rei",
 	"BA_Hiyori",
 	"BA_HiyoriS",
+	"BA_Hiyori_Elite",
+	"BA_HiyoriS_Elite",
 	"BA_Nonomi_Shell",
 }
 

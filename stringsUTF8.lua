@@ -210,6 +210,22 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“嗯嗯，准备好了！”",
                     "“哎呀，轮到我了呀。”",
                     "“野宫，出击！”"
+                }, {
+                    "（嘘——）",
+                    "（嘘——）",
+                    "（嘘——）"
+                }, {
+                    "“这样应该会轻松一些。”",
+                    "“没办法。”",
+                    "“这样应该就没问题了。”"
+                }, {
+                    "“全都没有意义。”",
+                    "“没什么意义。”",
+                    "“凡事都是虚空。”"
+                }, {
+                    "“谁也别想逃！”",
+                    "“喝！”",
+                    "“给我记好了！”"
                 }
             },
             scripts = {
@@ -223,6 +239,42 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                 BA_HINT_LARGE = "大型武器 %s 后解锁",
                 BA_HINT_HEAVY = "重型武器 %s 后解锁",
                 BA_HINT_ALICEU = "无名众神的王女升级 %s 后开放",
+                BA_HINT_AZUSAS = "白洲 梓（泳装） %s 后解锁",
+                BA_HINT_DEVUPG = "装置升级 %s 后解锁",
+                BA_HINT_COMPOSITE = "复合装甲 %s 后解锁",
+                BA_HINT_KEYSTONE = "拱心石 %s 后解锁",
+                BA_UNLOCK_COMPOSITE = "复合装甲 已解锁！",
+                BA_HINT_EVENT_IROHA = "伊吕波、日奈 %s 后解锁",
+                BA_UNLOCK_EVENT_IROHA = "伊吕波、日奈 已解锁！",
+                BA_HINT_EVENT_ARIUS = "阿里乌斯分校 %s 后解锁",
+                BA_UNLOCK_EVENT_ARIUS = "阿里乌斯分校 已解锁！",
+                BA_HINT_EVENT_HEAVY = "重型武器（未花） %s 后解锁",
+                BA_UNLOCK_EVENT_HEAVY = "重型武器（未花） 已解锁！",
+                BA_RANDOM_EVENT_EDEN_TITLE = "随机事件：伊甸园条约",
+                BA_RANDOM_EVENT_EDEN_LINE1 = "格黑娜与圣三一缔结和平条约，联合武装力量就此成立。",
+                BA_RANDOM_EVENT_EDEN_LINE2 = "本局开放格黑娜、圣三一与阿里乌斯，DFL 照常；条约的命运，将在战火中迎来分晓。",
+                BA_RANDOM_EVENT_EDEN_BADGE = "本局随机事件：伊甸园条约",
+                BA_RANDOM_EVENT_EDEN_BADGE_SUCCESS = "伊甸园条约｜已结束：签约成功，限制解除",
+                BA_RANDOM_EVENT_EDEN_BADGE_FAILURE = "伊甸园条约｜已结束：签约失败，阿里乌斯登场",
+                BA_RANDOM_EVENT_KAISER_DEBT_TITLE = "随机事件：凯撒集团债务",
+                BA_RANDOM_EVENT_KAISER_DEBT_LINE1 = "凯撒集团的催收函已送达战场：自战斗开始每经过一段时间，双方都要按期偿还债务。",
+                BA_RANDOM_EVENT_KAISER_DEBT_LINE2 = "还清可提升 COST 基础恢复；矿储不足则清空矿、电余额，并封锁 COST 恢复与上限，直至下一次还清。",
+                BA_RANDOM_EVENT_KAISER_DEBT_BADGE = "本局随机事件：凯撒集团债务",
+                BA_RANDOM_EVENT_KAISER_DEBT_BADGE_NEXT = "凯撒集团债务｜下一期应还：%s 矿（%s）",
+                BA_RANDOM_EVENT_KAISER_DEBT_PAID = "凯撒集团债务｜第 %d 期已还清：扣除 %s 矿，COST 基础加成提升至 +%.3f/s",
+                BA_RANDOM_EVENT_KAISER_DEBT_RECOVERED = "凯撒集团债务｜第 %d 期已还清：扣除 %s 矿，解除 COST 封锁，基础加成提升至 +%.3f/s",
+                BA_RANDOM_EVENT_KAISER_DEBT_DEFAULT = "凯撒集团债务｜第 %d 期违约：矿储与电储已清零，COST 恢复与上限封锁至下次还清",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_TITLE = "随机事件：总力战",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_LINE1 = "总力战开启：所有武器、装置与升级开局解锁，随机事件专属武器也已开放。",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_LINE2 = "复合装甲与复合装甲门于 15:00 解锁，王女于 25:00 开放升级；DFL 建造上限由 2 提升至 4。",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_BADGE = "本局随机事件：总力战",
+                BA_RANDOM_EVENT_NORMAL_TITLE = "基沃托斯：学院交流战",
+                BA_RANDOM_EVENT_NORMAL_LINE1 = "基沃托斯各学院齐聚一堂，在联合交流战中切磋战术、检验平日所学。",
+                BA_RANDOM_EVENT_NORMAL_LINE2 = "本局为常规对局：没有随机事件规则，武器、装置升级与复合装甲均按正常时间表解锁。",
+                BA_RANDOM_EVENT_NORMAL_BADGE = "基沃托斯：学院交流战",
+                BA_RANDOM_EVENT_AZUSA_BETRAYED = "「这一次，不再逃避了。」——白洲 梓，就此归入阿里乌斯。",
+                BA_RANDOM_EVENT_NAGISA_HINA_FALLEN = "噩耗传遍战线——日奈与渚牺牲，再也无法建造。",
+                BA_RANDOM_EVENT_MIKA_AWAKENED = "未花魔女化：魔女之力在她体内苏醒……",
                 BA_COST_OBSTEAM_SHOW = "显示BA队伍Cost信息",
                 BA_COST_OBSTEAM_HIDE = "隐藏BA队伍Cost信息",
                 BA_COST_OBSTEAM_TEAM = "队伍 ",
@@ -473,6 +525,22 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                     "“Yeah yeah, all ready to go!”",
                     "“Oh my, it's my turn already.”",
                     "“Nonomi, moving out!”"
+                }, {
+                    "Shh—",
+                    "Shh—",
+                    "Shh—"
+                }, {
+                    "“This should make things a little easier.”",
+                    "“It can't be helped.”",
+                    "“This should be enough now.”"
+                }, {
+                    "“None of it means anything.”",
+                    "“It means nothing.”",
+                    "“It's all in vain.”"
+                }, {
+                    "“No one escapes from here!”",
+                    "“Hah!”",
+                    "“Remember that!”"
                 }
             },
             scripts = {
@@ -486,6 +554,42 @@ BA_STRINGS = { -- 变量BA_STRINGS用于保存当前模块配置或状态
                 BA_HINT_LARGE = "Large weapons unlock in %s",
                 BA_HINT_HEAVY = "Heavy weapons unlock in %s",
                 BA_HINT_ALICEU = "Princess of the Nameless Gods upgrade available in %s",
+                BA_HINT_AZUSAS = "Azusa (Swimsuit) unlocks in %s",
+                BA_HINT_DEVUPG = "Device upgrades unlock in %s",
+                BA_HINT_COMPOSITE = "Composite armor unlocks in %s",
+                BA_HINT_KEYSTONE = "KeyStone unlocks in %s",
+                BA_UNLOCK_COMPOSITE = "Composite armor unlocked!",
+                BA_HINT_EVENT_IROHA = "Iroha and Hina unlock in %s",
+                BA_UNLOCK_EVENT_IROHA = "Iroha and Hina unlocked!",
+                BA_HINT_EVENT_ARIUS = "Arius Branch School unlocks in %s",
+                BA_UNLOCK_EVENT_ARIUS = "Arius Branch School unlocked!",
+                BA_HINT_EVENT_HEAVY = "Heavy weapons (Mika) unlock in %s",
+                BA_UNLOCK_EVENT_HEAVY = "Heavy weapons (Mika) unlocked!",
+                BA_RANDOM_EVENT_EDEN_TITLE = "Random Event: Eden Treaty",
+                BA_RANDOM_EVENT_EDEN_LINE1 = "Gehenna and Trinity have signed a peace treaty, forming a joint armed force.",
+                BA_RANDOM_EVENT_EDEN_LINE2 = "Gehenna, Trinity and Arius are unlocked this match, alongside DFL; the fate of the treaty will be decided in battle.",
+                BA_RANDOM_EVENT_EDEN_BADGE = "Random Event This Match: Eden Treaty",
+                BA_RANDOM_EVENT_EDEN_BADGE_SUCCESS = "Eden Treaty: Signing succeeded — restrictions lifted",
+                BA_RANDOM_EVENT_EDEN_BADGE_FAILURE = "Eden Treaty: Signing failed — Arius squad deployed",
+                BA_RANDOM_EVENT_KAISER_DEBT_TITLE = "Random Event: Kaiser Debt",
+                BA_RANDOM_EVENT_KAISER_DEBT_LINE1 = "Kaiser Group is calling in its debt.",
+                BA_RANDOM_EVENT_KAISER_DEBT_LINE2 = "Pay in full to raise COST recovery. Missed payments wipe metal and energy and lock COST until paid.",
+                BA_RANDOM_EVENT_KAISER_DEBT_BADGE = "Kaiser Debt",
+                BA_RANDOM_EVENT_KAISER_DEBT_BADGE_NEXT = "Kaiser Debt | Next due: %s metal at %s",
+                BA_RANDOM_EVENT_KAISER_DEBT_PAID = "Kaiser Debt #%d paid: -%s metal; base COST bonus +%.3f/s",
+                BA_RANDOM_EVENT_KAISER_DEBT_RECOVERED = "Kaiser Debt #%d paid: -%s metal; COST unlocked, base bonus +%.3f/s",
+                BA_RANDOM_EVENT_KAISER_DEBT_DEFAULT = "Kaiser Debt #%d missed: metal and energy wiped; COST locked until paid",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_TITLE = "Random Event: Total Assault",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_LINE1 = "Total Assault begins: every weapon, device and upgrade is unlocked from the start.",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_LINE2 = "Composite armor unlocks at 15:00, Alice (Princess) at 25:00. DFL build cap rises from 2 to 4.",
+                BA_RANDOM_EVENT_TOTAL_ASSAULT_BADGE = "Random Event This Match: Total Assault",
+                BA_RANDOM_EVENT_NORMAL_TITLE = "Kivotos: Inter-Academy Exchange",
+                BA_RANDOM_EVENT_NORMAL_LINE1 = "Academies across Kivotos gather for a joint exchange battle.",
+                BA_RANDOM_EVENT_NORMAL_LINE2 = "Normal match: no event rules. Weapons, upgrades and composite armor unlock as usual.",
+                BA_RANDOM_EVENT_NORMAL_BADGE = "Kivotos: Inter-Academy Exchange",
+                BA_RANDOM_EVENT_AZUSA_BETRAYED = "\"This time, I won't run away.\" — Shirasu Azusa now stands with Arius.",
+                BA_RANDOM_EVENT_NAGISA_HINA_FALLEN = "Tragic news: Hina and Nagisa have fallen. They can no longer be built.",
+                BA_RANDOM_EVENT_MIKA_AWAKENED = "Mika's Witchification: a witch's power awakens within her...",
                 BA_COST_OBSTEAM_SHOW = "Show BA Team Cost Info",
                 BA_COST_OBSTEAM_HIDE = "Hide BA Team Cost Info",
                 BA_COST_OBSTEAM_TEAM = "Team ",

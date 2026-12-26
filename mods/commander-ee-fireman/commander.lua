@@ -49,6 +49,7 @@ WeaponsToMark =
 	"Alice",
 	"Ayane",
 	"Azusa",
+	"AzusaA",
 	"Hanako",
 	"Hare",
 	"Hina",
@@ -64,6 +65,7 @@ WeaponsToMark =
 	"Kayoko",
 	"Midori",
 	"Mika",
+	"MikaW",
 	"Momoi",
 	"Mutsuki",
     "Nagisa",
@@ -92,6 +94,8 @@ WeaponsToMark =
 	"Hiyori",
 	"HiyoriS",
 	"Nonomi",
+	"Misaki",
+	"Saori",
 }
 
 CommanderApplyModBase = function()
